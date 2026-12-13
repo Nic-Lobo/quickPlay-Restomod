@@ -235,8 +235,7 @@ end;
 procedure TtabImageViewer.ShowInfoText(inText : TStrings; useFont : TFont);
 begin
   //global font and background of the text fields (Appearance Options -> Media Panel)
-  memoInfo.Font.Assign(MainFrm.Settings.MediaTextFont);
-  memoInfo.Color := MainFrm.Settings.MediaTextBackColor;
+  MainFrm.Settings.StyleMediaText(memoInfo);
   memoInfo.ScrollBars := ssVertical;
   memoInfo.WordWrap := True;
 

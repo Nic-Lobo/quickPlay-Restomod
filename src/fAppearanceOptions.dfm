@@ -1213,6 +1213,21 @@ object FrmAppearanceOptions: TFrmAppearanceOptions
           ItemHeight = 16
           TabOrder = 1
         end
+        object chkMediaClassicText: TCheckBox
+          Left = 9
+          Top = 98
+          Width = 210
+          Height = 50
+          Hint = 
+            'Text fields white with the standard black font, as in QuickPlay ' +
+            '4.7 (also the start page without media paths)'
+          Caption = 'Original white text fields (QuickPlay 4.7)'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 3
+          WordWrap = True
+          OnClick = chkMediaClassicTextClick
+        end
         object BtnMediaDefaults: TButton
           Left = 230
           Top = 108

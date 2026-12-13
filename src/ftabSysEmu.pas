@@ -45,8 +45,7 @@ begin
   begin
     //global look of the text fields (Appearance Options -> Media Panel) and
     //one saved height for the system information of all systems.
-    memoInfo.Font.Assign(MainFrm.Settings.MediaTextFont);
-    memoInfo.Color := MainFrm.Settings.MediaTextBackColor;
+    MainFrm.Settings.StyleMediaText(memoInfo);
     if MainFrm.Settings.SysInfoHeight > 0 then
     begin
       memoInfo.Height := MediaInfoBoxHeight(MainFrm.Settings.SysInfoHeight, ClientHeight, memoInfo.Height);

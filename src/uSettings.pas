@@ -72,6 +72,7 @@ Type
       _MediaBackColor : TColor;       //background around images and videos
       _MediaTextBackColor : TColor;   //background of the text fields
       _MediaTextFont : TFont;         //font of the text fields
+      _bMediaClassicText : Boolean;   //text fields white with black text, as in QuickPlay 4.7
       _MediaIconBackColor : TColor;   //corner icons (manual, video) of image tabs
       _MediaIconColor : TColor;
       _iSysInfoHeight : Integer;      //height of the system information text (0 = not set)
@@ -201,6 +202,8 @@ Type
       Property MediaBackColor : TColor Read _MediaBackColor Write _MediaBackColor;
       Property MediaTextBackColor : TColor Read _MediaTextBackColor Write _MediaTextBackColor;
       Property MediaTextFont : TFont Read _MediaTextFont;
+      Property MediaClassicText : Boolean Read _bMediaClassicText Write _bMediaClassicText;
+      Procedure StyleMediaText(Memo : TMemo);
       Property MediaIconBackColor : TColor Read _MediaIconBackColor Write _MediaIconBackColor;
       Property MediaIconColor : TColor Read _MediaIconColor Write _MediaIconColor;
       Property SysInfoHeight : Integer Read _iSysInfoHeight Write _iSysInfoHeight;
@@ -268,6 +271,10 @@ Type
 
 //height for a text box at the bottom of a media tab (see implementation).
 function MediaInfoBoxHeight(Saved, Available, Default : Integer) : Integer;
+//brightness of a colour, 0 (black) .. 255 (white).
+function ColorBrightness(aColor : TColor) : Integer;
+//Fore, or black / white if Fore can hardly be read on Back.
+function ReadableTextColor(Fore, Back : TColor) : TColor;
 
 implementation
 
@@ -1578,6 +1585,7 @@ begin
   _MediaTextFont.Size := Ini.ReadInteger('MediaPanel', 'TextFontSize', 8);
   _MediaTextFont.Color := TColor(Ini.ReadInteger('MediaPanel', 'TextFontColor', Integer(clWindowText)));
   _MediaTextFont.Style := IntToFontStyle(Ini.ReadInteger('MediaPanel', 'TextFontStyle', 0));
+  _bMediaClassicText := Ini.ReadBool('MediaPanel', 'ClassicTextFields', False);
 
   _iSysInfoHeight := Ini.ReadInteger('MediaPanel', 'SysInfoHeight', 0);
   _iMediaInfoHeight := Ini.ReadInteger('MediaPanel', 'InfoTextHeight', 0);
@@ -1603,6 +1611,7 @@ begin
   Ini.WriteInteger('MediaPanel', 'TextFontSize', _MediaTextFont.Size);
   Ini.WriteInteger('MediaPanel', 'TextFontColor', Integer(_MediaTextFont.Color));
   Ini.WriteInteger('MediaPanel', 'TextFontStyle', FontStyleToInt(_MediaTextFont.Style));
+  Ini.WriteBool('MediaPanel', 'ClassicTextFields', _bMediaClassicText);
 
   Ini.WriteInteger('MediaPanel', 'SysInfoHeight', _iSysInfoHeight);
   Ini.WriteInteger('MediaPanel', 'InfoTextHeight', _iMediaInfoHeight);
@@ -1622,6 +1631,52 @@ begin
     Result := Available - 80;
   if Result < 40 then
     Result := 40;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// look of a text field in the media panel (info text, History, MAME Info...):
+// the colours and font from Appearance Options -> Media Panel, the text always
+// readable on the background; or white with the standard black font, as in
+// QuickPlay 4.7.
+Procedure TQPSettings.StyleMediaText(Memo : TMemo);
+begin
+  if _bMediaClassicText then
+  begin
+    Memo.Font.Name := 'Tahoma';
+    Memo.Font.Size := 8;
+    Memo.Font.Style := [];
+    Memo.Font.Color := clWindowText;
+    Memo.Color := clWindow;
+  end
+  else
+  begin
+    Memo.Font.Assign(_MediaTextFont);
+    Memo.Color := _MediaTextBackColor;
+    Memo.Font.Color := ReadableTextColor(_MediaTextFont.Color, _MediaTextBackColor);
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+function ColorBrightness(aColor : TColor) : Integer;
+var
+  c : Longint;
+begin
+  c := ColorToRGB(aColor);
+  Result := ((c and $FF) * 299 + ((c shr 8) and $FF) * 587 + ((c shr 16) and $FF) * 114) div 1000;
+end;
+
+{-----------------------------------------------------------------------------}
+
+function ReadableTextColor(Fore, Back : TColor) : TColor;
+begin
+  Result := Fore;
+  if Abs(ColorBrightness(Fore) - ColorBrightness(Back)) < 100 then
+    if ColorBrightness(Back) < 128 then
+      Result := clWhite
+    else
+      Result := clBlack;
 end;
 
 {-----------------------------------------------------------------------------}

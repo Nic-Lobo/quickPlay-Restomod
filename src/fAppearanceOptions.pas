@@ -71,6 +71,8 @@ type
     lblMediaFontName: TLabel;
     ShpMediaFontColour: TShape;
     BtnMediaFontChange: TButton;
+    chkMediaClassicText: TCheckBox;
+    procedure chkMediaClassicTextClick(Sender: TObject);
     procedure BtnMediaDefaultsClick(Sender: TObject);
     procedure BtnMediaFontChangeClick(Sender: TObject);
     procedure TxtBGImagePathChange(Sender: TObject);
@@ -95,6 +97,7 @@ type
     colMediaIconBack : TColorBox;
     colMediaIcon : TColorBox;
     procedure BuildMediaIconControls();
+    procedure colMediaTextBackChange(Sender: TObject);
     procedure FontChange(Own: TComponent; Name, Size, Style: TLabel;
       Colour: TShape);
     Procedure LoadVTConfig(Index : Integer);
@@ -108,7 +111,7 @@ type
 
 implementation
 
-uses JCLStrings, fMain, IniFiles, uJVirtualTree, uQPMiscTypes;
+uses JCLStrings, fMain, IniFiles, uJVirtualTree, uQPMiscTypes, uSettings;
 
 {$R *.dfm}
 
@@ -570,6 +573,29 @@ begin
   colMediaIconBack.Selected := MainFrm.Settings.MediaIconBackColor;
   colMediaIcon.Selected := MainFrm.Settings.MediaIconColor;
   ShowMediaFont(MainFrm.Settings.MediaTextFont);
+  chkMediaClassicText.Checked := MainFrm.Settings.MediaClassicText;
+  chkMediaClassicTextClick(nil);
+  colMediaTextBack.OnChange := colMediaTextBackChange;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// the original white text fields ignore text background and font.
+procedure TFrmAppearanceOptions.chkMediaClassicTextClick(Sender: TObject);
+begin
+  colMediaTextBack.Enabled := not chkMediaClassicText.Checked;
+  GrpMediaFont.Enabled := not chkMediaClassicText.Checked;
+  BtnMediaFontChange.Enabled := not chkMediaClassicText.Checked;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// a new text background: change the font colour with it if the text could
+// hardly be read on it any more (it can still be chosen with 'Change').
+procedure TFrmAppearanceOptions.colMediaTextBackChange(Sender: TObject);
+begin
+  ShpMediaFontColour.Brush.Color :=
+    ReadableTextColor(ShpMediaFontColour.Brush.Color, colMediaTextBack.Selected);
 end;
 
 {-----------------------------------------------------------------------------}
@@ -582,6 +608,7 @@ begin
   MainFrm.Settings.MediaTextBackColor := colMediaTextBack.Selected;
   MainFrm.Settings.MediaIconBackColor := colMediaIconBack.Selected;
   MainFrm.Settings.MediaIconColor := colMediaIcon.Selected;
+  MainFrm.Settings.MediaClassicText := chkMediaClassicText.Checked;
 
   aFont := MainFrm.Settings.MediaTextFont;
   aFont.Name := lblMediaFontName.Caption;
@@ -615,6 +642,8 @@ begin
   colMediaTextBack.Selected := clBtnFace;
   colMediaIconBack.Selected := clBtnFace;
   colMediaIcon.Selected := $00303030;
+  chkMediaClassicText.Checked := False;
+  chkMediaClassicTextClick(nil);
   aFont := TFont.Create;
   try
     aFont.Name := 'Tahoma';

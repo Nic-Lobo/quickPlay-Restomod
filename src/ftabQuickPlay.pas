@@ -24,7 +24,7 @@ implementation
 
 {$R *.dfm}
 
-uses fMain;
+uses fMain, uSettings;
 
 procedure TTabQuickplay.lblSetupMediaPathsClick(Sender: TObject);
 begin
@@ -32,16 +32,16 @@ begin
 end;
 
 procedure TTabQuickplay.FormCreate(Sender: TObject);
-var
-  rgb : Longint;
 begin
-  //background like the other media tabs (Appearance Options -> Media Panel)
-  //instead of the fixed white.
-  Color := MainFrm.Settings.MediaBackColor;
-  PanLinks.Color := Color;
+  //background like the other media tabs (Appearance Options -> Media Panel);
+  //white as in QuickPlay 4.7 if the original text fields are chosen there.
+  if not MainFrm.Settings.MediaClassicText then
+  begin
+    Color := MainFrm.Settings.MediaBackColor;
+    PanLinks.Color := Color;
+  end;
   //keep the text readable on a dark background.
-  rgb := ColorToRGB(Color);
-  if (GetRValue(rgb) * 299 + GetGValue(rgb) * 587 + GetBValue(rgb) * 114) div 1000 < 128 then
+  if ColorBrightness(Color) < 128 then
   begin
     lblWelcome.Font.Color := clWhite;
     lblSetupMediaPaths.Font.Color := $00FFC080;   //light blue
