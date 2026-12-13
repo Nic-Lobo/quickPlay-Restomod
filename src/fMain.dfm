@@ -513,7 +513,7 @@ object MainFrm: TMainFrm
           object ToolButton7: TToolButton
             Left = 25
             Top = 0
-            Action = ActDelRom
+            Action = ActExplore
           end
           object ToolButton12: TToolButton
             Left = 50

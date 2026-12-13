@@ -4109,11 +4109,6 @@ begin
                           IntToStr(FFiltered) + QP_MAINFRM_FILTER_2
   end;
   
-  //need to check whether we need the Panel at the top of the ROM list.
-  If not PanFilter.Visible and not TBROMs.Visible then
-    PanROMtop.Visible := false
-  else
-    PanROMtop.Visible := true;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -4124,11 +4119,17 @@ begin
   ActRBarVisible.Checked := not(ActRBarVisible.Checked);
   TBRoms.Visible := ActRBarVisible.Checked;
 
-  //need to check whether we need the Panel at the top of the ROM list.
-  If not PanFilter.Visible and not TBROMs.Visible then
-    PanROMtop.Visible := false
+  //the panel at the top of the ROM list only holds this toolbar (the filter is a
+  //panel of its own below it), so it goes with the toolbar - otherwise an empty
+  //strip stays when the toolbar is hidden.  Top := 0 keeps it above the filter
+  //when it is shown again.
+  if TBRoms.Visible then
+  begin
+    PanRomTop.Top := 0;
+    PanRomTop.Visible := True;
+  end
   else
-    PanROMtop.Visible := true;
+    PanRomTop.Visible := False;
 end;
 
 {-----------------------------------------------------------------------------}
