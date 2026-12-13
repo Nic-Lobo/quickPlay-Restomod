@@ -627,6 +627,7 @@ type
     _MAMEIconsMode : TQPMAMEIconMode;
     _MAMEIconsList : TStringList;
 
+    procedure ArrangeFilterBar();
     procedure ChangeLayout();
     procedure ClearAllDynMenus();
     procedure DisableMAMEIcons();
@@ -4727,6 +4728,45 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+// the filter bar above the ROM list: the input field as high as the 'By Name'
+// box, right next to its label, and everything on one centre line - for any
+// font and screen scaling (the positions in the form were made for one only).
+procedure TMainFrm.ArrangeFilterBar();
+var
+  Mid : Integer;
+
+  procedure Centre(aCtrl : TControl);
+  begin
+    aCtrl.Top := Mid - aCtrl.Height div 2;
+  end;
+
+begin
+  TxtFilter.Font.Assign(CmbFilterOn.Font);
+  TxtFilter.Height := CmbFilterOn.Height;
+  PanFilter.Height := CmbFilterOn.Height + 8;
+  Mid := PanFilter.ClientHeight div 2;
+
+  lblFilter.AutoSize := True;
+  lblFilter.Left := 4;
+  Centre(lblFilter);
+  TxtFilter.Left := lblFilter.Left + lblFilter.Width + 6;
+  Centre(TxtFilter);
+  CmbFilterOn.Left := TxtFilter.Left + TxtFilter.Width + 6;
+  Centre(CmbFilterOn);
+  CmbFilterFolder.Left := CmbFilterOn.Left + CmbFilterOn.Width + 6;
+  Centre(CmbFilterFolder);
+
+  //without tick marks the slider's thumb sits in the middle of its height
+  //(like the row height slider of the folder list).
+  SlideBar.TickStyle := tsNone;
+  SlideBar.Height := PanFilter.ClientHeight;
+  Centre(SlideBar);
+  lblRowHeight.Left := SlideBar.Left + SlideBar.Width + 4;
+  Centre(lblRowHeight);
+end;
+
+{-----------------------------------------------------------------------------}
+
 procedure TMainFrm.FormShow(Sender: TObject);
 var
   WizardFrm : TFrmWelcome;
@@ -4790,6 +4830,8 @@ begin
 
     //in case the saved layout leaves no room for the ROM list
     PanContentResize(nil);
+
+    ArrangeFilterBar();
 
     //once the window has its final size (eg maximised), size changes go to the
     //media panel.  Posted, because the window is maximised after OnShow.
