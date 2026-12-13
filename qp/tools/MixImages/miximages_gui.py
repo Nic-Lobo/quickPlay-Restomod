@@ -54,7 +54,7 @@ TITLE = "MixImages Layout Editor"
 ELEMENT_COLORS = {"screen": "#d98a00", "box": "#1f9e1f", "cart": "#0a7fd0"}
 ELEMENT_NAMES = {"screen": "Screenshot frame", "box": "Box", "cart": "Cartridge"}
 
-PREVIEW_BACKGROUND = "#cccccc"
+PREVIEW_BACKGROUND = "#e1e1e1"
 
 HANDLES = ("nw", "n", "ne", "e", "se", "s", "sw", "w")
 HANDLE_CURSORS = {
@@ -238,7 +238,7 @@ class EditorApp:
         notebook.grid(row=1, column=0, sticky="nsew", pady=8)
         notebook.add(self.build_layout_tab(notebook), text="Layout")
         notebook.add(self.build_options_tab(notebook), text="Options")
-        notebook.add(self.build_cd_shadow_tab(notebook), text="CD & shadow")
+        notebook.add(self.build_cd_shadow_tab(notebook), text="Covers & shadow")
         notebook.add(self.build_advanced_tab(notebook), text="Advanced")
 
         # saving
@@ -363,18 +363,12 @@ class EditorApp:
 
     def build_options_tab(self, parent) -> ttk.Frame:
         tab = ttk.Frame(parent, padding=8)
-        ttk.Label(tab, text="Box type").grid(row=0, column=0, sticky="w")
-        self.box_type_var = tk.StringVar()
-        combo = ttk.Combobox(tab, textvariable=self.box_type_var, values=("cart", "cd"),
-                             state="readonly", width=8)
-        combo.grid(row=0, column=1, sticky="w", padx=4)
-        self.vars["box_type"] = self.box_type_var
-        self.box_type_var.trace_add("write", lambda *a: self.on_var_changed("box_type"))
-        ttk.Label(tab, text="cart = cartridge boxes, cd = CD covers", foreground="#555555"
-                  ).grid(row=1, column=0, columnspan=2, sticky="w")
-
-        self.add_check(tab, 2, "Rotate landscape boxes (box type cart)", "box_rotate")
-        self.add_check(tab, 3, "Rotate landscape cartridges", "cart_rotate")
+        self.add_check(tab, 0, "Rotate landscape boxes", "box_rotate")
+        ttk.Label(tab, text="Not rotated, they are landscape covers (see 'Covers & shadow').",
+                  foreground="#555555", wraplength=300).grid(
+            row=1, column=0, columnspan=2, sticky="w", padx=(20, 0))
+        self.add_check(tab, 2, "Rotate landscape cartridges", "cart_rotate")
+        ttk.Frame(tab).grid(row=3, column=0)
 
         ttk.Separator(tab).grid(row=4, column=0, columnspan=2, sticky="ew", pady=6)
         row = 5
@@ -395,7 +389,8 @@ class EditorApp:
         ttk.Label(tab, wraplength=300, foreground="#555555", justify="left", text=(
             "Both: fit into the area. Only horizontally: fill the width. "
             "Only vertically: fill the height. None: stretch to the area. "
-            "The image never reaches out of its area.")).grid(
+            "The image never reaches out of its area. Landscape covers always "
+            "keep their format.")).grid(
             row=row, column=0, columnspan=2, sticky="w")
 
         ttk.Separator(tab).grid(row=row + 1, column=0, columnspan=2, sticky="ew", pady=6)
@@ -406,24 +401,29 @@ class EditorApp:
 
     def build_cd_shadow_tab(self, parent) -> ttk.Frame:
         tab = ttk.Frame(parent, padding=8)
-        ttk.Label(tab, text="Landscape CD covers (box type cd)").grid(
+        ttk.Label(tab, text="Landscape covers (landscape boxes, not rotated)").grid(
             row=0, column=0, columnspan=2, sticky="w")
-        self.add_check(tab, 1, "Keep aspect ratio of the cover", "cd_keep_aspect_ratio")
-        self.add_number(tab, 2, "Squeeze to width/height", "cd_display_ratio",
+        self.add_check(tab, 1, "Remove scanned spines", "remove_spines")
+        self.add_check(tab, 2, "Keep aspect ratio of the cover", "cd_keep_aspect_ratio")
+        self.add_number(tab, 3, "Otherwise width/height", "cd_display_ratio",
                         0.2, 4.0, 0.01, True)
+        ttk.Label(tab, wraplength=300, foreground="#555555", justify="left", text=(
+            "Overrides 'Box: keep aspect ratio' on the Options tab: a landscape "
+            "cover always fits into the box area in this format "
+            "(e.g. 1.00 = square).")).grid(row=4, column=0, columnspan=2, sticky="w")
 
-        ttk.Separator(tab).grid(row=3, column=0, columnspan=2, sticky="ew", pady=6)
+        ttk.Separator(tab).grid(row=5, column=0, columnspan=2, sticky="ew", pady=6)
         ttk.Label(tab, text="Shadow of box and cartridge").grid(
-            row=4, column=0, columnspan=2, sticky="w")
-        self.add_number(tab, 5, "Offset right", ("shadow_offset", 0), -100, 100)
-        self.add_number(tab, 6, "Offset down", ("shadow_offset", 1), -100, 100)
-        self.add_number(tab, 7, "Blur", "shadow_blur", 0, 100)
-        self.add_number(tab, 8, "Opacity (0-255)", "shadow_opacity", 0, 255)
+            row=6, column=0, columnspan=2, sticky="w")
+        self.add_number(tab, 7, "Offset right", ("shadow_offset", 0), -100, 100)
+        self.add_number(tab, 8, "Offset down", ("shadow_offset", 1), -100, 100)
+        self.add_number(tab, 9, "Blur", "shadow_blur", 0, 100)
+        self.add_number(tab, 10, "Opacity (0-255)", "shadow_opacity", 0, 255)
         return tab
 
     def build_advanced_tab(self, parent) -> ttk.Frame:
         tab = ttk.Frame(parent, padding=8)
-        ttk.Label(tab, text="Spine detection (box type cd)").grid(
+        ttk.Label(tab, text="Spine detection (landscape covers)").grid(
             row=0, column=0, columnspan=2, sticky="w")
         self.add_number(tab, 1, "Cover ratio without spines", "cd_cover_ratio",
                         0.5, 3.0, 0.01, True)
@@ -571,10 +571,8 @@ class EditorApp:
         key = element_key(self.selected, self.box_key, self.cart_key)
         texts = {
             "frame": "Screenshot frame (the screenshot sits 'frame border' px inside).",
-            "box_area": "Box area (regular layout).",
-            "cart_area": "Cartridge area (regular layout).",
-            "cd_box_area": "Box area for landscape CD covers (box type cd).",
-            "cd_cart_area": "Cartridge/disc area used with landscape CD covers.",
+            "box_area": "Box area (the same for every game).",
+            "cart_area": "Cartridge area (the same for every game).",
         }
         self.area_label.config(text=texts.get(key, key))
 

@@ -14,19 +14,19 @@ that was saved in the editor, and [Preset: <name>] layouts. Without the ini
 file the built-in default below is used.
 
 What the layout does:
+  * Box and cartridge always use the same areas (box_area / cart_area).
   * Landscape boxes are rotated 90 degrees counter-clockwise (box_rotate),
     landscape cartridges only with cart_rotate. Original files stay unchanged.
-  * box_type = cd: CD covers are never rotated. Scanned spines left/right of a
-    landscape cover are detected and cut off; the cover can be squeezed to a
-    fixed format (cd_keep_aspect_ratio / cd_display_ratio) and uses its own
-    areas (cd_box_area / cd_cart_area). Portrait covers (e.g. US) use the
-    regular areas.
+  * Landscape boxes that are not rotated are treated as covers (e.g. CD):
+    scanned spines left/right are detected and cut off (remove_spines), and
+    the cover can be brought to a fixed format (cd_keep_aspect_ratio /
+    cd_display_ratio). This overrides box_keep_aspect_h/_v for these covers.
   * Small screenshots are enlarged pixel-sharp (nearest neighbour by an integer
     factor, then a minimal adjustment to the target size).
   * Box and cartridge are both optional. If both are missing, only the
     screenshot is copied.
 
-Version: 2026-12-13-stay-in-area
+Version: 2026-12-14-one-area
 
 Usage:
     python miximages.py "<media folder>" [--system "<QuickPlay system>"]
@@ -49,7 +49,7 @@ from typing import Optional
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-VERSION = "2026-12-13-stay-in-area"
+VERSION = "2026-12-14-one-area"
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 INI_FILE = SCRIPT_DIR / "miximages.ini"
@@ -77,10 +77,10 @@ DEFAULT_LAYOUT = {
     # True = keep the aspect ratio of the screenshot (borders in the frame colour)
     "keep_aspect_ratio": False,
 
-    # "cart" = cartridge boxes, "cd" = CD covers
-    "box_type": "cart",
-    "box_rotate": True,      # rotate landscape boxes (box_type cart only)
-    "cart_rotate": False,    # rotate landscape cartridges
+    # rotate landscape boxes / cartridges 90 degrees counter-clockwise;
+    # landscape boxes that are not rotated are treated as covers (see below)
+    "box_rotate": True,
+    "cart_rotate": False,
 
     # how box and cartridge are fitted into their area:
     #   both True            = keep the aspect ratio, fit completely into the area
@@ -94,20 +94,19 @@ DEFAULT_LAYOUT = {
     "cart_keep_aspect_h": True,
     "cart_keep_aspect_v": True,
 
-    # areas (x1, y1, x2, y2); images are scaled to fit, aligned at the
-    # bottom and centred horizontally
+    # areas (x1, y1, x2, y2), the same for every game; images are scaled to
+    # fit, aligned at the bottom and centred horizontally
     "box_area": (0, 390, 353, 918),
     "cart_area": (280, 625, 532, 954),
-    # box_type cd, landscape covers
-    "cd_box_area": (0, 352, 294, 918),
-    "cd_cart_area": (249, 626, 500, 954),
 
-    # landscape CD covers after removing the spines
-    "cd_keep_aspect_ratio": False,
+    # landscape covers (landscape boxes that are not rotated). These settings
+    # override box_keep_aspect_h/_v: the cover always keeps its format.
+    "remove_spines": True,         # cut off scanned spines left/right
+    "cd_keep_aspect_ratio": True,  # False = bring to cd_display_ratio
     "cd_display_ratio": 1.0,       # width/height when squeezed (1.0 = square)
 
-    # spine detection (box_type cd); cd_cover_ratio is the real format of a
-    # cover without spines - do not change it to make covers smaller
+    # spine detection; cd_cover_ratio is the real format of a cover without
+    # spines - do not change it to make covers smaller
     "cd_cover_ratio": 1.18,
     "spine_ratio_tolerance": 0.04,
     "spine_search_width": 0.12,
@@ -162,10 +161,7 @@ def parse_value(key: str, text: str):
         return int(round(float(text)))
     if isinstance(default, float):
         return float(text)
-    value = text.lower()
-    if key == "box_type" and value not in ("cart", "cd"):
-        raise ValueError(f"box_type: cart or cd: {text}")
-    return value
+    return text.lower()
 
 
 def normalize_layout(layout: dict) -> dict:
@@ -174,7 +170,7 @@ def normalize_layout(layout: dict) -> dict:
     for key, value in layout.items():
         if key in DEFAULT_LAYOUT:
             result[key] = value
-    for key in ("frame", "box_area", "cart_area", "cd_box_area", "cd_cart_area"):
+    for key in ("frame", "box_area", "cart_area"):
         x1, y1, x2, y2 = result[key]
         result[key] = (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
     return result
@@ -201,13 +197,24 @@ class LayoutStore:
         layout = {}
         if not self.ini.has_section(section):
             return layout
-        for key, text in self.ini.items(section):
+        raw = dict(self.ini.items(section))
+        for key, text in raw.items():
             if key not in DEFAULT_LAYOUT:
                 continue
             try:
                 layout[key] = parse_value(key, text)
             except ValueError as error:
                 self.warnings.append(f"[{section}] {error}")
+        # older layouts: box_type = cd meant "never rotate" and had own areas
+        # for landscape covers - these become the (only) box and cart areas
+        if raw.get("box_type", "").strip().lower() == "cd":
+            layout["box_rotate"] = False
+            for old, new, old_default in (("cd_box_area", "box_area", "0, 352, 294, 918"),
+                                          ("cd_cart_area", "cart_area", "249, 626, 500, 954")):
+                try:
+                    layout[new] = parse_value(new, raw.get(old, old_default))
+                except ValueError as error:
+                    self.warnings.append(f"[{section}] {error}")
         return layout
 
     def default_layout(self) -> dict:
@@ -409,10 +416,16 @@ def crop_spines(image: Image.Image, layout: dict) -> Image.Image:
 
 def prepare_box(box: Image.Image, layout: dict, spine_cache: Optional[dict] = None,
                 cache_key=None):
-    """Returns (image, label, cd_landscape). cd_landscape: use the cd_* areas."""
-    if layout["box_type"] == "cd":
-        if box.height >= box.width:
-            return box, "box, portrait", False
+    """Returns (image, label, is_cover). is_cover: a landscape box that is not
+    rotated - it keeps its (possibly squeezed) format when it is fitted."""
+    if box.width <= box.height:
+        return box, "box", False
+    if layout["box_rotate"]:
+        return box.rotate(90, expand=True), "box, rotated", False
+
+    label = "landscape cover"
+    result = box
+    if layout["remove_spines"]:
         spine_params = (layout["cd_cover_ratio"], layout["spine_ratio_tolerance"],
                         layout["spine_search_width"], layout["spine_edge_min"],
                         layout["spine_line_min"])
@@ -423,31 +436,21 @@ def prepare_box(box: Image.Image, layout: dict, spine_cache: Optional[dict] = No
             cropped = crop_spines(box, layout)
             if spine_cache is not None and cache_key is not None:
                 spine_cache[(cache_key, spine_params)] = cropped
-        label = "box, spine removed" if cropped.size != box.size else "box"
+        if cropped.size != box.size:
+            label += ", spine removed"
         result = cropped
-        if not layout["cd_keep_aspect_ratio"]:
-            new_w = max(1, round(result.height * layout["cd_display_ratio"]))
-            if new_w != result.width:
-                result = result.resize((new_w, result.height), Image.Resampling.LANCZOS)
-                label += ", squeezed"
-        return result, label, True
-
-    if layout["box_rotate"] and box.width > box.height:
-        return box.rotate(90, expand=True), "box, rotated", False
-    return box, "box", False
+    if not layout["cd_keep_aspect_ratio"]:
+        new_w = max(1, round(result.height * layout["cd_display_ratio"]))
+        if new_w != result.width:
+            result = result.resize((new_w, result.height), Image.Resampling.LANCZOS)
+            label += ", squeezed"
+    return result, label, True
 
 
 def prepare_cart(cart: Image.Image, layout: dict):
     if layout["cart_rotate"] and cart.width > cart.height:
         return cart.rotate(90, expand=True), "cart, rotated"
     return cart, "cart"
-
-
-def active_area_keys(layout: dict, cd_landscape: bool):
-    """Which areas box and cart use: ('box_area', 'cart_area') or the cd ones."""
-    if cd_landscape:
-        return "cd_box_area", "cd_cart_area"
-    return "box_area", "cart_area"
 
 
 # ------------------------------------------------------------
@@ -591,7 +594,7 @@ def render(screenshot: Optional[Image.Image], box: Optional[Image.Image],
     """Draws one game view. Returns a dict with:
        image      - the picture (RGBA, CANVAS_SIZE * scale)
        labels     - what was used, e.g. ['box, rotated', 'cart']
-       box_key    - layout key of the box area used ('box_area' / 'cd_box_area')
+       box_key    - layout key of the box area ('box_area')
        cart_key   - layout key of the cart area used
        rects      - {'screen'|'box'|'cart': rectangle drawn, in canvas pixels}
     """
@@ -600,15 +603,18 @@ def render(screenshot: Optional[Image.Image], box: Optional[Image.Image],
     canvas = Image.new("RGBA", size, (0, 0, 0, 0))
 
     labels = []
-    cd_landscape = False
+    is_cover = False
     prepared_box = prepared_cart = None
     if box is not None:
-        prepared_box, label, cd_landscape = prepare_box(box, layout, spine_cache, cache_key)
+        prepared_box, label, is_cover = prepare_box(box, layout, spine_cache, cache_key)
         labels.append(label)
     if cart is not None:
         prepared_cart, label = prepare_cart(cart, layout)
         labels.append(label)
-    box_key, cart_key = active_area_keys(layout, cd_landscape)
+    box_key, cart_key = "box_area", "cart_area"
+    # landscape covers keep their format (override of box_keep_aspect_h/_v)
+    box_keep = (True, True) if is_cover else (layout["box_keep_aspect_h"],
+                                              layout["box_keep_aspect_v"])
 
     rects = {}
     for element in layout["order"]:
@@ -617,8 +623,7 @@ def render(screenshot: Optional[Image.Image], box: Optional[Image.Image],
             rects["screen"] = scale_rect(layout["frame"], scale)
         elif element == "box" and prepared_box is not None:
             rects["box"] = paste_with_shadow(canvas, prepared_box, layout[box_key],
-                                             layout, scale, layout["box_keep_aspect_h"],
-                                             layout["box_keep_aspect_v"])
+                                             layout, scale, *box_keep)
         elif element == "cart" and prepared_cart is not None:
             rects["cart"] = paste_with_shadow(canvas, prepared_cart, layout[cart_key],
                                               layout, scale, layout["cart_keep_aspect_h"],
@@ -694,7 +699,7 @@ def main() -> int:
             errors += 1
 
     print()
-    print(f"Box type: {layout['box_type']}")
+    print(f"Rotate landscape boxes: {'yes' if layout['box_rotate'] else 'no (landscape covers)'}")
     print(f"Done. Created: {created} | Copied: {copied} | Errors: {errors}")
     print(f"Results: {media.output}")
     return 0
