@@ -4772,6 +4772,8 @@ begin
   SlideBar.Height := CmbFilterOn.Height + 4;
   SlideBar.OnChange := SlideBarChange;
   Centre(SlideBar);
+  //Windows still draws the thumb a little above the middle of the control
+  SlideBar.Top := SlideBar.Top + 2;
   lblRowHeight.AutoSize := True;
   lblRowHeight.Left := SlideBar.Left + SlideBar.Width + 4;
   Centre(lblRowHeight);
