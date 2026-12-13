@@ -394,7 +394,8 @@ class EditorApp:
             row += 2
         ttk.Label(tab, wraplength=300, foreground="#555555", justify="left", text=(
             "Both: fit into the area. Only horizontally: fill the width. "
-            "Only vertically: fill the height. None: stretch to the area.")).grid(
+            "Only vertically: fill the height. None: stretch to the area. "
+            "The image never reaches out of its area.")).grid(
             row=row, column=0, columnspan=2, sticky="w")
 
         ttk.Separator(tab).grid(row=row + 1, column=0, columnspan=2, sticky="ew", pady=6)

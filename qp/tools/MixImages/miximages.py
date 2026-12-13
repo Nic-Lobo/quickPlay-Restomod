@@ -26,7 +26,7 @@ What the layout does:
   * Box and cartridge are both optional. If both are missing, only the
     screenshot is copied.
 
-Version: 2026-12-13-keep-aspect
+Version: 2026-12-13-stay-in-area
 
 Usage:
     python miximages.py "<media folder>" [--system "<QuickPlay system>"]
@@ -49,7 +49,7 @@ from typing import Optional
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-VERSION = "2026-12-13-keep-aspect"
+VERSION = "2026-12-13-stay-in-area"
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 INI_FILE = SCRIPT_DIR / "miximages.ini"
@@ -87,6 +87,8 @@ DEFAULT_LAYOUT = {
     #   only horizontally    = fill the area width, height follows the aspect ratio
     #   only vertically      = fill the area height, width follows the aspect ratio
     #   both False           = stretch to the area
+    # The image never reaches out of its area: if the other side would be too
+    # big, it is limited to the area (the image is squeezed in that direction).
     "box_keep_aspect_h": True,
     "box_keep_aspect_v": True,
     "cart_keep_aspect_h": True,
@@ -545,9 +547,9 @@ def fit_image(image: Image.Image, width: int, height: int,
     if keep_h and keep_v:
         return contain(image, width, height)
     if keep_h:
-        size = (width, round(image.height * width / image.width))
+        size = (width, min(height, round(image.height * width / image.width)))
     elif keep_v:
-        size = (round(image.width * height / image.height), height)
+        size = (min(width, round(image.width * height / image.height)), height)
     else:
         size = (width, height)
     size = (max(1, size[0]), max(1, size[1]))
