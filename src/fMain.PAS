@@ -4742,10 +4742,15 @@ var
   end;
 
 begin
+  //one font for the whole bar: the one of the 'By Name' box (the labels had
+  //the smaller font of the window before).
   TxtFilter.Font.Assign(CmbFilterOn.Font);
+  lblFilter.Font.Assign(CmbFilterOn.Font);
+  lblRowHeight.Font.Assign(CmbFilterOn.Font);
   TxtFilter.Height := CmbFilterOn.Height;
-  PanFilter.Height := CmbFilterOn.Height + 8;
-  Mid := PanFilter.ClientHeight div 2;
+  //a little less room above the boxes than below them
+  PanFilter.Height := CmbFilterOn.Height + 6;
+  Mid := 2 + CmbFilterOn.Height div 2;
 
   lblFilter.AutoSize := True;
   lblFilter.Left := 4;
@@ -4757,14 +4762,17 @@ begin
   CmbFilterFolder.Left := CmbFilterOn.Left + CmbFilterOn.Width + 6;
   Centre(CmbFilterFolder);
 
-  //no tick marks, so the thumb sits in the middle of the slider (like the row
-  //height slider of the folder list); it still snaps to steps of Frequency
-  //(see SlideBarChange), so a size is easy to get back to.
+  //no tick marks; 'both sides' makes the thumb symmetric and puts the channel
+  //in the middle of the slider's height (otherwise Windows draws it near the
+  //top).  It snaps to steps of Frequency (see SlideBarChange), so a size is
+  //easy to get back to.
   SlideBar.TickStyle := tsNone;
+  SlideBar.TickMarks := tmBoth;
   SlideBar.PageSize := SlideBar.Frequency;
-  SlideBar.Height := PanFilter.ClientHeight;
+  SlideBar.Height := CmbFilterOn.Height + 4;
   SlideBar.OnChange := SlideBarChange;
   Centre(SlideBar);
+  lblRowHeight.AutoSize := True;
   lblRowHeight.Left := SlideBar.Left + SlideBar.Width + 4;
   Centre(lblRowHeight);
 end;
