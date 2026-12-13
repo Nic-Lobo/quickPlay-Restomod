@@ -4757,11 +4757,10 @@ begin
   CmbFilterFolder.Left := CmbFilterOn.Left + CmbFilterOn.Width + 6;
   Centre(CmbFilterFolder);
 
-  //tick marks above and below, so the thumb sits in the middle of the slider;
-  //it snaps to them (see SlideBarChange), so a size is easy to get back to.
-  SlideBar.TickStyle := tsAuto;
-  SlideBar.TickMarks := tmBoth;
-  SlideBar.ThumbLength := 16;
+  //no tick marks, so the thumb sits in the middle of the slider (like the row
+  //height slider of the folder list); it still snaps to steps of Frequency
+  //(see SlideBarChange), so a size is easy to get back to.
+  SlideBar.TickStyle := tsNone;
   SlideBar.PageSize := SlideBar.Frequency;
   SlideBar.Height := PanFilter.ClientHeight;
   SlideBar.OnChange := SlideBarChange;
@@ -4855,7 +4854,7 @@ end;
 
 {-----------------------------------------------------------------------------}
 
-// the row height slider snaps to its tick marks.
+// the row height slider snaps to steps of its Frequency (5).
 procedure TMainFrm.SlideBarChange(Sender: TObject);
 var
   p : Integer;
