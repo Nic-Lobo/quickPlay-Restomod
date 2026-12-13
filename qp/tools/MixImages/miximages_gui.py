@@ -54,7 +54,7 @@ TITLE = "MixImages Layout Editor"
 ELEMENT_COLORS = {"screen": "#d98a00", "box": "#1f9e1f", "cart": "#0a7fd0"}
 ELEMENT_NAMES = {"screen": "Screenshot frame", "box": "Box", "cart": "Cartridge"}
 
-PREVIEW_BACKGROUND = "#e3e3e3"
+PREVIEW_BACKGROUND = "#cccccc"
 
 HANDLES = ("nw", "n", "ne", "e", "se", "s", "sw", "w")
 HANDLE_CURSORS = {
