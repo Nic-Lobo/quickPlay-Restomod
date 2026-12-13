@@ -1,3 +1,35 @@
+QuickPlay 4.8.0 beta 1 - Restomod Edition (NL Fork)
+
+* Builds with current Delphi: Unicode fixes, current VirtualTreeView,
+  ZIP via System.Zip, updated RAR/7z/ACE interfaces
+* Media panel: a video plays in place of the screenshot; F3 switches
+  videos on/off, F4 shows a random game when idle; game info text
+  below image tabs (Space), corner icons for manuals, videos and ES-DE,
+  transparent PNGs
+* Enhanced Media Panel Options: copy settings between systems,
+  "Populate" fills and enables the tabs that have images, "Path
+  Overview" as search and replace tool for MediaPanelCfg.ini; missing
+  paths and empty tabs are shown in colour
+* ES-DE integration: system names as in ES-DE, scripts to link
+  QuickPlay and ES-DE ROM and media folders
+* Tools tab improvements: start tools with the selected game as
+  context (variables such as %SYSTEM%), own order with separators,
+  hotkeys
+* Bundled tools: web search for the selected game, missing media
+  check, create miximages, parse ES dat file, bulk import and setting
+  of system images, show current media directory, start ES-DE with the
+  current system
+* Multi-Directory Scan reworked: system detection when scanning ROMs,
+  skip empty parent folders, rename folders after their system
+* Emulator Finder: all current RetroArch cores, option to choose the
+  recommended emulators
+* MAME Options: "MAME arcade only" option
+* Core File Editor: rename systems, game types and languages including
+  their dependencies
+* Game controller support (XInput)
+* Many small fixes and details
+
+
 Quickplay v4.7.6 
  
 Features
