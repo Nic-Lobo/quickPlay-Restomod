@@ -29,6 +29,9 @@ of a game; with < and > you page through the games of the folder.
 * "Drawing order": which element lies in front.
 * Options: box type (cart = cartridge boxes, cd = CD covers), rotating of
   landscape boxes and cartridges, aspect ratio of the screenshot, frame.
+  "Keep aspect ratio" of box and cartridge: both = fit into the area,
+  only horizontally = fill the width, only vertically = fill the height,
+  none = stretch to the area.
 * CD & shadow: landscape CD covers (spines are cut off automatically; keep the
   aspect ratio or squeeze them, e.g. to 1.0 = square) and the shadow.
   With box type cd, landscape covers have their own areas: the editor shows

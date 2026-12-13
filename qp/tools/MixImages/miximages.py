@@ -26,7 +26,7 @@ What the layout does:
   * Box and cartridge are both optional. If both are missing, only the
     screenshot is copied.
 
-Version: 2026-12-13-layout-editor
+Version: 2026-12-13-keep-aspect
 
 Usage:
     python miximages.py "<media folder>" [--system "<QuickPlay system>"]
@@ -49,7 +49,7 @@ from typing import Optional
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-VERSION = "2026-12-13-layout-editor"
+VERSION = "2026-12-13-keep-aspect"
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 INI_FILE = SCRIPT_DIR / "miximages.ini"
@@ -81,6 +81,16 @@ DEFAULT_LAYOUT = {
     "box_type": "cart",
     "box_rotate": True,      # rotate landscape boxes (box_type cart only)
     "cart_rotate": False,    # rotate landscape cartridges
+
+    # how box and cartridge are fitted into their area:
+    #   both True            = keep the aspect ratio, fit completely into the area
+    #   only horizontally    = fill the area width, height follows the aspect ratio
+    #   only vertically      = fill the area height, width follows the aspect ratio
+    #   both False           = stretch to the area
+    "box_keep_aspect_h": True,
+    "box_keep_aspect_v": True,
+    "cart_keep_aspect_h": True,
+    "cart_keep_aspect_v": True,
 
     # areas (x1, y1, x2, y2); images are scaled to fit, aligned at the
     # bottom and centred horizontally
@@ -528,12 +538,31 @@ def draw_screen(canvas: Image.Image, screenshot: Image.Image, layout: dict,
                                     sy1 + (area_h - target_h) // 2))
 
 
+def fit_image(image: Image.Image, width: int, height: int,
+              keep_h: bool, keep_v: bool) -> Image.Image:
+    """Size of an image in its area (see box_keep_aspect_h/_v in DEFAULT_LAYOUT)."""
+    width, height = max(1, width), max(1, height)
+    if keep_h and keep_v:
+        return contain(image, width, height)
+    if keep_h:
+        size = (width, round(image.height * width / image.width))
+    elif keep_v:
+        size = (round(image.width * height / image.height), height)
+    else:
+        size = (width, height)
+    size = (max(1, size[0]), max(1, size[1]))
+    if size == image.size:
+        return image.copy()
+    return image.resize(size, Image.Resampling.LANCZOS)
+
+
 def paste_with_shadow(canvas: Image.Image, image: Image.Image, area: tuple,
-                      layout: dict, scale: float) -> tuple:
-    """Scale proportionally into the area, centre horizontally, align at the
-    bottom, draw with shadow. Returns the rectangle used (canvas pixels)."""
+                      layout: dict, scale: float, keep_h: bool = True,
+                      keep_v: bool = True) -> tuple:
+    """Fit into the area, centre horizontally, align at the bottom, draw with
+    shadow. Returns the rectangle used (canvas pixels)."""
     x1, y1, x2, y2 = scale_rect(area, scale)
-    fitted = contain(image, x2 - x1, y2 - y1)
+    fitted = fit_image(image, x2 - x1, y2 - y1, keep_h, keep_v)
     x = x1 + ((x2 - x1) - fitted.width) // 2
     y = y2 - fitted.height
 
@@ -586,10 +615,12 @@ def render(screenshot: Optional[Image.Image], box: Optional[Image.Image],
             rects["screen"] = scale_rect(layout["frame"], scale)
         elif element == "box" and prepared_box is not None:
             rects["box"] = paste_with_shadow(canvas, prepared_box, layout[box_key],
-                                             layout, scale)
+                                             layout, scale, layout["box_keep_aspect_h"],
+                                             layout["box_keep_aspect_v"])
         elif element == "cart" and prepared_cart is not None:
             rects["cart"] = paste_with_shadow(canvas, prepared_cart, layout[cart_key],
-                                              layout, scale)
+                                              layout, scale, layout["cart_keep_aspect_h"],
+                                              layout["cart_keep_aspect_v"])
 
     return {"image": canvas, "labels": labels, "box_key": box_key,
             "cart_key": cart_key, "rects": rects}

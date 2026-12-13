@@ -51,8 +51,10 @@ import miximages as mx
 TITLE = "MixImages Layout Editor"
 
 # element -> overlay colour
-ELEMENT_COLORS = {"screen": "#ffd23f", "box": "#5cff5c", "cart": "#4cc9ff"}
+ELEMENT_COLORS = {"screen": "#d98a00", "box": "#1f9e1f", "cart": "#0a7fd0"}
 ELEMENT_NAMES = {"screen": "Screenshot frame", "box": "Box", "cart": "Cartridge"}
+
+PREVIEW_BACKGROUND = "#e3e3e3"
 
 HANDLES = ("nw", "n", "ne", "e", "se", "s", "sw", "w")
 HANDLE_CURSORS = {
@@ -193,7 +195,7 @@ class EditorApp:
         self.root.columnconfigure(0, weight=1)
         self.root.rowconfigure(0, weight=1)
 
-        self.canvas = tk.Canvas(self.root, background="#2f2f2f", highlightthickness=0,
+        self.canvas = tk.Canvas(self.root, background=PREVIEW_BACKGROUND, highlightthickness=0,
                                 takefocus=1)
         self.canvas.grid(row=0, column=0, sticky="nsew")
         self.canvas.bind("<Configure>", lambda e: self.schedule_render(0))
@@ -375,9 +377,30 @@ class EditorApp:
         self.add_check(tab, 3, "Rotate landscape cartridges", "cart_rotate")
 
         ttk.Separator(tab).grid(row=4, column=0, columnspan=2, sticky="ew", pady=6)
-        self.add_check(tab, 5, "Keep aspect ratio of the screenshot", "keep_aspect_ratio")
-        self.add_number(tab, 6, "Frame border", "frame_border", 0, 200)
-        self.add_number(tab, 7, "Frame corner radius", "frame_radius", 0, 200)
+        row = 5
+        for element, name in (("box", "Box"), ("cart", "Cartridge")):
+            ttk.Label(tab, text=f"{name}: keep aspect ratio").grid(
+                row=row, column=0, columnspan=2, sticky="w")
+            line = ttk.Frame(tab)
+            line.grid(row=row + 1, column=0, columnspan=2, sticky="w", padx=(12, 0))
+            for column, (text, suffix) in enumerate((("horizontally", "h"),
+                                                     ("vertically", "v"))):
+                key = f"{element}_keep_aspect_{suffix}"
+                var = tk.BooleanVar()
+                ttk.Checkbutton(line, text=text, variable=var).grid(
+                    row=0, column=column, sticky="w", padx=(0, 12))
+                self.vars[key] = var
+                var.trace_add("write", lambda *a, k=key: self.on_var_changed(k))
+            row += 2
+        ttk.Label(tab, wraplength=300, foreground="#555555", justify="left", text=(
+            "Both: fit into the area. Only horizontally: fill the width. "
+            "Only vertically: fill the height. None: stretch to the area.")).grid(
+            row=row, column=0, columnspan=2, sticky="w")
+
+        ttk.Separator(tab).grid(row=row + 1, column=0, columnspan=2, sticky="ew", pady=6)
+        self.add_check(tab, row + 2, "Keep aspect ratio of the screenshot", "keep_aspect_ratio")
+        self.add_number(tab, row + 3, "Frame border", "frame_border", 0, 200)
+        self.add_number(tab, row + 4, "Frame corner radius", "frame_radius", 0, 200)
         return tab
 
     def build_cd_shadow_tab(self, parent) -> ttk.Frame:
@@ -486,8 +509,8 @@ class EditorApp:
 
         self.canvas.delete("all")
         ox, oy = self.offset
-        self.canvas.create_rectangle(ox, oy, ox + view_w, oy + view_h, fill="#3c3c3c",
-                                     outline="#777777", dash=(2, 4))
+        self.canvas.create_rectangle(ox, oy, ox + view_w, oy + view_h,
+                                     fill=PREVIEW_BACKGROUND, outline="#9a9a9a", dash=(2, 4))
 
         labels = []
         if self.current_key is not None:
