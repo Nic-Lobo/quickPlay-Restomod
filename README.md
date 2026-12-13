@@ -24,7 +24,7 @@ media and convenience features.
 - **Multi-Directory Scan reworked:** system detection when scanning roms, skip empty parent folders, auto rename folders after System
 - **Emulator Finder:** all current Retroarch cores are integrated, option to choose recommended emulators
 - **MAME Options:** "Mame arcade only" option
-- **Core File Editor:** rename systems, including fixing dependecies 
+- **Core File Editor:** rename systems, including fixing dependencies
 - **Game controller support** (XInput)
 - **Not mentioned:** many, many small fixes and details
 
