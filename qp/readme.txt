@@ -1,0 +1,45 @@
+QuickPlay 4.8.0 beta 1 - Restomod Edition (NL Fork)
+===================================================
+
+A modernised fork of QuickPlay, the Windows universal emulator
+frontend. It brings QuickPlay to current Delphi and adds media and
+convenience features.
+
+This is a beta version. Please back up your QuickPlay data before
+you use it with an existing setup.
+
+
+Installation
+------------
+Unzip the archive into a new folder and start QP.exe.
+
+
+Keys
+----
+Space      Show/hide the game info text below the image tabs
+F3         Videos on/off
+F4         Random game when idle on/off
+F11, F12   Start the tools assigned to these keys
+           (press again to close the tool's program)
+
+
+What's new
+----------
+See changelog.txt.
+
+
+Links
+-----
+Project page and downloads:
+  https://github.com/Nic-Lobo/quickPlay-Restomod
+Report problems and ideas:
+  https://github.com/Nic-Lobo/quickPlay-Restomod/issues
+Original QuickPlay:
+  https://github.com/tonywoode/quickPlay
+
+
+License
+-------
+QuickPlay is distributed under the BSD-3 License, see bsd.txt.
+The bundled tools may come with their own licenses (see the
+files in their folders under tools\).
