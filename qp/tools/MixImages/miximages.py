@@ -26,7 +26,7 @@ What the layout does:
   * Box and cartridge are both optional. If both are missing, only the
     screenshot is copied.
 
-Version: 2026-12-14-one-area
+Version: 2026-12-14-upscale
 
 Usage:
     python miximages.py "<media folder>" [--system "<QuickPlay system>"]
@@ -49,7 +49,7 @@ from typing import Optional
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-VERSION = "2026-12-14-one-area"
+VERSION = "2026-12-14-upscale"
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 INI_FILE = SCRIPT_DIR / "miximages.ini"
@@ -462,8 +462,17 @@ def scale_rect(rect, scale: float):
 
 
 def contain(image: Image.Image, width: int, height: int) -> Image.Image:
+    """Largest size that fits into width x height with the same aspect ratio.
+    Small images are enlarged as well."""
+    width, height = max(1, width), max(1, height)
+    if image.width <= width and image.height <= height:
+        ratio = min(width / image.width, height / image.height)
+        size = (max(1, round(image.width * ratio)), max(1, round(image.height * ratio)))
+        if size == image.size:
+            return image.copy()
+        return image.resize(size, Image.Resampling.LANCZOS)
     result = image.copy()
-    result.thumbnail((max(1, width), max(1, height)), Image.Resampling.LANCZOS)
+    result.thumbnail((width, height), Image.Resampling.LANCZOS)
     return result
 
 
