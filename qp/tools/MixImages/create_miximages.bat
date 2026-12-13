@@ -1,31 +1,25 @@
 @echo off
 setlocal
-rem QuickPlay tool: creates mix images (snaps + boxes + carts) with miximages.py
-rem in the folder one level above the given screenshot folder.
-rem Tool dialog: Supports Parameters on, parameter: "%%MEDIADIR:Screenshots%%"
-title Create MixImages
+rem QuickPlay tool: opens the MixImages layout editor (miximages_gui.py) for the
+rem media folder one level above the given screenshot folder. There you arrange
+rem screenshot, box and cartridge with the mouse and create the mix images.
+rem Tool dialog: Supports Parameters on, parameters: "%%MEDIADIR:Screenshots%%" "%%SYSTEM%%"
+rem (the system name is optional; without it it is taken from the media folder).
+rem Needs Python 3 with Pillow (pip install Pillow).
+title MixImages
 if "%~1"=="" goto :NOARG
 for %%I in ("%~1\..") do set "BASE=%%~fI"
-echo Media folder: "%BASE%"
-echo.
-if not exist "%BASE%\mix3images\" goto :RUN
-echo WARNING: the folder mix3images already exists.
-echo Existing images with the same name will be overwritten.
-echo.
-choice /c YN /m "Continue anyway"
-if errorlevel 2 goto :CANCEL
-echo.
-:RUN
-set "PY=python"
-where py >nul 2>&1 && set "PY=py -3"
-%PY% "%~dp0miximages.py" "%BASE%"
-echo.
-pause
+set "PYW="
+python -c "import tkinter, PIL" >nul 2>&1 && set "PYW=pythonw"
+if not defined PYW py -3 -c "import tkinter, PIL" >nul 2>&1 && set "PYW=pyw -3"
+if not defined PYW goto :NOPY
+start "" %PYW% "%~dp0miximages_gui.py" "%BASE%" "%~2"
 exit /b 0
-:CANCEL
-echo Cancelled, nothing was changed.
+:NOPY
+echo Python 3 with tkinter and Pillow was not found.
+echo Install Python 3 from python.org and then run:  pip install Pillow
 pause
-exit /b 0
+exit /b 1
 :NOARG
 echo No folder given. Please start it as a QuickPlay tool
 echo with the parameter "%%MEDIADIR:Screenshots%%".

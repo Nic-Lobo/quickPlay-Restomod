@@ -1,33 +1,40 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """
-Creates a uniform 1280x960 game view from images with the same name
-in snaps/, boxes/ and carts/.
+miximages.py - mix images for QuickPlay (snap + box + cart in one picture)
 
-Version: 2026-12-12-box-rotate-setting
+Creates a uniform 1280x960 game view from images with the same name in
+snaps/, boxes/ and carts/ and saves it in mix3images/ (existing files are
+overwritten). This file is the shared core of the layout editor
+(miximages_gui.py) and can also be run on its own without a window.
 
-Landscape boxes are rotated 90° counter-clockwise when the view is made
-(BOX_ROTATE = True; the original file in boxes/ stays unchanged). With CART_ROTATE = True
-the same is done for landscape cartridges.
+The layout (positions, sizes, options) comes from miximages.ini in this
+folder. It holds a [Default] layout, one [System: <name>] layout per system
+that was saved in the editor, and [Preset: <name>] layouts. Without the ini
+file the built-in default below is used.
 
-With BOX_TYPE = "cd" CD covers are not rotated; spines scanned along on the
-left/right are detected and cut off automatically. Portrait CD covers
-(e.g. US) are shown in the regular layout.
+What the layout does:
+  * Landscape boxes are rotated 90 degrees counter-clockwise (box_rotate),
+    landscape cartridges only with cart_rotate. Original files stay unchanged.
+  * box_type = cd: CD covers are never rotated. Scanned spines left/right of a
+    landscape cover are detected and cut off; the cover can be squeezed to a
+    fixed format (cd_keep_aspect_ratio / cd_display_ratio) and uses its own
+    areas (cd_box_area / cd_cart_area). Portrait covers (e.g. US) use the
+    regular areas.
+  * Small screenshots are enlarged pixel-sharp (nearest neighbour by an integer
+    factor, then a minimal adjustment to the target size).
+  * Box and cartridge are both optional. If both are missing, only the
+    screenshot is copied.
 
-Small screenshots are enlarged pixel-sharp (nearest neighbour by an integer
-factor, then a minimal adjustment to the target size).
-KEEP_ASPECT_RATIO (in the basic settings at the top) chooses whether the
-screenshot is stretched or inserted in its original aspect ratio.
-
-Box and cartridge are both optional: if only one of them exists, the view
-is created anyway. If both are missing, only the screenshot is copied.
-Existing files in mix3images/ are always overwritten.
+Version: 2026-12-13-layout-editor
 
 Usage:
-    python miximages.py
-    python miximages.py "D:\\Emulation\\ColecoVision"
-    python miximages.py "/home/user/games"
+    python miximages.py "<media folder>" [--system "<QuickPlay system>"]
+    (<media folder> contains snaps, boxes and carts)
 
-Without a parameter the folder of this script is used.
+Without --system the system name is taken from the folder
+(<MediaDir>\\<System>\\<Set> with MediaDir from ..\\paths.ini, otherwise the
+name of the folder above the media folder).
 
 Requires:
     pip install Pillow
@@ -35,88 +42,269 @@ Requires:
 
 from pathlib import Path
 import argparse
+import configparser
 import math
 import sys
 from typing import Optional
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
+VERSION = "2026-12-13-layout-editor"
 
-# ------------------------------------------------------------
-# Basic settings
-# ------------------------------------------------------------
-
-# Keep the aspect ratio of the screenshot?
-#   True  = do not stretch, the screenshot is centred, borders in the frame colour
-#   False = the screenshot is stretched to the full screen area
-KEEP_ASPECT_RATIO = False
-
-# Kind of cases in boxes/
-#   "cart" = cartridge boxes: landscape images are rotated 90°
-#            counter-clockwise, portrait box area
-#   "cd"   = CD covers: never rotate.
-#            Landscape: cut off scanned spines left/right automatically,
-#            wider box area, the cartridge/disc moves to the right
-#            Portrait (e.g. US covers): regular layout as for "cart"
-BOX_TYPE = "cart"
-
-# Rotate landscape boxes? (only with BOX_TYPE = "cart"; CD covers are never rotated)
-#   True  = landscape box images are rotated 90° counter-clockwise
-#   False = boxes are used as they are
-BOX_ROTATE = True
-
-# Rotate cartridges?
-#   True  = landscape cartridge images are rotated 90° counter-clockwise
-#           (like the boxes; the original file in carts/ stays unchanged)
-#   False = cartridges are used as they are
-CART_ROTATE = False
+SCRIPT_DIR = Path(__file__).resolve().parent
+INI_FILE = SCRIPT_DIR / "miximages.ini"
+PATHS_INI = SCRIPT_DIR.parent / "paths.ini"
 
 CANVAS_SIZE = (1280, 960)
-BACKGROUND = (0, 0, 0, 0)
-
-# Screenshot frame (only the outer coloured frame, no grey inner frame)
-FRAME_OUTER = (138, 0, 1280, 842)
-SCREEN_AREA = (151, 13, 1267, 829)  # the screenshot goes right up to the outer frame
-
-# Box and cartridge - each aligned at the bottom and centred in its area
-# BOX_TYPE = "cart" (and portrait CD covers):
-BOX_AREA  = (0,   390, 353, 918)   # bottom aligned with the CD cover
-CART_AREA = (280, 625, 532, 954)   # bottom aligned with the disc (6 px room for the shadow)
-# BOX_TYPE = "cd", landscape covers:
-# CD_BOX_AREA  = (0,   560, 405, 918) - if the CD is larger
-CD_BOX_AREA  = (0,   352, 294, 918)
-CD_CART_AREA = (249, 626, 500, 954)
-
-# Display of landscape CD covers (after removing the spines)
-#   True  = keep the aspect ratio of the cover
-#   False = squeeze the cover to CD_DISPLAY_RATIO (e.g. 1.0 = square)
-CD_KEEP_ASPECT_RATIO = False
-CD_DISPLAY_RATIO     = 1.0    # width/height, only used with CD_KEEP_ASPECT_RATIO = False
-
-# Spine detection (only with BOX_TYPE = "cd")
-# CD_COVER_RATIO is the real format of the scan without spines and is only
-# used for the detection - do NOT change it to make covers smaller (use CD_DISPLAY_RATIO).
-CD_COVER_RATIO        = 1.18  # aspect ratio of a cover without spines (width/height)
-SPINE_RATIO_TOLERANCE = 0.04  # ±4 %: images up to 1.18 × 1.04 count as "without spine"
-SPINE_SEARCH_WIDTH    = 0.12  # search in the outer 12 % left and right
-SPINE_EDGE_MIN        = 40    # brightness step that counts as an edge (0-255)
-SPINE_LINE_MIN        = 0.55  # the edge must run through at least 55 % of the image height
-
-FRAME_RADIUS = 12
-
-# Shadow
-SHADOW_OFFSET = (6, 6)    # shadow offset: 6 px to the right, 6 px down
-SHADOW_BLUR = 5           # fixed blur -> short but diffuse shadow
-SHADOW_OPACITY = 120
-
+OUTPUT_FOLDER = "mix3images"
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 
+ELEMENTS = ("screen", "box", "cart")
+
 
 # ------------------------------------------------------------
-# Finding and preparing images
+# Default layout (used when miximages.ini has no [Default] section)
 # ------------------------------------------------------------
+
+DEFAULT_LAYOUT = {
+    # drawing order, first = at the back
+    "order": ("screen", "box", "cart"),
+
+    # screenshot frame (x1, y1, x2, y2); the screenshot sits frame_border px inside
+    "frame": (138, 0, 1280, 842),
+    "frame_border": 13,
+    "frame_radius": 12,
+    # True = keep the aspect ratio of the screenshot (borders in the frame colour)
+    "keep_aspect_ratio": False,
+
+    # "cart" = cartridge boxes, "cd" = CD covers
+    "box_type": "cart",
+    "box_rotate": True,      # rotate landscape boxes (box_type cart only)
+    "cart_rotate": False,    # rotate landscape cartridges
+
+    # areas (x1, y1, x2, y2); images are scaled to fit, aligned at the
+    # bottom and centred horizontally
+    "box_area": (0, 390, 353, 918),
+    "cart_area": (280, 625, 532, 954),
+    # box_type cd, landscape covers
+    "cd_box_area": (0, 352, 294, 918),
+    "cd_cart_area": (249, 626, 500, 954),
+
+    # landscape CD covers after removing the spines
+    "cd_keep_aspect_ratio": False,
+    "cd_display_ratio": 1.0,       # width/height when squeezed (1.0 = square)
+
+    # spine detection (box_type cd); cd_cover_ratio is the real format of a
+    # cover without spines - do not change it to make covers smaller
+    "cd_cover_ratio": 1.18,
+    "spine_ratio_tolerance": 0.04,
+    "spine_search_width": 0.12,
+    "spine_edge_min": 40,
+    "spine_line_min": 0.55,
+
+    # shadow of box and cart
+    "shadow_offset": (6, 6),
+    "shadow_blur": 5,
+    "shadow_opacity": 120,
+}
+
+DEFAULT_SECTION = "Default"
+SYSTEM_PREFIX = "System: "
+PRESET_PREFIX = "Preset: "
+
+
+# ------------------------------------------------------------
+# Layout values <-> ini text
+# ------------------------------------------------------------
+
+def format_value(value) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (tuple, list)):
+        return ", ".join(str(v) for v in value)
+    return str(value)
+
+
+def parse_value(key: str, text: str):
+    """Converts ini text to the type of the default value. Raises ValueError."""
+    default = DEFAULT_LAYOUT[key]
+    text = text.strip()
+    if isinstance(default, bool):
+        lowered = text.lower()
+        if lowered in ("1", "true", "yes", "on"):
+            return True
+        if lowered in ("0", "false", "no", "off"):
+            return False
+        raise ValueError(f"{key}: not true/false: {text}")
+    if isinstance(default, tuple):
+        parts = [p.strip() for p in text.split(",") if p.strip()]
+        if key == "order":
+            names = tuple(p.lower() for p in parts)
+            if sorted(names) != sorted(ELEMENTS):
+                raise ValueError(f"order: needs screen, box and cart: {text}")
+            return names
+        if len(parts) != len(default):
+            raise ValueError(f"{key}: needs {len(default)} numbers: {text}")
+        return tuple(int(round(float(p))) for p in parts)
+    if isinstance(default, int):
+        return int(round(float(text)))
+    if isinstance(default, float):
+        return float(text)
+    value = text.lower()
+    if key == "box_type" and value not in ("cart", "cd"):
+        raise ValueError(f"box_type: cart or cd: {text}")
+    return value
+
+
+def normalize_layout(layout: dict) -> dict:
+    """Full layout: missing keys from the default, areas with x1<x2 and y1<y2."""
+    result = dict(DEFAULT_LAYOUT)
+    for key, value in layout.items():
+        if key in DEFAULT_LAYOUT:
+            result[key] = value
+    for key in ("frame", "box_area", "cart_area", "cd_box_area", "cd_cart_area"):
+        x1, y1, x2, y2 = result[key]
+        result[key] = (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
+    return result
+
+
+# ------------------------------------------------------------
+# miximages.ini
+# ------------------------------------------------------------
+
+class LayoutStore:
+    """Layouts in miximages.ini: [Default], [System: <name>], [Preset: <name>]."""
+
+    def __init__(self, path: Path = INI_FILE):
+        self.path = Path(path)
+        self.warnings = []
+        self.ini = configparser.ConfigParser(interpolation=None)
+        self.ini.optionxform = str.lower
+        if self.path.is_file():
+            self.ini.read(self.path, encoding="utf-8-sig")
+
+    # --- reading ---
+
+    def _section_layout(self, section: str) -> dict:
+        layout = {}
+        if not self.ini.has_section(section):
+            return layout
+        for key, text in self.ini.items(section):
+            if key not in DEFAULT_LAYOUT:
+                continue
+            try:
+                layout[key] = parse_value(key, text)
+            except ValueError as error:
+                self.warnings.append(f"[{section}] {error}")
+        return layout
+
+    def default_layout(self) -> dict:
+        return normalize_layout(self._section_layout(DEFAULT_SECTION))
+
+    def layout_for_system(self, system: str):
+        """Returns (layout, source) - source is 'system' or 'default'."""
+        base = self.default_layout()
+        if system and self.ini.has_section(SYSTEM_PREFIX + system):
+            base.update(self._section_layout(SYSTEM_PREFIX + system))
+            return normalize_layout(base), "system"
+        return base, "default"
+
+    def has_system(self, system: str) -> bool:
+        return bool(system) and self.ini.has_section(SYSTEM_PREFIX + system)
+
+    def preset_names(self) -> list:
+        return sorted((s[len(PRESET_PREFIX):] for s in self.ini.sections()
+                       if s.startswith(PRESET_PREFIX)), key=str.casefold)
+
+    def preset_layout(self, name: str) -> dict:
+        base = self.default_layout()
+        base.update(self._section_layout(PRESET_PREFIX + name))
+        return normalize_layout(base)
+
+    # --- writing ---
+
+    def _put(self, section: str, layout: dict) -> None:
+        if self.ini.has_section(section):
+            self.ini.remove_section(section)
+        self.ini.add_section(section)
+        full = normalize_layout(layout)
+        for key in DEFAULT_LAYOUT:
+            self.ini.set(section, key, format_value(full[key]))
+
+    def save_default(self, layout: dict) -> None:
+        self._put(DEFAULT_SECTION, layout)
+        self.write()
+
+    def save_system(self, system: str, layout: dict) -> None:
+        self._put(SYSTEM_PREFIX + system, layout)
+        self.write()
+
+    def remove_system(self, system: str) -> None:
+        self.ini.remove_section(SYSTEM_PREFIX + system)
+        self.write()
+
+    def save_preset(self, name: str, layout: dict) -> None:
+        self._put(PRESET_PREFIX + name, layout)
+        self.write()
+
+    def remove_preset(self, name: str) -> None:
+        self.ini.remove_section(PRESET_PREFIX + name)
+        self.write()
+
+    def write(self) -> None:
+        # Default first, then systems and presets in alphabetical order
+        ordered = configparser.ConfigParser(interpolation=None)
+        ordered.optionxform = str.lower
+        names = self.ini.sections()
+        names.sort(key=lambda s: (s != DEFAULT_SECTION,
+                                  not s.startswith(SYSTEM_PREFIX), s.casefold()))
+        for name in names:
+            ordered.add_section(name)
+            for key, value in self.ini.items(name):
+                ordered.set(name, key, value)
+        temp = self.path.with_suffix(".tmp")
+        with open(temp, "w", encoding="utf-8", newline="\r\n") as handle:
+            handle.write("; Layouts of the MixImages tool (edit them with miximages_gui.py).\n")
+            handle.write("; [Default] applies to every system without its own [System: <name>].\n\n")
+            ordered.write(handle)
+        temp.replace(self.path)
+
+
+# ------------------------------------------------------------
+# Folders and system name
+# ------------------------------------------------------------
+
+def read_media_dir() -> Optional[Path]:
+    if not PATHS_INI.is_file():
+        return None
+    ini = configparser.ConfigParser(interpolation=None)
+    try:
+        ini.read(PATHS_INI, encoding="utf-8-sig")
+    except (configparser.Error, UnicodeDecodeError):
+        return None
+    value = ini.get("Paths", "MediaDir", fallback="").strip().strip('"')
+    return Path(value) if value else None
+
+
+def guess_system(base_folder: Path, explicit: str = "") -> str:
+    """System name: given name, else <MediaDir>\\<System>\\..., else the folder above."""
+    explicit = (explicit or "").strip()
+    if explicit:
+        return explicit
+    media_dir = read_media_dir()
+    if media_dir is not None:
+        try:
+            relative = base_folder.resolve().relative_to(media_dir.resolve())
+            if relative.parts:
+                return relative.parts[0]
+        except (ValueError, OSError):
+            pass
+    parent = base_folder.parent
+    return parent.name if parent != base_folder and parent.name else base_folder.name
+
 
 def image_index(folder: Path) -> dict:
+    """{name in lower case: path} of the images in a folder."""
     result = {}
     if not folder.is_dir():
         return result
@@ -126,25 +314,43 @@ def image_index(folder: Path) -> dict:
     return result
 
 
-def load_image(path: Path) -> Image.Image:
+class MediaSet:
+    """The snaps/boxes/carts of one media folder."""
+
+    def __init__(self, base_folder: Path):
+        self.base = Path(base_folder)
+        self.snaps = image_index(self.base / "snaps")
+        self.boxes = image_index(self.base / "boxes")
+        self.carts = image_index(self.base / "carts")
+        self.output = self.base / OUTPUT_FOLDER
+
+    def keys(self) -> list:
+        return sorted(self.snaps)
+
+    def paths(self, key: str):
+        return self.snaps.get(key), self.boxes.get(key), self.carts.get(key)
+
+
+def load_image(path: Optional[Path]) -> Optional[Image.Image]:
+    if path is None:
+        return None
     with Image.open(path) as source:
         return ImageOps.exif_transpose(source).convert("RGBA")
 
 
-def crop_spines(image: Image.Image) -> Image.Image:
+# ------------------------------------------------------------
+# Image preparation
+# ------------------------------------------------------------
+
+def crop_spines(image: Image.Image, layout: dict) -> Image.Image:
     """Cut off spines scanned along on the left/right of a CD cover.
 
-    Method:
       1. If the image is not clearly wider than a normal cover
-         (CD_COVER_RATIO), there are no spines -> leave it unchanged.
-         So covers with e.g. a "MEGA-CD" stripe in the design stay whole.
-      2. Search the outer border strips for all vertical lines
-         (a hard edge over most of the image height). These are
-         possible cut positions - spine edges, but maybe also frames
-         in the cover picture.
-      3. Choose the combination of left and right cut whose result is
-         closest to the cover aspect ratio. A frame in the picture would
-         remove too much and therefore loses against the real spine edge.
+         (cd_cover_ratio), there are no spines -> unchanged.
+      2. Search the outer border strips for vertical lines (a hard edge over
+         most of the image height): spine edges, maybe also frames in the picture.
+      3. Choose the left/right cut whose result is closest to the cover
+         aspect ratio - a frame in the picture would remove too much.
       4. If no combination fits well enough, the image stays unchanged.
     """
     gray = image.convert("L")
@@ -152,37 +358,34 @@ def crop_spines(image: Image.Image) -> Image.Image:
     if w < 20 or h < 20:
         return image
 
-    target = CD_COVER_RATIO
-    tolerance = target * SPINE_RATIO_TOLERANCE
+    target = layout["cd_cover_ratio"]
+    tolerance = target * layout["spine_ratio_tolerance"]
     if w / h <= target + tolerance:
         return image
 
     data = gray.tobytes()
-    zone = max(4, int(w * SPINE_SEARCH_WIDTH))
+    zone = max(4, int(w * layout["spine_search_width"]))
+    edge_min = layout["spine_edge_min"]
+    line_min = layout["spine_line_min"]
     rows = range(0, h, 2)  # every 2nd line is enough
 
     def line_strength(x: int) -> float:
-        # edge between column x and x+1, measured over 3 px
-        # (scanned edges are often 1-2 px soft)
+        # edge between column x and x+1, measured over 3 px (scans are soft)
         hits = 0
         for y in rows:
             i = y * w + x
-            if abs(data[i + 2] - data[i - 1]) > SPINE_EDGE_MIN:
+            if abs(data[i + 2] - data[i - 1]) > edge_min:
                 hits += 1
         return hits / len(rows)
 
-    lefts = [0] + [x + 2 for x in range(1, zone)
-                   if line_strength(x) >= SPINE_LINE_MIN]
-    rights = [w] + [x for x in range(w - zone, w - 3)
-                    if line_strength(x) >= SPINE_LINE_MIN]
+    lefts = [0] + [x + 2 for x in range(1, zone) if line_strength(x) >= line_min]
+    rights = [w] + [x for x in range(w - zone, w - 3) if line_strength(x) >= line_min]
 
     best = None
     for left in lefts:
         for right in rights:
-            ratio = (right - left) / h
-            diff = abs(ratio - target)
-            # on a tie, the wider result (cut off less)
-            key = (round(diff, 3), -(right - left))
+            diff = abs((right - left) / h - target)
+            key = (round(diff, 3), -(right - left))  # tie: cut off less
             if best is None or key < best[0]:
                 best = (key, left, right, diff)
 
@@ -192,24 +395,68 @@ def crop_spines(image: Image.Image) -> Image.Image:
     return image.crop((left, 0, right, h))
 
 
-def contain(image: Image.Image, area: tuple) -> Image.Image:
-    x1, y1, x2, y2 = area
+def prepare_box(box: Image.Image, layout: dict, spine_cache: Optional[dict] = None,
+                cache_key=None):
+    """Returns (image, label, cd_landscape). cd_landscape: use the cd_* areas."""
+    if layout["box_type"] == "cd":
+        if box.height >= box.width:
+            return box, "box, portrait", False
+        spine_params = (layout["cd_cover_ratio"], layout["spine_ratio_tolerance"],
+                        layout["spine_search_width"], layout["spine_edge_min"],
+                        layout["spine_line_min"])
+        cropped = None
+        if spine_cache is not None and cache_key is not None:
+            cropped = spine_cache.get((cache_key, spine_params))
+        if cropped is None:
+            cropped = crop_spines(box, layout)
+            if spine_cache is not None and cache_key is not None:
+                spine_cache[(cache_key, spine_params)] = cropped
+        label = "box, spine removed" if cropped.size != box.size else "box"
+        result = cropped
+        if not layout["cd_keep_aspect_ratio"]:
+            new_w = max(1, round(result.height * layout["cd_display_ratio"]))
+            if new_w != result.width:
+                result = result.resize((new_w, result.height), Image.Resampling.LANCZOS)
+                label += ", squeezed"
+        return result, label, True
+
+    if layout["box_rotate"] and box.width > box.height:
+        return box.rotate(90, expand=True), "box, rotated", False
+    return box, "box", False
+
+
+def prepare_cart(cart: Image.Image, layout: dict):
+    if layout["cart_rotate"] and cart.width > cart.height:
+        return cart.rotate(90, expand=True), "cart, rotated"
+    return cart, "cart"
+
+
+def active_area_keys(layout: dict, cd_landscape: bool):
+    """Which areas box and cart use: ('box_area', 'cart_area') or the cd ones."""
+    if cd_landscape:
+        return "cd_box_area", "cd_cart_area"
+    return "box_area", "cart_area"
+
+
+# ------------------------------------------------------------
+# Drawing
+# ------------------------------------------------------------
+
+def scale_rect(rect, scale: float):
+    return tuple(int(round(v * scale)) for v in rect)
+
+
+def contain(image: Image.Image, width: int, height: int) -> Image.Image:
     result = image.copy()
-    result.thumbnail((x2 - x1, y2 - y1), Image.Resampling.LANCZOS)
+    result.thumbnail((max(1, width), max(1, height)), Image.Resampling.LANCZOS)
     return result
 
 
 def scale_screenshot(image: Image.Image, target_w: int, target_h: int) -> Image.Image:
-    """Bring the screenshot to the target size.
-
-    Small (pixel art) screenshots are scaled "sharp bilinear":
-      1. enlarge with nearest neighbour by an integer factor
-         (every pixel becomes a block of exactly the same size, nothing gets soft),
-      2. then adjust the result only minimally to the exact target size
-         (area averaging). So the pixels stay sharp and there are no
-         pixel rows of unequal width.
-    Larger images are reduced with LANCZOS.
-    """
+    """Small (pixel art) screenshots "sharp bilinear": nearest neighbour by an
+    integer factor, then only a minimal adjustment to the exact size.
+    Larger images are reduced with LANCZOS."""
+    target_w, target_h = max(1, target_w), max(1, target_h)
     if image.width < target_w or image.height < target_h:
         factor = max(math.ceil(target_w / image.width),
                      math.ceil(target_h / image.height))
@@ -218,30 +465,8 @@ def scale_screenshot(image: Image.Image, target_w: int, target_h: int) -> Image.
         if big.size == (target_w, target_h):
             return big
         return big.resize((target_w, target_h), Image.Resampling.BOX)
-
     return image.resize((target_w, target_h), Image.Resampling.LANCZOS)
 
-
-def paste_screenshot(canvas: Image.Image, image: Image.Image, area: tuple) -> None:
-    x1, y1, x2, y2 = area
-    area_w, area_h = x2 - x1, y2 - y1
-
-    if KEEP_ASPECT_RATIO:
-        ratio = min(area_w / image.width, area_h / image.height)
-        target_w = max(1, round(image.width * ratio))
-        target_h = max(1, round(image.height * ratio))
-    else:
-        target_w, target_h = area_w, area_h
-
-    fitted = scale_screenshot(image, target_w, target_h)
-    x = x1 + (area_w - target_w) // 2
-    y = y1 + (area_h - target_h) // 2
-    canvas.alpha_composite(fitted, (x, y))
-
-
-# ------------------------------------------------------------
-# Automatic frame colour
-# ------------------------------------------------------------
 
 def derive_frame_color(screenshot: Image.Image) -> tuple:
     sample = screenshot.convert("RGB")
@@ -273,203 +498,172 @@ def derive_frame_color(screenshot: Image.Image) -> tuple:
     r = int(r * (1 - mix) + gray * mix)
     g = int(g * (1 - mix) + gray * mix)
     b = int(b * (1 - mix) + gray * mix)
-    r = int(r * 0.78)
-    g = int(g * 0.78)
-    b = int(b * 0.78)
-    return (r, g, b, 255)
+    return (int(r * 0.78), int(g * 0.78), int(b * 0.78), 255)
 
 
-# ------------------------------------------------------------
-# Frame and shadow
-# ------------------------------------------------------------
+def draw_screen(canvas: Image.Image, screenshot: Image.Image, layout: dict,
+                scale: float, frame_color=None) -> None:
+    x1, y1, x2, y2 = scale_rect(layout["frame"], scale)
+    if x2 - x1 < 2 or y2 - y1 < 2:
+        return
+    if frame_color is None:
+        frame_color = derive_frame_color(screenshot)
+    radius = max(0, int(round(layout["frame_radius"] * scale)))
+    ImageDraw.Draw(canvas).rounded_rectangle((x1, y1, x2, y2), radius=radius,
+                                             fill=frame_color)
 
-def draw_screenshot_frame(canvas: Image.Image, screenshot: Image.Image) -> None:
-    draw = ImageDraw.Draw(canvas)
-    frame_color = derive_frame_color(screenshot)
-
-    # only the outer coloured frame
-    draw.rounded_rectangle(FRAME_OUTER, radius=FRAME_RADIUS, fill=frame_color)
-
-    # screenshot right up to the outer frame
-    paste_screenshot(canvas, screenshot, SCREEN_AREA)
-
-
-def paste_with_shadow(canvas: Image.Image,
-                      image: Image.Image,
-                      area: tuple,
-                      align_bottom: bool = True,
-                      left: Optional[int] = None) -> tuple:
-    """Scale proportionally + align at the bottom.
-
-    left: fixed left edge; without it the image is centred in the area.
-    Returns the area used (x1, y1, x2, y2).
-    """
-    fitted = contain(image, area)
-
-    x1, y1, x2, y2 = area
-    x = left if left is not None else x1 + ((x2 - x1) - fitted.width) // 2
-
-    if align_bottom:
-        y = y2 - fitted.height
+    border = max(0, int(round(layout["frame_border"] * scale)))
+    sx1, sy1, sx2, sy2 = x1 + border, y1 + border, x2 - border, y2 - border
+    area_w, area_h = sx2 - sx1, sy2 - sy1
+    if area_w < 1 or area_h < 1:
+        return
+    if layout["keep_aspect_ratio"]:
+        ratio = min(area_w / screenshot.width, area_h / screenshot.height)
+        target_w = max(1, round(screenshot.width * ratio))
+        target_h = max(1, round(screenshot.height * ratio))
     else:
-        y = y1 + ((y2 - y1) - fitted.height) // 2
+        target_w, target_h = area_w, area_h
+    fitted = scale_screenshot(screenshot, target_w, target_h)
+    canvas.alpha_composite(fitted, (sx1 + (area_w - target_w) // 2,
+                                    sy1 + (area_h - target_h) // 2))
 
-    blur = SHADOW_BLUR
-    pad = blur * 3 + max(abs(SHADOW_OFFSET[0]), abs(SHADOW_OFFSET[1])) + 8
 
-    alpha = fitted.getchannel("A")
-    padded = Image.new("L", (fitted.width + pad * 2, fitted.height + pad * 2), 0)
-    padded.paste(alpha, (pad, pad))
-    shadow_mask = padded.filter(ImageFilter.GaussianBlur(blur))
+def paste_with_shadow(canvas: Image.Image, image: Image.Image, area: tuple,
+                      layout: dict, scale: float) -> tuple:
+    """Scale proportionally into the area, centre horizontally, align at the
+    bottom, draw with shadow. Returns the rectangle used (canvas pixels)."""
+    x1, y1, x2, y2 = scale_rect(area, scale)
+    fitted = contain(image, x2 - x1, y2 - y1)
+    x = x1 + ((x2 - x1) - fitted.width) // 2
+    y = y2 - fitted.height
 
-    shadow = Image.new("RGBA", shadow_mask.size, (0, 0, 0, 0))
-    shadow.putalpha(shadow_mask.point(lambda v: v * SHADOW_OPACITY // 255))
-
-    canvas.alpha_composite(shadow, (x + SHADOW_OFFSET[0] - pad, y + SHADOW_OFFSET[1] - pad))
+    blur = layout["shadow_blur"] * scale
+    off_x = int(round(layout["shadow_offset"][0] * scale))
+    off_y = int(round(layout["shadow_offset"][1] * scale))
+    opacity = max(0, min(255, layout["shadow_opacity"]))
+    if opacity > 0:
+        pad = int(blur * 3) + max(abs(off_x), abs(off_y)) + 8
+        padded = Image.new("L", (fitted.width + pad * 2, fitted.height + pad * 2), 0)
+        padded.paste(fitted.getchannel("A"), (pad, pad))
+        mask = padded.filter(ImageFilter.GaussianBlur(blur)) if blur > 0 else padded
+        shadow = Image.new("RGBA", mask.size, (0, 0, 0, 0))
+        shadow.putalpha(mask.point(lambda v: v * opacity // 255))
+        canvas.alpha_composite(shadow, (x + off_x - pad, y + off_y - pad))
     canvas.alpha_composite(fitted, (x, y))
     return (x, y, x + fitted.width, y + fitted.height)
 
 
-# ------------------------------------------------------------
-# Create one game view
-# ------------------------------------------------------------
+def render(screenshot: Optional[Image.Image], box: Optional[Image.Image],
+           cart: Optional[Image.Image], layout: dict, scale: float = 1.0,
+           spine_cache: Optional[dict] = None, cache_key=None,
+           frame_color=None) -> dict:
+    """Draws one game view. Returns a dict with:
+       image      - the picture (RGBA, CANVAS_SIZE * scale)
+       labels     - what was used, e.g. ['box, rotated', 'cart']
+       box_key    - layout key of the box area used ('box_area' / 'cd_box_area')
+       cart_key   - layout key of the cart area used
+       rects      - {'screen'|'box'|'cart': rectangle drawn, in canvas pixels}
+    """
+    size = (max(1, int(round(CANVAS_SIZE[0] * scale))),
+            max(1, int(round(CANVAS_SIZE[1] * scale))))
+    canvas = Image.new("RGBA", size, (0, 0, 0, 0))
 
-def create_view(name: str,
-                snap_path: Path,
-                box_path: Optional[Path],
-                cart_path: Optional[Path],
-                output_folder: Path) -> str:
-
-    screenshot = load_image(snap_path)
-
-    canvas = Image.new("RGBA", CANVAS_SIZE, BACKGROUND)
-    draw_screenshot_frame(canvas, screenshot)
-
-    # box first, then the cartridge (lies on top) - both aligned at the bottom
-    is_cd = BOX_TYPE.lower() == "cd"
-    # default: regular layout (also for portrait covers, e.g. US longbox)
-    box_area = BOX_AREA
-    cart_area = CART_AREA
-
-    # all changes only in memory - the original files stay unchanged
-    used = []
-    box = load_image(box_path) if box_path is not None else None
+    labels = []
+    cd_landscape = False
+    prepared_box = prepared_cart = None
     if box is not None:
-        if is_cd and box.height >= box.width:
-            # portrait CD cover: regular layout, no rotation,
-            # no spine detection
-            label = "box, portrait"
-        elif is_cd:
-            # landscape CD cover: no rotation, cut off spines,
-            # wider box area, the cart moves to the right
-            cropped = crop_spines(box)
-            label = "box, spine removed" if cropped.size != box.size else "box"
-            box = cropped
-            if not CD_KEEP_ASPECT_RATIO:
-                # squeeze to the wanted format (nothing is cut off)
-                new_w = max(1, round(box.height * CD_DISPLAY_RATIO))
-                if new_w != box.width:
-                    box = box.resize((new_w, box.height), Image.Resampling.LANCZOS)
-                    label += ", squeezed"
-            box_area = CD_BOX_AREA
-            cart_area = CD_CART_AREA
-        else:
-            label = "box"
-            # rotate landscape boxes 90° counter-clockwise (only in memory)
-            if BOX_ROTATE and box.width > box.height:
-                box = box.rotate(90, expand=True)
-                label = "box, rotated"
-        paste_with_shadow(canvas, box, box_area, align_bottom=True)
-        used.append(label)
-    if cart_path is not None:
-        cart = load_image(cart_path)
-        cart_label = "cart"
-        if CART_ROTATE and cart.width > cart.height:
-            # rotate landscape cartridges 90° counter-clockwise (only in memory)
-            cart = cart.rotate(90, expand=True)
-            cart_label = "cart, rotated"
-        paste_with_shadow(canvas, cart, cart_area, align_bottom=True)
-        used.append(cart_label)
+        prepared_box, label, cd_landscape = prepare_box(box, layout, spine_cache, cache_key)
+        labels.append(label)
+    if cart is not None:
+        prepared_cart, label = prepare_cart(cart, layout)
+        labels.append(label)
+    box_key, cart_key = active_area_keys(layout, cd_landscape)
 
-    output_path = output_folder / f"{snap_path.stem}.png"
-    canvas.save(output_path, "PNG")  # overwrites an existing file
-    return f"{output_path.name} ({' + '.join(used)})"
+    rects = {}
+    for element in layout["order"]:
+        if element == "screen" and screenshot is not None:
+            draw_screen(canvas, screenshot, layout, scale, frame_color)
+            rects["screen"] = scale_rect(layout["frame"], scale)
+        elif element == "box" and prepared_box is not None:
+            rects["box"] = paste_with_shadow(canvas, prepared_box, layout[box_key],
+                                             layout, scale)
+        elif element == "cart" and prepared_cart is not None:
+            rects["cart"] = paste_with_shadow(canvas, prepared_cart, layout[cart_key],
+                                              layout, scale)
+
+    return {"image": canvas, "labels": labels, "box_key": box_key,
+            "cart_key": cart_key, "rects": rects}
+
+
+def create_view(media: MediaSet, key: str, layout: dict) -> str:
+    """Creates (or copies) the mix image of one game. Returns a status line."""
+    snap_path, box_path, cart_path = media.paths(key)
+    media.output.mkdir(parents=True, exist_ok=True)
+    output_path = media.output / f"{snap_path.stem}.png"
+    screenshot = load_image(snap_path)
+    if box_path is None and cart_path is None:
+        screenshot.save(output_path, "PNG")  # overwrites an existing file
+        return f"Copied (neither box nor cart): {output_path.name}"
+    result = render(screenshot, load_image(box_path), load_image(cart_path), layout)
+    result["image"].save(output_path, "PNG")  # overwrites an existing file
+    return f"Created: {output_path.name} ({' + '.join(result['labels'])})"
 
 
 # ------------------------------------------------------------
-# Main program
+# Main program (without window)
 # ------------------------------------------------------------
 
 def main() -> int:
     print("=" * 50)
-    print("  miximages.py  -  version 2026-12-12-box-rotate-setting")
+    print(f"  miximages.py  -  version {VERSION}")
     print("=" * 50)
     print()
 
     parser = argparse.ArgumentParser(
-        description="Creates game views from snaps, boxes and carts."
-    )
-    parser.add_argument("folder", nargs="?", help="folder with snaps, boxes and carts")
+        description="Creates mix images from snaps, boxes and carts.")
+    parser.add_argument("folder", nargs="?",
+                        help="media folder with snaps, boxes and carts")
+    parser.add_argument("--system", default="",
+                        help="QuickPlay system name (chooses the layout)")
     args = parser.parse_args()
 
-    base_folder = (
-        Path(args.folder).expanduser().resolve()
-        if args.folder
-        else Path(__file__).resolve().parent
-    )
+    base_folder = (Path(args.folder).expanduser().resolve() if args.folder
+                   else Path.cwd())
+    if not (base_folder / "snaps").is_dir():
+        print(f"Error: folder not found: {base_folder / 'snaps'}", file=sys.stderr)
+        return 1
 
-    snaps_folder = base_folder / "snaps"
-    boxes_folder = base_folder / "boxes"
-    carts_folder = base_folder / "carts"
-    output_folder = base_folder / "mix3images"
+    system = guess_system(base_folder, args.system)
+    store = LayoutStore()
+    for warning in store.warnings:
+        print(f"Warning (miximages.ini): {warning}")
+    layout, source = store.layout_for_system(system)
+    print(f"System: {system}  (layout: {'own' if source == 'system' else 'default'})")
+    print(f"Media folder: {base_folder}")
+    print()
 
-    for folder in (snaps_folder, boxes_folder, carts_folder):
-        if not folder.is_dir():
-            print(f"Error: folder not found: {folder}", file=sys.stderr)
-            return 1
-
-    output_folder.mkdir(parents=True, exist_ok=True)
-
-    snaps = image_index(snaps_folder)
-    boxes = image_index(boxes_folder)
-    carts = image_index(carts_folder)
-
-    if not snaps:
+    media = MediaSet(base_folder)
+    if not media.snaps:
         print("No screenshot images found in the snaps folder.")
         return 0
 
-    created = 0
-    copied = 0
-    errors = 0
-
-    for key, snap_path in sorted(snaps.items()):
-        box_path = boxes.get(key)
-        cart_path = carts.get(key)
-
-        if box_path is None and cart_path is None:
-            try:
-                dest = output_folder / f"{snap_path.stem}.png"
-                img = load_image(snap_path)
-                img.save(dest, "PNG")  # overwrites an existing file
-                print(f"Copied (neither box nor cart): {dest.name}")
-                copied += 1
-            except Exception as error:
-                print(f"Error copying {snap_path.name}: {error}", file=sys.stderr)
-                errors += 1
-            continue
-
+    created = copied = errors = 0
+    for key in media.keys():
         try:
-            info = create_view(snap_path.stem, snap_path, box_path, cart_path, output_folder)
-            print(f"Created: {info}")
-            created += 1
-        except Exception as error:
-            print(f"Error with {snap_path.name}: {error}", file=sys.stderr)
+            line = create_view(media, key, layout)
+            print(line)
+            if line.startswith("Copied"):
+                copied += 1
+            else:
+                created += 1
+        except Exception as error:  # one broken image must not stop the rest
+            print(f"Error with {media.snaps[key].name}: {error}", file=sys.stderr)
             errors += 1
 
     print()
-    print(f"Box type: {BOX_TYPE}")
+    print(f"Box type: {layout['box_type']}")
     print(f"Done. Created: {created} | Copied: {copied} | Errors: {errors}")
-    print(f"Results: {output_folder}")
+    print(f"Results: {media.output}")
     return 0
 
 
