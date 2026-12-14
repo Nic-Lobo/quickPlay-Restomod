@@ -3,7 +3,7 @@
 """
 theme_switcher.py - colour and font presets for QuickPlay
 
-Ten presets (three of them predefined: Dark, Big, Blue). A preset can set every
+Twenty presets (fifteen of them predefined). A preset can set every
 appearance setting that QuickPlay keeps in dats\\settings.ini: colours, fonts,
 row heights and background images of the five lists, and the colours and text
 font of the media panel. Settings that a preset does not set ("Set" not ticked)
@@ -36,7 +36,7 @@ import traceback
 TITLE = "QuickPlay Theme Switcher"
 SCRIPTDIR = os.path.dirname(os.path.abspath(__file__))
 PRESET_FILE = os.path.join(SCRIPTDIR, "themes.ini")
-PRESET_COUNT = 10
+PRESET_COUNT = 20
 
 
 # ------------------------------------------------------------
@@ -255,6 +255,60 @@ BUILTIN_PRESETS = {
         "MediaPanel.BackColor": "#0c0816", "MediaPanel.TextBackColor": "#160f26",
         "MediaPanel.TextFontColor": "#f2eaff", "MediaPanel.IconBackColor": "#2a1d44",
         "MediaPanel.IconColor": "#4fe3e0", "MediaPanel.ClassicTextFields": "0",
+    }),
+    10: ("Brushed Metal", {
+        **_lists({"ColourBackground": "#3a3f45", "FontColour": "#f0f3f6",
+                  "ColourFocus": "#4a7fb5", "ColourUnFocus": "#5a6470",
+                  "ColourHotTrack": "#ffd27f", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\brushed_metal.png"}),
+        "MediaPanel.BackColor": "#202428", "MediaPanel.TextBackColor": "#2c3136",
+        "MediaPanel.TextFontColor": "#f0f3f6", "MediaPanel.IconBackColor": "#3a4048",
+        "MediaPanel.IconColor": "#e0e6ec", "MediaPanel.ClassicTextFields": "0",
+    }),
+    11: ("Blueprint", {
+        **_lists({"ColourBackground": "#0f2b4a", "FontColour": "#e8f1ff",
+                  "ColourFocus": "#3d7cc9", "ColourUnFocus": "#24476e",
+                  "ColourHotTrack": "#ffe08a", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\blueprint.png"}),
+        "MediaPanel.BackColor": "#0a1e35", "MediaPanel.TextBackColor": "#0f2b4a",
+        "MediaPanel.TextFontColor": "#e8f1ff", "MediaPanel.IconBackColor": "#1a3c63",
+        "MediaPanel.IconColor": "#cfe2ff", "MediaPanel.ClassicTextFields": "0",
+    }),
+    12: ("Synthwave", {
+        **_lists({"ColourBackground": "#120922", "FontColour": "#f5e6ff",
+                  "ColourFocus": "#c2307a", "ColourUnFocus": "#3d2460",
+                  "ColourHotTrack": "#3ff0f0", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\synthwave_grid.png"}),
+        "MediaPanel.BackColor": "#0b0516", "MediaPanel.TextBackColor": "#140a24",
+        "MediaPanel.TextFontColor": "#f5e6ff", "MediaPanel.IconBackColor": "#2a1548",
+        "MediaPanel.IconColor": "#3ff0f0", "MediaPanel.ClassicTextFields": "0",
+    }),
+    13: ("Brick Wall", {
+        **_lists({"ColourBackground": "#3a221c", "FontColour": "#f2e4d8",
+                  "ColourFocus": "#a8462e", "ColourUnFocus": "#5a3a30",
+                  "ColourHotTrack": "#ffcf6a", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\brick_wall.png"}),
+        "MediaPanel.BackColor": "#1a0f0c", "MediaPanel.TextBackColor": "#2a1814",
+        "MediaPanel.TextFontColor": "#f2e4d8", "MediaPanel.IconBackColor": "#3e2620",
+        "MediaPanel.IconColor": "#f2e4d8", "MediaPanel.ClassicTextFields": "0",
+    }),
+    14: ("Slate", {
+        **_lists({"ColourBackground": "#2c3035", "FontColour": "#e6e9ec",
+                  "ColourFocus": "#5c7a8f", "ColourUnFocus": "#4a525a",
+                  "ColourHotTrack": "#9fd3ff", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\slate.png"}),
+        "MediaPanel.BackColor": "#1b1e21", "MediaPanel.TextBackColor": "#25292d",
+        "MediaPanel.TextFontColor": "#e6e9ec", "MediaPanel.IconBackColor": "#353a40",
+        "MediaPanel.IconColor": "#d8dde2", "MediaPanel.ClassicTextFields": "0",
+    }),
+    15: ("Topographic", {
+        **_lists({"ColourBackground": "#14281d", "FontColour": "#e2f0e0",
+                  "ColourFocus": "#4f8a5b", "ColourUnFocus": "#2e4a39",
+                  "ColourHotTrack": "#f0e08a", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\topographic.png"}),
+        "MediaPanel.BackColor": "#0c1a12", "MediaPanel.TextBackColor": "#14281d",
+        "MediaPanel.TextFontColor": "#e2f0e0", "MediaPanel.IconBackColor": "#22402e",
+        "MediaPanel.IconColor": "#d0e8c8", "MediaPanel.ClassicTextFields": "0",
     }),
 }
 

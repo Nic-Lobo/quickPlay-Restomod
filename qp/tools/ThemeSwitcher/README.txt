@@ -1,13 +1,14 @@
 Theme Switcher - colour and font presets for QuickPlay
 ======================================================
 
-Ten presets for the look of QuickPlay. Dark, Big, Blue, Carbon, Abyss,
-Starfield, Scanlines, Circuit Board and Arcade Carpet are predefined, slot 10
-is empty. All from Carbon on use
-the seamless background tiles in the folder backgrounds (QuickPlay repeats
-them over the whole list); they were made for QuickPlay and are free to use
-(CC0). backgrounds\make_backgrounds.py makes them (Python with numpy and
-Pillow) - only needed to change them. Every preset can set all appearance settings that
+Twenty presets for the look of QuickPlay. Predefined: Dark, Big, Blue,
+Carbon, Abyss, Starfield, Scanlines, Circuit Board, Arcade Carpet, Brushed
+Metal, Blueprint, Synthwave, Brick Wall, Slate and Topographic; 16 to 20 are
+empty. All from Carbon on use the seamless background tiles in the folder
+backgrounds (QuickPlay repeats them over the whole list); they were made for
+QuickPlay and are free to use (CC0). backgrounds\make_backgrounds.py makes
+them (Python with numpy and Pillow) - only needed to change them.
+Every preset can set all appearance settings that
 QuickPlay keeps in dats\settings.ini:
 
 * the five lists (ROMs, folders, searches, emulators, tools): background,

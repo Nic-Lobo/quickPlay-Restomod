@@ -2,7 +2,8 @@
 """
 make_backgrounds.py - makes the seamless background tiles of the Theme Switcher
 (carbon.png, deep_sea.png, scanlines.png,
-starfield.png, circuit_board.png, arcade_carpet.png).  Only needed to change them; the PNGs are
+starfield.png, circuit_board.png, arcade_carpet.png, brushed_metal.png,
+blueprint.png, synthwave_grid.png, brick_wall.png, slate.png, topographic.png).  Only needed to change them; the PNGs are
 part of the tool.
 
 Everything is periodic over the tile size, so the tiles join without seams
@@ -238,11 +239,99 @@ def arcade_carpet():
     return to_image(img * pile[:, :, None])
 
 
+def stretched_noise(size, seed, x_stretch, falloff=0.8):
+    """seamless noise with long streaks along x (high frequencies only across)"""
+    rng = np.random.default_rng(seed)
+    fy = np.abs(np.fft.fftfreq(size)[:, None] * size)
+    fx = np.fft.rfftfreq(size)[None, :] * size
+    amp = np.exp(-(fx / x_stretch) ** 2) / (1 + fy) ** falloff
+    amp[0, 0] = 0
+    spec = amp * np.exp(1j * rng.uniform(0, 2 * np.pi, amp.shape))
+    n = np.fft.irfft2(spec, s=(size, size))
+    n -= n.min()
+    n /= n.max()
+    return n * 2 - 1
+
+
+def brushed_metal():
+    """dark brushed aluminium: fine horizontal grinding marks"""
+    fine = stretched_noise(SIZE, 71, 1.5, 0.3)
+    coarse = stretched_noise(SIZE, 72, 3.0, 1.2)
+    shade = 0.10 * fine + 0.06 * coarse + 0.03 * periodic_noise(SIZE, 1.8, 73)
+    return to_image(colour("#3a3f45", shade))
+
+
+def blueprint():
+    """dark blue grid paper: fine lines every 8 pixels, stronger every 32"""
+    y, x = np.mgrid[0:SIZE, 0:SIZE]
+    fine = ((x % 8) == 0) | ((y % 8) == 0)
+    major = ((x % 32) == 0) | ((y % 32) == 0)
+    shade = 0.20 * fine + 0.35 * major + 0.04 * periodic_noise(SIZE, 2.0, 81)
+    return to_image(colour("#0f2b4a", shade) + np.array([0, 6, 14])[None, None, :] * major[:, :, None])
+
+
+def synthwave_grid():
+    """dark purple with a glowing neon grid (magenta across, cyan down)"""
+    y, x = np.mgrid[0:SIZE, 0:SIZE].astype(float)
+    cell = 32
+    dy = np.abs((y % cell) - cell / 2) - cell / 2      # 0 on a line
+    dx = np.abs((x % cell) - cell / 2) - cell / 2
+    glow_h = np.exp(-(dy ** 2) / 2.0) + 0.35 * np.exp(-(dy ** 2) / 18.0)
+    glow_v = np.exp(-(dx ** 2) / 2.0) + 0.35 * np.exp(-(dx ** 2) / 18.0)
+    base = np.array([18, 9, 34], float)[None, None, :]
+    magenta = np.array([150, 30, 120], float)[None, None, :]
+    cyan = np.array([20, 120, 140], float)[None, None, :]
+    rgb = base + magenta * glow_h[:, :, None] * 0.42 + cyan * glow_v[:, :, None] * 0.42
+    return to_image(rgb)
+
+
+def brick_wall():
+    """dark 8-bit brick wall: 32x16 bricks, every other row shifted"""
+    rng = np.random.default_rng(91)
+    y, x = np.mgrid[0:SIZE, 0:SIZE]
+    bw, bh = 32, 16
+    row = y // bh
+    shift = (row % 2) * (bw // 2)
+    col = ((x + shift) % SIZE) // bw
+    tone = rng.uniform(-0.12, 0.12, (SIZE // bh, SIZE // bw))[row, col]
+    mortar = ((y % bh) < 2) | (((x + shift) % bw) < 2)
+    # blocky 'pixel' texture: 2x2 pixel blocks of random brightness
+    pix = rng.uniform(-0.06, 0.06, (SIZE // 2, SIZE // 2)).repeat(2, 0).repeat(2, 1)
+    lit = ((y % bh) == 2) & ~mortar                       # light upper edge
+    shade = tone + pix + 0.12 * lit
+    shade = np.where(mortar, -0.55, shade)
+    return to_image(colour("#4a2a22", shade))
+
+
+def slate():
+    """dark slate with fine stone structure and faint veins"""
+    n1 = periodic_noise(SIZE, 0.7, 101)
+    n2 = periodic_noise(SIZE, 2.0, 102)
+    veins = 1 - np.abs(periodic_noise(SIZE, 1.8, 103, max_freq=12))
+    shade = 0.09 * n1 + 0.08 * n2 + 0.10 * veins ** 14
+    return to_image(colour("#2c3035", shade))
+
+
+def topographic():
+    """contour lines of a map on dark green"""
+    h = periodic_noise(SIZE, 2.0, 111, max_freq=5)
+    levels = h * 7
+    frac = np.abs(levels - np.round(levels))          # 0 on a contour
+    width = 0.09
+    line = np.clip(1 - frac / width, 0, 1)
+    every5 = (np.round(levels) % 5 == 0)
+    shade = 0.45 * line * np.where(every5, 1.6, 1.0) + 0.03 * periodic_noise(SIZE, 1.0, 112)
+    return to_image(colour("#14281d", shade))
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else HERE
     for name, make in (("carbon", carbon), ("deep_sea", deep_sea), ("scanlines", scanlines),
                        ("starfield", starfield), ("circuit_board", circuit_board),
-                       ("arcade_carpet", arcade_carpet)):
+                       ("arcade_carpet", arcade_carpet), ("brushed_metal", brushed_metal),
+                       ("blueprint", blueprint), ("synthwave_grid", synthwave_grid),
+                       ("brick_wall", brick_wall), ("slate", slate),
+                       ("topographic", topographic)):
         path = os.path.join(out, name + ".png")
         make().save(path)
         print(path)
