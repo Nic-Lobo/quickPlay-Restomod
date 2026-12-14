@@ -201,7 +201,46 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#e6eef8", "MediaPanel.IconBackColor": "#1d3550",
         "MediaPanel.IconColor": "#cfe2f7", "MediaPanel.ClassicTextFields": "0",
     }),
+    # with the seamless tiles in backgrounds\ (paths relative to the QuickPlay folder)
+    4: ("Carbon", {
+        **_lists({"ColourBackground": "#1b1b1b", "FontColour": "#e0e0e0",
+                  "ColourFocus": "#b33a3a", "ColourUnFocus": "#4a4a4a",
+                  "ColourHotTrack": "#ff8a80", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\carbon.png"}),
+        "MediaPanel.BackColor": "#141414", "MediaPanel.TextBackColor": "#1b1b1b",
+        "MediaPanel.TextFontColor": "#e0e0e0", "MediaPanel.IconBackColor": "#2a2a2a",
+        "MediaPanel.IconColor": "#d0d0d0", "MediaPanel.ClassicTextFields": "0",
+    }),
+    5: ("Deep Sea", {
+        **_lists({"ColourBackground": "#0e2236", "FontColour": "#d8ecff",
+                  "ColourFocus": "#1f6f9f", "ColourUnFocus": "#2c5070",
+                  "ColourHotTrack": "#7fd4ff", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\deep_sea.png"}),
+        "MediaPanel.BackColor": "#07121f", "MediaPanel.TextBackColor": "#0e2236",
+        "MediaPanel.TextFontColor": "#d8ecff", "MediaPanel.IconBackColor": "#12304a",
+        "MediaPanel.IconColor": "#bfe6ff", "MediaPanel.ClassicTextFields": "0",
+    }),
+    6: ("Wood", {
+        **_lists({"ColourBackground": "#3a2617", "FontColour": "#f3e6cc",
+                  "ColourFocus": "#9a6630", "ColourUnFocus": "#5a4030",
+                  "ColourHotTrack": "#ffd28a", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\wood.png"}),
+        "MediaPanel.BackColor": "#1e140c", "MediaPanel.TextBackColor": "#2e1f13",
+        "MediaPanel.TextFontColor": "#f3e6cc", "MediaPanel.IconBackColor": "#3a281a",
+        "MediaPanel.IconColor": "#f3e6cc", "MediaPanel.ClassicTextFields": "0",
+    }),
 }
+
+
+def resolve_image_path(qp_dir, value):
+    """background image of a preset: a path relative to the QuickPlay folder
+    (as the delivered presets use) becomes a full path."""
+    value = (value or "").strip()
+    if value and not os.path.isabs(value) and not re.match(r"^[A-Za-z]:", value):
+        if os.sep == "/":                   # outside Windows (tests)
+            value = value.replace("\\", "/")
+        return os.path.normpath(os.path.join(qp_dir, value))
+    return value
 
 
 # ------------------------------------------------------------
@@ -507,6 +546,11 @@ class PresetStore:
                 self.presets.append((name, dict(values)))
                 continue
             name = sec.get("Name", f"Preset {n}").strip() or f"Preset {n}"
+            if n in BUILTIN_PRESETS and name == f"Preset {n}" and len(sec) == 1:
+                # an empty slot saved before this preset was predefined
+                bname, bvalues = BUILTIN_PRESETS[n]
+                self.presets.append((bname, dict(bvalues)))
+                continue
             values = {}
             for k, v in sec.items():
                 if k == "Name":
@@ -600,8 +644,11 @@ def apply_values(settings_path, values, store):
         store.backup = {fid: ini.get(s, k) for fid, (s, k, _t, _kind) in FIELD_BY_ID.items()}
         store.save()
     shutil.copy2(settings_path, settings_path + ".themebak")
+    qp_dir = os.path.dirname(os.path.dirname(os.path.abspath(settings_path)))
     for fid, value in values.items():
         section, key, _t, kind = FIELD_BY_ID[fid]
+        if kind == "file":
+            value = resolve_image_path(qp_dir, value)
         ini.set(section, key, to_ini_value(kind, value))
     ini.save()
 
@@ -1128,6 +1175,7 @@ class SwitcherApp:
         list_h = 165
         c.create_rectangle(0, 0, PREVIEW_W, list_h, fill=col("VTRoms.ColourBackground"),
                            outline="#808080")
+        self.preview_tile(c, list_h)
         f = font("VTRoms.FontName", "VTRoms.FontSize", "VTRoms.FontBold")
         self._fonts = [f]
         try:
@@ -1177,6 +1225,27 @@ class SwitcherApp:
         self._fonts.append(tf)
         c.create_text(10, top + 100, anchor="nw", fill=text_col, font=tf, width=PREVIEW_W - 20,
                       text="Ikaruga\nTreasure, 2002\nShoot'em Up")
+
+    def preview_tile(self, c, height):
+        """the ROM list's background image, repeated as QuickPlay does"""
+        self._tile = None
+        if self.ev("VTRoms.EnableBGImage") != "1":
+            return
+        path = resolve_image_path(self.qp_dir, self.ev("VTRoms.BGImage"))
+        if not path or not os.path.isfile(path):
+            return
+        try:
+            img = tk.PhotoImage(file=path)      # PNG and GIF
+        except tk.TclError:
+            return
+        if img.width() < 1 or img.height() < 1:
+            return
+        self._tile = img
+        for y in range(0, height, img.height()):
+            for x in range(0, PREVIEW_W, img.width()):
+                c.create_image(x, y, image=img, anchor="nw")
+        c.create_rectangle(0, height, PREVIEW_W, height + img.height(),
+                           fill=c.cget("background"), outline="")
 
     # --- applying ---
 

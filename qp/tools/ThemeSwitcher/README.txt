@@ -1,8 +1,12 @@
 Theme Switcher - colour and font presets for QuickPlay
 ======================================================
 
-Ten presets for the look of QuickPlay. Dark, Big and Blue are predefined,
-the other seven are empty. Every preset can set all appearance settings that
+Ten presets for the look of QuickPlay. Dark, Big, Blue, Carbon, Deep Sea and
+Wood are predefined, the other four are empty. Carbon, Deep Sea and Wood use
+the seamless background tiles in the folder backgrounds (QuickPlay repeats
+them over the whole list); they were made for QuickPlay and are free to use
+(CC0). backgrounds\make_backgrounds.py makes them (Python with numpy and
+Pillow) - only needed to change them. Every preset can set all appearance settings that
 QuickPlay keeps in dats\settings.ini:
 
 * the five lists (ROMs, folders, searches, emulators, tools): background,
@@ -39,6 +43,9 @@ Using it
 * "Take current look": fills the preset with the current settings of
   QuickPlay - e.g. to keep your own look in one of the empty presets.
 * "Rename..." (or double click) gives the preset another name.
+* Background image: a path like tools\ThemeSwitcher\backgrounds\wood.png is
+  taken from the QuickPlay folder; the preview shows the image repeated as
+  in QuickPlay.
 * "Restore original look": the settings as they were before the first preset
   was applied (only the colours, fonts etc. this switcher changes).
 * "Apply preset" writes the settings. QuickPlay saves its settings when it
