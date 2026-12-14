@@ -166,6 +166,10 @@ begin
   _VT^.Colors.UnfocusedSelectionBorderColor := _ColourUnfocus;
   _VT^.Colors.HotColor := _ColourHotTrack;
   _VT^.Color := _ColourBackground;
+  //the +/- buttons of the folder list: in the list's background with the text
+  //colour (a white box stood out on dark backgrounds).
+  _VT^.ButtonFillMode := fmTreeColor;
+  _VT^.Colors.TreeLineColor := _Font.Color;
 
   with _VT^.TreeOptions do
   begin
