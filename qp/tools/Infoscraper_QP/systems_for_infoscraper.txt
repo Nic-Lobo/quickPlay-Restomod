@@ -1,5 +1,0 @@
-# Systems for which work folders (fill_quickplay.py, gamelist.xml, ROMData.dat) are created.
-# One entry per line, folder relative to <QP>\data, e.g.:
-#   Console\1990 - Philips CD-I
-# Lines starting with # are ignored.
-# If this list is empty, systems_for_softlinks.txt is used.

@@ -24,8 +24,9 @@ The source (gamelist.xml / ScreenScraper) and "Only games without an entry in th
 History.dat" are saved in infoscraper.ini when the window closes.
 
 Usage:
-    python infoscraper_gui.py ["<list relative to QP\\data>"]
-    As QuickPlay tool: infoscraper_tool.bat with the parameter "%ROMDATA%".
+    python infoscraper_gui.py "<list relative to QP\\data>" "<system>"
+    As QuickPlay tool: infoscraper_tool.bat with the parameters "%ROMDATA%" "%SYSTEM%"
+    (the system of the emulator of the selected game; a game must be selected).
 """
 
 import os
@@ -100,7 +101,7 @@ def template_value(text, var):
     return m.group(1) if m else ""
 
 
-def ssid_row_for(rows, qp_system, es):
+def ssid_row_for(rows, qp_system, es=""):
     """Index of the row of the central table that belongs to the system (or -1)."""
     for i, r in enumerate(rows):
         if qp_system and (r.get("QP_name") or "").strip() == qp_system:
@@ -109,14 +110,6 @@ def ssid_row_for(rows, qp_system, es):
     for i, r in enumerate(rows):
         if n and sq.norm(r.get("QP_name") or "") == n:
             return i
-    for i, r in enumerate(rows):
-        if es and (r.get("ES_name") or "").strip() == es:
-            return i
-    other = sq.similar_system(qp_system, [(r.get("QP_name") or "").strip() for r in rows])
-    if other:
-        for i, r in enumerate(rows):
-            if (r.get("QP_name") or "").strip() == other:
-                return i
     return -1
 
 
@@ -193,7 +186,7 @@ def test_login(login):
 
 class ScrapingApp:
 
-    def __init__(self, root, ctx, entry):
+    def __init__(self, root, ctx, entry, qp_system):
         self.root = root
         self.ctx = ctx
         self.settings = sq.read_settings()
@@ -206,20 +199,12 @@ class ScrapingApp:
         self.login_saved = self.login_values()
         self.sort_col, self.sort_rev = None, False
 
-        entries, _ = sq.read_list(None)
-        if entry and entry not in entries:
-            entries.insert(0, entry)
-        self.entries = entries
-
         self.build_ui()
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.root.after(100, self.poll_messages)
-        if entry or entries:
-            self.entry_var.set(entry or entries[0])
-            self.select_entry()
-        else:
-            self.log("No list selected. Choose one with 'Browse...' (folder below %s)."
-                     % self.ctx.datadir)
+        self.entry_var.set(entry)
+        self.qp_system = qp_system
+        self.select_entry()
         self.update_buttons()
 
     def login_values(self):
@@ -249,11 +234,7 @@ class ScrapingApp:
         top.grid(row=0, column=0, sticky="ew")
         top.columnconfigure(0, weight=1)
         self.entry_var = tk.StringVar()
-        self.entry_combo = ttk.Combobox(top, textvariable=self.entry_var, values=self.entries)
-        self.entry_combo.grid(row=0, column=0, sticky="ew")
-        self.entry_combo.bind("<<ComboboxSelected>>", lambda e: self.select_entry())
-        self.entry_combo.bind("<Return>", lambda e: self.select_entry())
-        ttk.Button(top, text="Browse...", command=self.browse_entry).grid(row=0, column=1, padx=(4, 0))
+        ttk.Label(top, textvariable=self.entry_var).grid(row=0, column=0, sticky="w")
         ttk.Button(top, text="Reload", command=self.select_entry).grid(row=0, column=2, padx=(4, 0))
 
         # system
@@ -478,29 +459,13 @@ class ScrapingApp:
 
     # --- list and analysis ---
 
-    def browse_entry(self):
-        folder = filedialog.askdirectory(parent=self.root, initialdir=self.ctx.datadir,
-                                         title="Choose the folder of a list (with ROMData.dat)")
-        if not folder:
-            return
-        entry = entry_from_arg(folder, self.ctx.datadir)
-        if os.path.isabs(entry) or entry.startswith(".."):
-            messagebox.showwarning(TITLE, "Please choose a folder below\n%s" % self.ctx.datadir,
-                                   parent=self.root)
-            return
-        if entry not in self.entries:
-            self.entries.insert(0, entry)
-            self.entry_combo["values"] = self.entries
-        self.entry_var.set(entry)
-        self.select_entry()
-
     def select_entry(self):
         if self.proc is not None:
             return
         entry = self.entry_var.get().strip().strip("\\/")
         if not entry:
             return
-        self.info = sq.analyse_entry(self.ctx, entry)
+        self.info = sq.analyse_entry(self.ctx, entry, self.qp_system)
         self.state = None
         info = self.info
         self.root.title("%s - %s" % (TITLE, entry))
@@ -516,8 +481,7 @@ class ScrapingApp:
         self.fields["data"].configure(text=info["data"], foreground="")
         self.fields["games"].configure(text="%d   (emulator: %s)" % (info["count"], info["emulator"]),
                                        foreground="")
-        self.fields["system"].configure(text=info["qp_system"] or "unknown - emulator not in emulators.ini",
-                                        foreground="" if info["qp_system"] else RED)
+        self.fields["system"].configure(text="%s   (from QuickPlay)" % info["qp_system"], foreground="")
         self.fields["es"].configure(text=info["es"] or "-", foreground="")
         self.show_ssid()
         self.fields["set"].configure(text="%s   (%s)" % (info["set"] or "unknown", info["romdir"]),
@@ -529,18 +493,21 @@ class ScrapingApp:
                 text="not searched - ESDir is not set in tools\\paths.ini", foreground=GREY)
         else:
             self.fields["gamelist"].configure(text="not found", foreground=GREY)
-        if info.get("launchbox"):
-            self.fields["launchbox"].configure(text="%s   (%d of %d games of the list)" % (
-                info["launchbox"], info["launchbox_found"], info["count"]), foreground="")
-        elif info.get("lb_platform") and info.get("lb_db"):
-            self.fields["launchbox"].configure(text="no platform XML - database by the platform '%s' "
-                                               "of the table" % info["lb_platform"], foreground="")
-        elif not self.ctx.lb:
+        if not self.ctx.lb:
             self.fields["launchbox"].configure(
                 text="not searched - LaunchBoxDir is not set in tools\\paths.ini", foreground=GREY)
+        elif not info.get("lb_platform"):
+            self.fields["launchbox"].configure(
+                text="no LaunchBox platform for this system in the table (tab Systems)", foreground=GREY)
+        elif info.get("launchbox"):
+            self.fields["launchbox"].configure(text="%s   (platform '%s')" % (
+                info["launchbox"], info["lb_platform"]), foreground="")
+        elif info.get("lb_db"):
+            self.fields["launchbox"].configure(text="no platform XML - database by the platform '%s'"
+                                               % info["lb_platform"], foreground="")
         else:
-            self.fields["launchbox"].configure(text="no platform XML with games of this list",
-                                               foreground=GREY)
+            self.fields["launchbox"].configure(text="no platform XML and no database for '%s'"
+                                               % info["lb_platform"], foreground=GREY)
 
         # history folder choice
         values, preset = [], ""
@@ -618,8 +585,8 @@ class ScrapingApp:
         """Hint above the dropdown:
         grey  : exact name, or a folder chosen by hand
         yellow: found by the ROM path (start + system / start of the name), or a new folder
-        red   : no exact match (only the end fits), several folders to choose from,
-                or the work folder was prepared with another folder and has results"""
+        red   : several folders to choose from, or the work folder was prepared with
+                another folder and has results"""
         info = self.info or {}
         hdir, chosen = self.chosen_history()
         if not chosen:
@@ -633,8 +600,6 @@ class ScrapingApp:
             if not hdir:
                 text, colour = ("New folder - it is created when copying back; assign it to the "
                                 "system in QuickPlay."), AMBER
-            elif suggested and how == "ends_with":
-                text, colour = "No exact match with history folder - please check.  " + count, RED
             elif suggested and how == "path_system":
                 text, colour = "Found by the ROM path (start + system) - please check.  " + count, AMBER
             elif suggested and how == "path_start":
@@ -1310,7 +1275,14 @@ def main():
         messagebox.showerror(TITLE, ctx.problem)
         return 1
     entry = entry_from_arg(sys.argv[1] if len(sys.argv) > 1 else "", ctx.datadir)
-    ScrapingApp(root, ctx, entry)
+    qp_system = (sys.argv[2] if len(sys.argv) > 2 else "").strip().strip('"').strip()
+    if not (entry and qp_system):
+        root.withdraw()
+        messagebox.showerror(TITLE, "Please start Infoscraper QP from QuickPlay (Tools) with a game "
+                             "of the list selected.\n\nTool configuration: 'Supports Parameters' on, "
+                             "parameter format:\n\"%ROMDATA%\" \"%SYSTEM%\"")
+        return 1
+    ScrapingApp(root, ctx, entry, qp_system)
     root.update_idletasks()
     w = min(max(900, root.winfo_reqwidth()), root.winfo_screenwidth() - 40)
     h = min(max(820, root.winfo_reqheight()), root.winfo_screenheight() - 80)

@@ -3,34 +3,28 @@
 """
 infoscraper_qp.py - prepares work folders for fill_quickplay.py
 
-Reads the list systems_for_infoscraper.txt (if it is empty, systems_for_softlinks.txt
-is used). For each entry (folder relative to <QP>\\data, e.g. "Console\\1990 - Philips CD-I")
-a work folder is created next to this script with:
+For the list selected in QuickPlay (folder relative to <QP>\\data, e.g. "Console\\1990 - Philips CD-I")
+and its system (QuickPlay tool parameters "%ROMDATA%" "%SYSTEM%") a work folder is created
+next to this script with:
 
-    fill_quickplay.py   copy of the template, adjusted (SS_SYSTEM_ID, SOURCE_MODE, HISTORY_MODE)
+    fill_quickplay.py      copy of the template, adjusted (SS_SYSTEM_ID, SOURCE_MODE, HISTORY_MODE)
     gamelist.xml           from ES-DE (if there is one)
+    launchbox.xml          LaunchBox platform XML of the system (LB_platform of the central table)
+    launchbox_db.json      year, players ... from the LaunchBox metadata database
     ROMData.dat            copy from <QP>\\data\\<entry>
     History.dat            copy of the existing History.dat (only in "merge" mode)
 
 Each work folder also gets a copy_back.bat. It copies the edited ROMData.dat to
-<QP>\\data\\<entry> and the History.dat to the history folder
-(<QP>\\history\\<set> <system>, e.g. "No-Intro Sega Genesis 32X"). Existing files are backed up first.
-
-The default is a TEST RUN (changes nothing). With --run the folders and batch files are created.
-
-Steps:
-    1. enter the systems in systems_for_infoscraper.txt
-    2. infoscraper_test.bat   -> check the log
-    3. infoscraper_run.bat    -> the work folders are created
-    4. start fill_quickplay.py in each work folder
-    5. close QuickPlay, start copy_back.bat in the work folder
+<QP>\\data\\<entry> and the History.dat to the history folder. Existing files are backed up first.
 
 The window infoscraper_gui.py (QuickPlay tool "Infoscraper QP", infoscraper_tool.bat) uses the
-functions of this script for one list: prepare, scrape, show the changes, copy back.
+functions of this script: prepare, scrape, show the changes, copy back.
 
-From QuickPlay (console, infoscraper_tool.bat with "%ROMDATA%"):
-    --folder "<entry>"  only this one list instead of systems_for_infoscraper.txt
-    --open              create the work folder (like --run) and then open it in Explorer;
+Console (infoscraper_console.bat as QuickPlay tool with "%ROMDATA%" "%SYSTEM%"):
+    --folder "<entry>"  the list (QuickPlay: %ROMDATA%)
+    --system "<name>"   its system (QuickPlay: %SYSTEM%)
+    --run               create the work folder (else test run: changes nothing)
+    --open              like --run, then open the work folder in Explorer;
                         continue by hand with fill_quickplay.py and copy_back.bat
 """
 import argparse
@@ -47,8 +41,6 @@ import sys
 #   [Paths]  ESDir=<ES-DE folder>   QPDir=<QuickPlay folder, only if it is not found automatically>
 PATHS_FILE = "paths.ini"
 
-LIST_SCRAPING = "systems_for_infoscraper.txt"
-LIST_SOFTLINKS = "systems_for_softlinks.txt"     # fallback if the first list is empty
 SYSTEM_TABLE = "system_mapping.csv"              # central table in the tools folder (all tools):
                                                  # QP system -> ES short name, ScreenScraper ID, LaunchBox platform
 SSID_COLUMNS = ("QP_name", "ES_name", "SS_ID", "SS_name", "LB_platform", "Source")
@@ -243,22 +235,6 @@ def read_systems(qp):
         return []
 
 
-def read_emulators(ini):
-    system_of = {}
-    sec = None
-    with open(ini, "r", encoding=LATIN1, errors="replace") as f:
-        for z in f:
-            z = z.rstrip("\r\n")
-            m = re.match(r"^\s*\[(.+)\]\s*$", z)
-            if m:
-                sec = m.group(1)
-                continue
-            m = re.match(r"^\s*system\s*=\s*(.*?)\s*$", z, re.I)
-            if sec and m:
-                system_of[sec] = m.group(1)
-    return system_of
-
-
 def search_file(name):
     places = [SCRIPTDIR, os.path.join(os.path.dirname(SCRIPTDIR), "Softlinks_QP_ES"),
               os.path.join(QPDIR, "Softlinks_QP_ES")]
@@ -367,37 +343,21 @@ def write_ssid_rows(rows, path=None):
     return path
 
 
-def similar_system(qp_system, names):
-    """A name of the table that is the QP name with the manufacturer in front,
-    e.g. 'Action Max' -> 'Worlds of Wonder Action Max'. Only if the QP name itself is not in
-    the table and exactly one name fits; letter case, spaces and punctuation do not matter."""
-    n = norm(qp_system or "")
-    if len(n) < 5 or any(norm(x) == n for x in names):
-        return None
-    hits = {x for x in names if x and norm(x).endswith(n)}
-    return hits.pop() if len(hits) == 1 else None
-
-
-def lookup_ssid(ssids, qp_system, es):
-    """SS ID for a system: QP system name first (exact, then ignoring case/punctuation),
-    then the ES short name. Returns (id, how, ScreenScraper name) - id 0 if unknown."""
+def lookup_ssid(ssids, qp_system, es=""):
+    """SS ID of the system (QP system name from QuickPlay, %SYSTEM%) in the central table;
+    letter case, spaces and punctuation do not matter. Returns (id, how, ScreenScraper name) -
+    id 0 if unknown."""
     found, how = 0, ""
     if qp_system:
         if qp_system in ssids["qp"]:
             found, how = ssids["qp"][qp_system], "QP name"
         elif norm(qp_system) and norm(qp_system) in ssids["qpnorm"]:
             found, how = ssids["qpnorm"][norm(qp_system)], "QP name"
-    if not found and es and es in ssids["es"]:
-        found, how = ssids["es"][es], "ES name"
-    if not found and qp_system:
-        other = similar_system(qp_system, ssids.get("all") or list(ssids["qp"]))
-        if other and other in ssids["qp"]:
-            found, how = ssids["qp"][other], "similar QP name '%s'" % other
     return found, how, ssids.get("name", {}).get(found, "") if found else ""
 
 
-def lookup_lb_platform(ssids, qp_system, es, col="lb"):
-    """LaunchBox platform of a system from the central table (same order as lookup_ssid)."""
+def lookup_lb_platform(ssids, qp_system, es="", col="lb"):
+    """LaunchBox platform of the system from the central table (same rule as lookup_ssid)."""
     lb = ssids.get(col, {})
     if qp_system:
         if qp_system in lb:
@@ -406,12 +366,6 @@ def lookup_lb_platform(ssids, qp_system, es, col="lb"):
         for q, p in lb.items():
             if norm(q) == n:
                 return p
-    if es and es in ssids.get(col + "es", {}):
-        return ssids[col + "es"][es]
-    if qp_system:
-        other = similar_system(qp_system, ssids.get("all") or [])
-        if other and other in lb:
-            return lb[other]
     return ""
 
 
@@ -458,24 +412,6 @@ def write_settings(values):
                 "; Contains your ScreenScraper login data - do not pass this file on.\n\n")
         cp.write(f)
     return p
-
-
-def read_list(arg):
-    """Returns (entries, source). Empty scraping list -> softlinks list."""
-    def entries(path):
-        if not path or not os.path.isfile(path):
-            return []
-        with open(path, "r", encoding="utf-8-sig", errors="replace") as f:
-            return [z.strip().strip("\\/") for z in f
-                    if z.strip() and not z.strip().startswith("#")]
-    if arg:
-        return entries(arg), arg
-    p1 = ci_child(SCRIPTDIR, LIST_SCRAPING)
-    e = entries(p1)
-    if e:
-        return e, p1
-    p2 = search_file(LIST_SOFTLINKS)
-    return entries(p2), p2
 
 
 def read_romdata(dat):
@@ -533,76 +469,30 @@ def path_stem(p):
     return os.path.splitext(re.split(r"[\\/]", p.strip())[-1])[0].lower()
 
 
-def romdata_stems(dat):
-    """ROM file names without extension (lower case) of all games of a ROMData.dat."""
-    stems = set()
-    with open(dat, "r", encoding=LATIN1, errors="replace") as f:
-        for z in f:
-            fl = z.rstrip("\r\n").split(SEPARATOR)
-            if len(fl) >= 6 and fl[4].strip():
-                stems.add(path_stem(fl[4]))
-    return stems
-
-
-def find_launchbox(lbdir, stems, paths=None, platform=""):
-    """The platform XML of LaunchBox that belongs to the list. Compared by the ROM file name
-    without extension (so 'x.bat' matches 'x.zip'); an identical full ROM path counts as sure.
-    An XML is only taken if it is plausible: at least one identical full path, or at least half
-    of the games match (of the list or of the XML, whichever is smaller) - a few equal game names
-    in another platform (e.g. C64 and Mega Drive) are not enough. If several are plausible, the
-    one with the platform of the central table (LB_platform) wins, then the one with most games.
-    Returns (path or None, games of the list found, games in the XML)."""
+def find_launchbox(lbdir, platform):
+    """The LaunchBox platform XML of the platform of the central table (LB_platform):
+    <LaunchBox>\\Data\\Platforms\\<platform>.xml, else the XML whose first <Platform> is it.
+    Returns the path or None."""
     import html
     folder = launchbox_platforms(lbdir)
-    best, best_key = (None, 0, 0), None
-    if not folder or not stems:
-        return best
-    paths = paths or set()
+    if not folder or not platform:
+        return None
+    p = ci_child(folder, platform + ".xml")
+    if p:
+        return p
     for name in sorted(os.listdir(folder)):
         low = name.lower()
         if not low.endswith(".xml") or low.endswith(".backup.xml"):
             continue
-        p = os.path.join(folder, name)
         try:
-            with open(p, "r", encoding="utf-8-sig", errors="replace") as f:
-                text = f.read()
+            with open(os.path.join(folder, name), "r", encoding="utf-8-sig", errors="replace") as f:
+                head = f.read(8192)
         except OSError:
             continue
-        found, same_path, xml_stems = set(), 0, set()
-        for m in re.finditer(r"<Game>.*?<ApplicationPath>(.*?)</ApplicationPath>", text, re.S):
-            ap = html.unescape(m.group(1)).strip()
-            s = path_stem(ap)
-            xml_stems.add(s)
-            if s in stems:
-                found.add(s)
-                if norm_path(ap) in paths:
-                    same_path += 1
-        if not found:
-            continue
-        smaller = max(1, min(len(stems), len(xml_stems)))
-        if not same_path and len(found) * 2 < smaller:
-            continue                                   # only a few equal names: another platform
-        m = re.search(r"<Platform>(.*?)</Platform>", text)
-        xml_platform = html.unescape(m.group(1)).strip() if m else ""
-        key = (bool(platform) and xml_platform.lower() == platform.lower(), same_path > 0, len(found))
-        if best_key is None or key > best_key:
-            best, best_key = (p, len(found), len(xml_stems)), key
-    return best
-
-
-def norm_path(p):
-    return re.sub(r"[\\/]+", "\\\\", p.strip()).lower()
-
-
-def romdata_paths(dat):
-    """Full ROM paths (normalised, lower case) of all games of a ROMData.dat."""
-    paths = set()
-    with open(dat, "r", encoding=LATIN1, errors="replace") as f:
-        for z in f:
-            fl = z.rstrip("\r\n").split(SEPARATOR)
-            if len(fl) >= 6 and fl[4].strip():
-                paths.add(norm_path(fl[4]))
-    return paths
+        m = re.search(r"<Platform>(.*?)</Platform>", head)
+        if m and html.unescape(m.group(1)).strip().lower() == platform.lower():
+            return os.path.join(folder, name)
+    return None
 
 
 def launchbox_db_path(lbdir):
@@ -851,9 +741,9 @@ def new_history_name(romdir, systems, set_name, qp_system):
 
 def find_history(qp, entry, qp_system, set_name="", systems=None, romdir=""):
     """Returns (folder|None, kind, candidates, how).
-    kind: 'exact' | 'similar' | 'ambiguous' | 'none'
+    kind: 'exact' | 'similar' (one folder by the ROM path) | 'ambiguous' | 'none'
     how : 'exact' | 'path_system' (ROM path, start + system) | 'path_start' (ROM path, start of
-          the name) | 'ends_with' (only the end fits the system) | ''"""
+          the name) | ''"""
     hroot = ci_child(qp, "history")
     if not hroot or not os.path.isdir(hroot):
         return None, "none", [], ""
@@ -883,45 +773,7 @@ def find_history(qp, entry, qp_system, set_name="", systems=None, romdir=""):
         return by_path[0], "similar", by_path, how
     if by_path:
         return None, "ambiguous", sorted(by_path)[:8], how
-    # similar names: the folder name must END with the system name (or the name of the list),
-    # e.g. "Redump Philips CDI" for "Philips CD-i"; "No-Intro Sega Genesis 32X" is not a folder
-    # for "Sega Genesis". A folder that ends with the name of another, longer system of
-    # systems.dat belongs to that system. A folder of another set (Good / No-Intro / TOSEC /
-    # Redump) is not taken when the set of the list is known.
-    keys = []
-    for k in (qp_system, without_year(last), without_year(parts[-2]) if len(parts) > 2 else ""):
-        k = norm(k or "")
-        if len(k) >= 4 and k not in keys:
-            keys.append(k)
-    other_systems = [norm(s) for s in (systems or []) if norm(s) and norm(s) != norm(qp_system or "")]
-    sets = {norm(x): x for x in ("Good", "No-Intro", "TOSEC", "Redump")}
-    rated = []
-    for folder in found:
-        nf = norm(os.path.basename(folder))
-        hits = [k for k in keys if nf == k or nf.endswith(k)]
-        if not hits:
-            continue
-        k = max(hits, key=len)
-        if any(len(o) > len(k) and nf.endswith(o) and o.endswith(k) for o in other_systems):
-            continue                                   # e.g. ...SegaGenesis32X: another system
-        prefix = nf[:-len(k)] if nf != k else ""
-        folder_set = next((v for n, v in sets.items() if prefix.startswith(n)), "")
-        if set_name and folder_set and folder_set != set_name:
-            continue                                   # another set: other game names
-        s = 70
-        if set_name and folder_set == set_name:
-            s = 90                                     # same set
-        elif not prefix:
-            s = 80                                     # only the system name
-        s -= min(20, len(prefix) // 4)
-        rated.append((s, folder))
-    rated.sort(key=lambda t: (-t[0], t[1]))
-    if not rated:
-        return None, "none", [], ""
-    top = [o for s, o in rated if s == rated[0][0]]
-    if len(top) == 1:
-        return top[0], "similar", [o for s, o in rated[:5]], "ends_with"
-    return None, "ambiguous", [o for s, o in rated[:8]], "ends_with"
+    return None, "none", [], ""
 
 
 def count_history(file):
@@ -973,7 +825,7 @@ def back_up_existing(path, backup_dir):
 
 # ------------------------------------------------------------------ context and one entry
 class Context:
-    """Everything that is read once: QuickPlay folders, emulators.ini, mapping, SS IDs."""
+    """Everything that is read once: QuickPlay folders, systems.dat, mapping, SS IDs."""
 
     def __init__(self, qp="", es=""):
         global QPDIR
@@ -988,20 +840,16 @@ class Context:
                             "otherwise set QPDir= in paths.ini)")
             return
         self.datadir = ci_child(self.qp, "data") or os.path.join(self.qp, "data")
-        self.emu_ini = os.path.join(ci_child(self.qp, "dats") or os.path.join(self.qp, "dats"),
-                                    "emulators.ini")
         self.hroot = ci_child(self.qp, "history") or os.path.join(self.qp, "history")
         self.systems = read_systems(self.qp)
         self.template = os.path.join(SCRIPTDIR, TEMPLATE)
-        for p in (self.datadir, self.emu_ini):
-            if not os.path.exists(p):
-                self.problem = "missing: " + p
-                return
+        if not os.path.exists(self.datadir):
+            self.problem = "missing: " + self.datadir
+            return
         if not os.path.isfile(self.template):
             self.problem = ("template missing: %s (please put fill_quickplay.py into the script folder)"
                             % self.template)
             return
-        self.emusys = read_emulators(self.emu_ini)
         self.mapping, self.mpath = read_mapping()
         if not self.mapping:
             self.problem = ("%s not found (in the tools folder %s)"
@@ -1023,8 +871,9 @@ def work_folder_name(entry, entries=None):
     return safe_name(parts[-1])
 
 
-def analyse_entry(ctx, entry, wname=None):
-    """Finds everything for one list entry (no questions, changes nothing).
+def analyse_entry(ctx, entry, qp_system, wname=None):
+    """Finds everything for one list entry (no questions, changes nothing). qp_system is the
+    system of the list given by QuickPlay (tool parameter %SYSTEM%).
     Returns a dict; 'error' is set if the entry cannot be scraped."""
     entry = entry.strip().strip("\\/")
     info = {"entry": entry, "error": "", "notes": []}
@@ -1049,14 +898,17 @@ def analyse_entry(ctx, entry, wname=None):
         info["error"] = r["problem"]
         return info
     info.update(game=r["game"], emulator=r["emulator"], romdir=r["romdir"], count=r["count"])
-    qp_system = ctx.emusys.get(r["emulator"], "")
+    qp_system = (qp_system or "").strip()
+    if not qp_system:
+        info["error"] = "no system given (QuickPlay tool parameter %SYSTEM%)"
+        return info
     es = ctx.mapping.get(qp_system, "")
     if not es and qp_system:                       # mapping ignoring case/punctuation
         n = norm(qp_system)
         es = next((e for q, e in ctx.mapping.items() if norm(q) == n), "")
     info["qp_system"], info["es"] = qp_system, es
-    if not qp_system:
-        info["notes"].append("emulator '%s' not in emulators.ini - system unknown" % r["emulator"])
+    if ctx.systems and qp_system not in ctx.systems:
+        info["notes"].append("system '%s' is not in dats\\systems.dat" % qp_system)
     info["set"] = find_set(r["romdir"])
     info["ss_id"], info["ss_how"], info["ss_name"] = lookup_ssid(ctx.ssids, qp_system, es)
     gl, cand = (None, [])
@@ -1064,18 +916,13 @@ def analyse_entry(ctx, entry, wname=None):
         gl, cand = find_gamelist(ctx.es, es)
     info["gamelist"], info["gamelist_searched"] = gl, cand
     info["lb_platform"] = lookup_lb_platform(ctx.ssids, qp_system, es)     # from the central table
-    info["launchbox"], info["launchbox_found"], info["launchbox_total"] = (
-        find_launchbox(ctx.lb, romdata_stems(dat), romdata_paths(dat), info["lb_platform"])
-        if ctx.lb else (None, 0, 0))
+    info["launchbox"] = find_launchbox(ctx.lb, info["lb_platform"]) if ctx.lb else None
     info["lb_db"] = bool(ctx.lb and launchbox_db_path(ctx.lb))
     hdir, kind, candidates, how = find_history(ctx.qp, entry, qp_system, info["set"], ctx.systems,
                                           info["romdir"])
     info["history_dir"], info["history_kind"], info["history_candidates"] = hdir, kind, candidates
     info["history_how"] = how
-    if qp_system:
-        new_name = new_history_name(info["romdir"], ctx.systems, info["set"], qp_system)
-    else:
-        new_name = split_parts(entry)[-1]
+    new_name = new_history_name(info["romdir"], ctx.systems, info["set"], qp_system)
     info["history_new"] = os.path.join(ctx.hroot, safe_name(new_name))
     info["work"] = os.path.join(SCRIPTDIR, wname or work_folder_name(entry))
     return info
@@ -1335,8 +1182,8 @@ def main():
                     help="what to do with an existing History.dat (default: ask)")
     ap.add_argument("--qp", help="QuickPlay folder")
     ap.add_argument("--es", help="EmulationStation folder")
-    ap.add_argument("--list", help="another list instead of systems_for_infoscraper.txt")
-    ap.add_argument("--folder", help="only this one entry (relative to <QP>\\data) instead of the list")
+    ap.add_argument("--folder", required=True, help="the list (relative to <QP>\\data, QuickPlay: %%ROMDATA%%)")
+    ap.add_argument("--system", required=True, help="its system (QuickPlay: %%SYSTEM%%)")
     ap.add_argument("--open", action="store_true",
                     help="create and then open the work folder in Explorer (for the start from QuickPlay)")
     args = ap.parse_args()
@@ -1360,14 +1207,8 @@ def main():
     if any(login.values()):
         log("Login data  : from %s" % SETTINGS_FILE)
 
-    if args.folder:
-        entries, lsource = [args.folder.strip().strip("\\/")], "parameter --folder"
-    else:
-        entries, lsource = read_list(args.list)
-    if not entries:
-        stop("No entries. Please enter systems in %s (the softlinks list is empty or missing as well)."
-             % LIST_SCRAPING, mode)
-    log("List        : %s  (%d entries)" % (lsource, len(entries)))
+    entries = [args.folder.strip().strip('"').strip().strip("\\/")]
+    log("List        : %s  (system %s)" % (entries[0], args.system))
     if not args.run:
         log("Test run - nothing is created.")
 
@@ -1376,7 +1217,7 @@ def main():
     ok = 0
     for entry in entries:
         log("\n### " + entry, show=True)
-        info = analyse_entry(ctx, entry, work_folder_name(entry, entries))
+        info = analyse_entry(ctx, entry, args.system, work_folder_name(entry, entries))
         if info["error"]:
             log(("  ERROR: " if "not found" in info["error"] else "  SKIPPED: ") + info["error"])
             continue
@@ -1399,12 +1240,13 @@ def main():
             log("  gamelist.xml : not found%s" %
                 (" (searched: " + "; ".join(cand) + ")" if cand else ""))
         if lb:
-            log("  LaunchBox    : %s  (%d of %d games of the list)" % (lb, info["launchbox_found"], info["count"]))
+            log("  LaunchBox    : %s" % lb)
         elif ctx.lb:
-            log("  LaunchBox    : no platform XML with games of this list%s" % (
-                ("; database by the platform '%s'" % info["lb_platform"])
-                if info["lb_platform"] and info["lb_db"] else ""))
-        source_mode = "xml_then_screenscraper" if (gl or lb) else "screenscraper"
+            log("  LaunchBox    : no platform XML for '%s'%s" % (
+                info["lb_platform"] or "(no LB_platform in the table)",
+                "; database by this platform" if info["lb_platform"] and info["lb_db"] else ""))
+        source_mode = ("xml_then_screenscraper" if (gl or lb or (info["lb_platform"] and info["lb_db"]))
+                       else "screenscraper")
         if source_mode == "screenscraper":
             log("               -> ScreenScraper only")
 
@@ -1414,9 +1256,9 @@ def main():
             log("  History      : %s  (name matches)" % hdir)
         elif kind in ("similar", "ambiguous"):
             if kind == "similar":
-                log("  History      : %s  (similar name - please confirm)" % hdir)
+                log("  History      : %s  (found by the ROM path - please confirm)" % hdir)
             else:
-                log("  History      : several similar folders:")
+                log("  History      : several possible folders:")
                 for i, k in enumerate(candidates, 1):
                     log("      %d) %s" % (i, k))
             if args.run:
@@ -1424,7 +1266,7 @@ def main():
                     a = ask("  Use this history folder? [Y]es / [N]o, create a new one: ", ("y", "n"), None)
                     if a is None:
                         log("  SKIPPED: history folder unclear and no input possible - "
-                            "please start infoscraper_run.bat in a window and answer the question.")
+                            "please start infoscraper_console.bat in a window and answer the question.")
                         continue
                     if a != "y":
                         hdir = None
@@ -1433,7 +1275,7 @@ def main():
                             tuple(str(i) for i in range(1, len(candidates) + 1)), None, enter_ok=True)
                     if a is None:
                         log("  SKIPPED: history folder ambiguous and no input possible - "
-                            "please start infoscraper_run.bat in a window and choose.")
+                            "please start infoscraper_console.bat in a window and choose.")
                         continue
                     hdir = candidates[int(a) - 1] if a else None
                 log("  -> " + (hdir if hdir else "new history folder"))
@@ -1481,7 +1323,7 @@ def main():
         log("Next steps: start fill_quickplay.py in each work folder, close QuickPlay,")
         log("            then run copy_back.bat there.")
     elif not args.run:
-        log("Test run finished. To create the folders: infoscraper_run.bat")
+        log("Test run finished. To create the work folder: --run")
     if args.open:
         for e in batch:
             log("Opening work folder: " + e["work"])

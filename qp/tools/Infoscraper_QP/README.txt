@@ -12,24 +12,26 @@ INSTALLATION
     ESDir=<ES-DE folder> (for the gamelist.xml), QPDir= only if QuickPlay is not found.
     LaunchBoxDir=<LaunchBox folder> (or its Data\Platforms folder) for the platform XMLs,
     e.g. written by Skraper in LaunchBox mode. A Windows shortcut (.lnk) does not work here.
-  The systems come from the central table <QuickPlay>\tools\system_mapping.csv (shared by all
-  tools). systems_for_softlinks.txt is searched in the Softlinks_QP_ES folder next to this one.
+  The system comes from QuickPlay (%SYSTEM%); ES name, ScreenScraper ID and LaunchBox platform
+  come from the central table <QuickPlay>\tools\system_mapping.csv (shared by all tools).
 
 FROM QUICKPLAY (Tools tab) - THE WINDOW
   Tool: path tools\Infoscraper_QP\infoscraper_tool.bat, Supports Parameters on,
-  parameter: "%ROMDATA%".
-  Select a list in QuickPlay and start the tool. The window infoscraper_gui.py opens:
+  parameter format: "%ROMDATA%" "%SYSTEM%"  (%SYSTEM% = system of the emulator of the
+  selected game, so a game of the list must be selected; without both parameters the tool
+  does not start).
+  Select a game of the list in QuickPlay and start the tool. The window infoscraper_gui.py opens:
 
   Tab "Scraping"
     System     data folder, QP system, ES name, ScreenScraper ID, set, gamelist.xml,
                LaunchBox platform XML
     Settings   Source: local files only / local files + ScreenScraper / ScreenScraper only
                (default: local files only; saved when the window closes. Without local
-               data in the work folder it is prepared again before scraping). History folder (found by name, similar
-               names to choose, or a new folder) and what to do with an existing
+               data in the work folder it is prepared again before scraping). History folder (found by
+               name or by the ROM path, or a new folder) and what to do with an existing
                History.dat: merge or new. The hint above the history folder: grey = exact
                name or chosen by hand, orange = found by the ROM path or a new folder,
-               red = no exact match / several folders / results that were not copied back.
+               red = several folders / results that were not copied back.
                "Rename folder..." gives a NEW history folder another name (an existing one
                is not renamed - it is assigned to the system in QuickPlay).
                "Choose folder..." takes any folder below QP\history, e.g. an old Good set
@@ -57,21 +59,14 @@ FROM QUICKPLAY (Tools tab) - THE WINDOW
     folder and written into fill_quickplay.py of every work folder. "Test login" asks
     ScreenScraper. Do not pass infoscraper.ini on.
 
-WITHOUT WINDOW (console, as before)
-  infoscraper_console.bat "%ROMDATA%"   one list: creates the work folder and opens it in Explorer
-  infoscraper_test.bat / infoscraper_run.bat for the whole list systems_for_infoscraper.txt:
-  1. Enter the systems in systems_for_infoscraper.txt (one folder per line, relative to QP\data,
-     e.g.  Console\1990 - Philips CD-I). If the list is empty, systems_for_softlinks.txt is used.
-  2. infoscraper_test.bat   -> shows what would happen (changes nothing)
-  3. infoscraper_run.bat    -> creates one work folder per entry (with its own copy_back.bat)
-  4. start fill_quickplay.py in each work folder
-  5. close QuickPlay, start copy_back.bat in the work folder
-  Work folders created on the console can be opened in the window as well (same list).
+WITHOUT WINDOW (console)
+  infoscraper_console.bat as QuickPlay tool, parameter format "%ROMDATA%" "%SYSTEM%":
+  creates the work folder of the list and opens it in Explorer. Then start fill_quickplay.py
+  there, close QuickPlay and start copy_back.bat. The window can open this work folder as well.
 
 LAUNCHBOX (local source, e.g. from Skraper)
-  The tool looks through all XMLs in LaunchBox\Data\Platforms (not *.backup.xml) and takes the
-  one with the most games of the list, compared by the ROM file name without extension
-  (so "38 Ambush Alley.bat" matches "38 Ambush Alley.zip"). No name mapping is needed.
+  The platform XML is LaunchBox\Data\Platforms\<LB_platform>.xml (LB_platform of the central
+  table); if there is no file with that name, the XML whose <Platform> is LB_platform.
   "Local files" = gamelist.xml first, launchbox.xml fills empty fields and the games the
   gamelist.xml does not know. Used: Title, Notes, Developer, Publisher, Genre, ReleaseDate,
   MaxPlayers, rating (StarRatingFloat / CommunityStarRating, 0-5 stars).
@@ -81,9 +76,8 @@ LAUNCHBOX (local source, e.g. from Skraper)
   fields - above all year and players, which Skraper does not write - and gives a line for games
   no other source knows. Matched by the DatabaseID of the LaunchBox XML (only there when LaunchBox
   itself matched the game, Skraper does not write it), otherwise by title (LaunchBox XML,
-  ROMData.dat, ROM name). The platform comes from the LaunchBox XML, or - if there is none for
-  the list - from the column LB_platform of the central table; it is also found by the
-  alternative names of the database.
+  ROMData.dat, ROM name). The platform is LB_platform of the central table (or the <Platform>
+  of the XML); it is also found by the alternative names of the database.
   (fill_quickplay.py also has SS_FILL_MISSING_YEAR: games that still have no year are asked
   at ScreenScraper. The window leaves it off, the LaunchBox database gives the years.)
 
@@ -110,12 +104,11 @@ NAME SEARCH
   If ScreenScraper finds nothing by file name / checksum, it searches by name: first the title
   of the ROMData.dat, then the file name (helps with MAME short names like "blckjack").
 
-HOW THE SYSTEM NAME IS FOUND
-  First game line of the ROMData.dat -> emulator -> emulators.ini (system=) = QP system.
-  Row of the central table tools\system_mapping.csv with this QP system (letter case, spaces
-  and punctuation do not matter), otherwise by the ES short name (e.g. cdimono1), otherwise a
-  row whose name is the QP name with the manufacturer in front ("Action Max" ->
-  "Worlds of Wonder Action Max"). From the row: ES name, SS ID, LaunchBox platform.
+HOW THE SYSTEM IS FOUND
+  QuickPlay passes it (%SYSTEM%: every emulator belongs to exactly one system). Row of the
+  central table tools\system_mapping.csv with this QP_name (letter case, spaces and punctuation
+  do not matter). From the row: ES name, SS ID, LaunchBox platform. No row: add one on the
+  tab "Systems" ("Edit ID...").
 
 HISTORY FOLDER (QP\history\...)
   1. The same name as "<set> <QP system name>", the list entry, its last part, the QP system name
@@ -130,24 +123,21 @@ HISTORY FOLDER (QP\history\...)
        its first word ("GoodGen" -> "GoodGEN_300_GM_V1"); if several fit, the next word is added;
        if still several fit, those that end with the system.
      Dates in brackets and version numbers like 3.0 are ignored.
-  3. Otherwise a folder whose name ends with the system name (e.g. "Redump Philips CDI" for
-     "Philips CD-i"), not of another set and not of a longer system of systems.dat.
-     One match: question Y/N. Several: choose by number.
+     One match: preselected (console: question Y/N). Several: choose (console: by number).
      Folders with other names (e.g. old GoodTools folders like GoodGEN_300_GM_V1): window,
      "Choose folder..." next to the history folder.
-     (In the window: preselected in the list "History folder" / to choose there.)
-  4. Nothing found (or N): new folder named after the set folder up to the system name
+  3. Nothing found (or N): new folder named after the set folder up to the system name
      ("No-Intro Sega Genesis (20260221)" -> "No-Intro Sega Genesis"), else <set> <QP system name>. The set is read from the ROM path as for the softlinks
      (Good, No-Intro, TOSEC; also Redump). If no set is found, the folder is named after the system only.
   The new folder must then be assigned to the system once in QuickPlay.
-  If a similar folder is not unique and no input is possible (e.g. Task Scheduler),
-  the system is skipped so that no duplicate folders are created.
+  If the folder is not unique and no input is possible, the console skips the system so that
+  no duplicate folders are created.
 
 EXISTING HISTORY.DAT
-  The console asks for each system:  [M]erge  [N]ew  [AM] always merge  [AN] always new
+  The console asks:  [M]erge  [N]ew  [AM] always merge  [AN] always new
     merge : the existing History.dat is copied into the work folder, fill_quickplay only adds new entries
     new   : fill_quickplay builds the History.dat completely new (the old one is backed up when copying back)
-  Without asking: infoscraper_run.bat --history merge   (or --history new)
+  Without asking: infoscraper_qp.py ... --history merge   (or --history new)
 
 COPYING BACK (copy_back.bat in the work folder, or "2. Copy back" in the window)
   - stops while QP.exe is running (otherwise QuickPlay overwrites the files when it closes)
