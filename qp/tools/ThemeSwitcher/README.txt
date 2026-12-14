@@ -25,17 +25,20 @@ Using it
   row heights, so it can be applied after "Dark".
 * Colours: click the coloured square or "...", or type #rrggbb or a Delphi
   colour name such as clBtnFace (a Windows colour).
-* "Copy this page to all lists": the five lists get the settings of the
-  current page (row heights stay per list).
+* "Copy to all tabs" (bottom left of a page) copies the settings of the
+  page to all other pages; "Copy to" (bottom right) to the page chosen in the
+  list. The media panel gets background, text colour, font and font size
+  (the list background becomes the background of images and of the text);
+  row heights stay per list. A setting that isn't ticked on the page isn't
+  ticked on the other page afterwards either.
 * "Take current look": fills the preset with the current settings of
   QuickPlay - e.g. to keep your own look in one of the empty presets.
-* "Rename..." (or double click), "Reset preset" (back to the predefined
-  Dark/Big/Blue, or empty).
+* "Rename..." (or double click) gives the preset another name.
+* "Restore original look": the settings as they were before the first preset
+  was applied (only the colours, fonts etc. this switcher changes).
 * "Apply preset" writes the settings. QuickPlay saves its settings when it
   closes, so it must not run while this happens: if it does, the switcher
   asks, closes it, writes the settings and starts it again.
-* "Restore original look": the settings as they were before the first preset
-  was applied (all settings the switcher can change).
 
 All changes to the presets are saved at once in themes.ini (in this folder).
 Before each change settings.ini is copied to dats\settings.ini.themebak.

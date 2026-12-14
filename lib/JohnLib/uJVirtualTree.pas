@@ -156,6 +156,10 @@ end;
 Procedure TJVTConfig.Configure();
 begin
   _VT^.Font.Assign(_Font);
+  //the column headers are drawn by Windows (light), so their text keeps the
+  //normal dark colour - with the list's text colour (e.g. light on a dark
+  //list) it could not be read.
+  _VT^.Header.Font.Color := clWindowText;
   _VT^.Colors.FocusedSelectionColor := _ColourFocus;
   _VT^.Colors.FocusedSelectionBorderColor := _ColourFocus;
   _VT^.Colors.UnfocusedSelectionColor := _ColourUnfocus;

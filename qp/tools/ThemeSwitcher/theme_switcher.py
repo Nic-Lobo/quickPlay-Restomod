@@ -98,6 +98,46 @@ def all_fields():
     return result
 
 
+# Copying between pages: the list settings by key.  The media panel takes part
+# with the settings it has: (setting it gives, settings it receives).
+MEDIA_TAB = "MediaPanel"
+MEDIA_COPY = {
+    "ColourBackground": ("MediaPanel.TextBackColor",
+                         ["MediaPanel.BackColor", "MediaPanel.TextBackColor"]),
+    "FontColour": ("MediaPanel.TextFontColor", ["MediaPanel.TextFontColor"]),
+    "FontName": ("MediaPanel.TextFontName", ["MediaPanel.TextFontName"]),
+    "FontSize": ("MediaPanel.TextFontSize", ["MediaPanel.TextFontSize"]),
+}
+TAB_TITLES = dict(LISTS)
+TAB_TITLES[MEDIA_TAB] = "Media Panel"
+
+
+def copy_page(values, source, target):
+    """Copies the settings of page source to page target (list sections or
+    MEDIA_TAB) inside the preset values.  A setting that isn't set on the
+    source page is not set on the target page either.  Row heights stay."""
+    for key, _t, _kind in LIST_FIELDS:
+        if source == MEDIA_TAB:
+            if key not in MEDIA_COPY:
+                continue
+            src = MEDIA_COPY[key][0]
+        else:
+            src = f"{source}.{key}"
+        if target == MEDIA_TAB:
+            if key not in MEDIA_COPY:
+                continue
+            dsts = MEDIA_COPY[key][1]
+        else:
+            dsts = [f"{target}.{key}"]
+        for dst in dsts:
+            if dst == src:
+                continue
+            if src in values:
+                values[dst] = values[src]
+            else:
+                values.pop(dst, None)
+
+
 FIELDS = all_fields()
 FIELD_BY_ID = {f"{s}.{k}": (s, k, t, kind) for s, k, t, kind in FIELDS}
 
@@ -126,11 +166,11 @@ def _lists(values):
 
 BUILTIN_PRESETS = {
     1: ("Dark", {
-        **_lists({"ColourBackground": "#1e1e1e", "FontColour": "#e0e0e0",
+        **_lists({"ColourBackground": "#1e1e1e", "FontColour": "#ff3030",
                   "ColourFocus": "#2f6db5", "ColourUnFocus": "#3c3c3c",
                   "ColourHotTrack": "#7cc0ff", "EnableBGImage": "0"}),
         "MediaPanel.BackColor": "#121212", "MediaPanel.TextBackColor": "#1e1e1e",
-        "MediaPanel.TextFontColor": "#e0e0e0", "MediaPanel.IconBackColor": "#2d2d2d",
+        "MediaPanel.TextFontColor": "#ff3030", "MediaPanel.IconBackColor": "#2d2d2d",
         "MediaPanel.IconColor": "#d0d0d0", "MediaPanel.ClassicTextFields": "0",
     }),
     2: ("Big", {
@@ -788,8 +828,9 @@ class SwitcherApp:
             row=0, column=0, sticky="ew")
         ttk.Button(buttons, text="Take current look", command=self.take_current).grid(
             row=1, column=0, sticky="ew", pady=(4, 0))
-        ttk.Button(buttons, text="Reset preset", command=self.reset_preset).grid(
-            row=2, column=0, sticky="ew", pady=(4, 0))
+        self.restore_button = ttk.Button(buttons, text="Restore original look",
+                                         command=self.restore)
+        self.restore_button.grid(row=2, column=0, sticky="ew", pady=(4, 0))
         ttk.Label(left, text="Ticked settings are set by the\npreset, all others stay as they\n"
                   "are (shown grey).", foreground="#555555", justify="left").grid(
             row=3, column=0, sticky="w", pady=(10, 0))
@@ -813,15 +854,14 @@ class SwitcherApp:
             for s, key, _t, _kind in LIST_EXTRAS.get(section, []):
                 self.rows.append(FieldRow(self, page, r, f"{s}.{key}"))
                 r += 1
-            ttk.Button(page, text="Copy this page to all lists",
-                       command=lambda s=section: self.copy_to_all_lists(s)).grid(
-                row=r, column=0, columnspan=3, sticky="w", pady=(10, 0))
+            self.add_copy_row(page, r, section)
         page = ttk.Frame(self.notebook, padding=8)
         page.columnconfigure(2, weight=1)
         self.notebook.add(page, text="Media Panel")
         ttk.Label(page, text="Set", foreground="#555555").grid(row=0, column=0, sticky="w")
         for r, (s, key, _t, _kind) in enumerate(MEDIA_FIELDS, 1):
             self.rows.append(FieldRow(self, page, r, f"{s}.{key}"))
+        self.add_copy_row(page, len(MEDIA_FIELDS) + 1, MEDIA_TAB)
 
         right = ttk.LabelFrame(self.root, text="Preview", padding=6)
         right.grid(row=0, column=2, sticky="n", padx=(4, 8), pady=8)
@@ -837,10 +877,25 @@ class SwitcherApp:
             row=0, column=0, sticky="w")
         self.apply_button = ttk.Button(bottom, text="Apply preset", command=self.apply)
         self.apply_button.grid(row=0, column=1, padx=4)
-        self.restore_button = ttk.Button(bottom, text="Restore original look",
-                                         command=self.restore)
-        self.restore_button.grid(row=0, column=2, padx=4)
-        ttk.Button(bottom, text="Close", command=self.on_close).grid(row=0, column=3)
+        ttk.Button(bottom, text="Close", command=self.on_close).grid(row=0, column=2)
+
+    def add_copy_row(self, page, row, tab):
+        """'Copy to all tabs' on the left, 'Copy to' with a list of the other tabs
+        on the right."""
+        page.rowconfigure(row, weight=1)
+        ttk.Button(page, text="Copy to all tabs",
+                   command=lambda: self.copy_to_tabs(tab, None)).grid(
+            row=row, column=0, columnspan=2, sticky="sw", pady=(10, 0))
+        box = ttk.Frame(page)
+        box.grid(row=row, column=2, sticky="se", pady=(10, 0))
+        others = [TAB_TITLES[t] for t in TAB_TITLES if t != tab]
+        var = tk.StringVar(value=others[0])
+        ttk.Label(box, text="Copy to").grid(row=0, column=0, padx=(0, 4))
+        ttk.Combobox(box, textvariable=var, values=others, state="readonly",
+                     width=14).grid(row=0, column=1)
+        ttk.Button(box, text="Copy", command=lambda: self.copy_to_tabs(
+            tab, [t for t in TAB_TITLES if TAB_TITLES[t] == var.get()])).grid(
+            row=0, column=2, padx=(4, 0))
 
     def set_info(self, text):
         self.info_var.set(text)
@@ -899,21 +954,6 @@ class SwitcherApp:
             self.save_presets()
             self.fill_preset_list()
 
-    def reset_preset(self):
-        name = self.store.presets[self.index][0]
-        builtin = BUILTIN_PRESETS.get(self.index + 1)
-        text = (f"Set \"{name}\" back to the predefined \"{builtin[0]}\"?" if builtin else
-                f"Clear all settings of \"{name}\"?")
-        if not messagebox.askyesno(TITLE, text, parent=self.root):
-            return
-        if builtin:
-            self.store.presets[self.index] = (builtin[0], dict(builtin[1]))
-        else:
-            self.store.presets[self.index] = (f"Preset {self.index + 1}", {})
-        self.save_presets()
-        self.fill_preset_list()
-        self.select_preset(self.index)
-
     def take_current(self):
         name = self.store.presets[self.index][0]
         if not messagebox.askyesno(
@@ -932,20 +972,19 @@ class SwitcherApp:
         self.save_presets()
         self.select_preset(self.index)
 
-    def copy_to_all_lists(self, source):
+    def copy_to_tabs(self, source, targets):
+        """copies the settings of page source to the targets (None: all others)"""
+        if targets is None:
+            targets = [t for t in TAB_TITLES if t != source]
         values = self.values()
-        for section, _title in LISTS:
-            if section == source:
-                continue
-            for key, _t, _kind in LIST_FIELDS:
-                src, dst = f"{source}.{key}", f"{section}.{key}"
-                if src in values:
-                    values[dst] = values[src]
-                else:
-                    values.pop(dst, None)
+        for target in targets:
+            copy_page(values, source, target)
         self.save_presets()
         self.select_preset(self.index)
-        self.set_info("Copied to all lists (row heights stay per list).")
+        names = ", ".join(TAB_TITLES[t] for t in targets) if len(targets) < 3 else "all tabs"
+        extra = (" (media panel: background, text and font)"
+                 if MEDIA_TAB in targets or source == MEDIA_TAB else "")
+        self.set_info(f"Copied {TAB_TITLES[source]} to {names}{extra}. Row heights stay.")
 
     # --- preview ---
 
