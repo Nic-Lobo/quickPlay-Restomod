@@ -229,6 +229,15 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#f3e6cc", "MediaPanel.IconBackColor": "#3a281a",
         "MediaPanel.IconColor": "#f3e6cc", "MediaPanel.ClassicTextFields": "0",
     }),
+    7: ("Scanlines", {
+        **_lists({"ColourBackground": "#111a14", "FontColour": "#8cf5a8",
+                  "ColourFocus": "#1f7a45", "ColourUnFocus": "#2d4a38",
+                  "ColourHotTrack": "#e8ff9a", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\scanlines.png"}),
+        "MediaPanel.BackColor": "#0a100c", "MediaPanel.TextBackColor": "#111a14",
+        "MediaPanel.TextFontColor": "#8cf5a8", "MediaPanel.IconBackColor": "#1a2a1f",
+        "MediaPanel.IconColor": "#8cf5a8", "MediaPanel.ClassicTextFields": "0",
+    }),
 }
 
 

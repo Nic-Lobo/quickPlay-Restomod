@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 make_backgrounds.py - makes the seamless background tiles of the Theme Switcher
-(carbon.png, deep_sea.png, wood.png).  Only needed to change them; the PNGs are
+(carbon.png, deep_sea.png, wood.png, scanlines.png).  Only needed to change them; the PNGs are
 part of the tool.
 
 Everything is periodic over the tile size, so the tiles join without seams
@@ -98,9 +98,20 @@ def wood():
     return to_image(colour("#3a2617", shade))
 
 
+def scanlines():
+    """old CRT screen: dark lines every 4 pixels, faint aperture grille"""
+    y, x = np.mgrid[0:SIZE, 0:SIZE]
+    rows = np.array([0.10, 0.06, -0.10, -0.30])[y % 4]      # 2 lit rows, 2 darker
+    grille = np.array([0.03, 0.0, -0.03])[x % 3] if SIZE % 3 == 0 else \
+        0.03 * np.cos(2 * np.pi * x * 85 / SIZE)              # 85 stripes per tile
+    shade = rows + grille + 0.03 * periodic_noise(SIZE, 1.0, 31)
+    return to_image(colour("#16211a", shade))
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else HERE
-    for name, make in (("carbon", carbon), ("deep_sea", deep_sea), ("wood", wood)):
+    for name, make in (("carbon", carbon), ("deep_sea", deep_sea), ("wood", wood),
+                       ("scanlines", scanlines)):
         path = os.path.join(out, name + ".png")
         make().save(path)
         print(path)

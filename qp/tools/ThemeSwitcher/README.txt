@@ -1,8 +1,8 @@
 Theme Switcher - colour and font presets for QuickPlay
 ======================================================
 
-Ten presets for the look of QuickPlay. Dark, Big, Blue, Carbon, Deep Sea and
-Wood are predefined, the other four are empty. Carbon, Deep Sea and Wood use
+Ten presets for the look of QuickPlay. Dark, Big, Blue, Carbon, Deep Sea,
+Wood and Scanlines are predefined, the other three are empty. The last four use
 the seamless background tiles in the folder backgrounds (QuickPlay repeats
 them over the whole list); they were made for QuickPlay and are free to use
 (CC0). backgrounds\make_backgrounds.py makes them (Python with numpy and
