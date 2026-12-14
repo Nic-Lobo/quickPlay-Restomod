@@ -1676,7 +1676,9 @@ end;
 function ReadableTextColor(Fore, Back : TColor) : TColor;
 begin
   Result := Fore;
-  if Abs(ColorBrightness(Fore) - ColorBrightness(Back)) < 100 then
+  //only when the text would really vanish (e.g. black on dark grey); a colour
+  //like red on dark grey stays as chosen.
+  if Abs(ColorBrightness(Fore) - ColorBrightness(Back)) < 50 then
     if ColorBrightness(Back) < 128 then
       Result := clWhite
     else
