@@ -839,6 +839,7 @@ class SwitcherApp:
         self.index = 0
         self.loading = False
         self.rows = []
+        self.copy_targets = []        # [(combobox, variable)] - "Copy to" preset lists
         self.restart_exe = None
         self.wait_until = 0
         self.pending = None           # ("apply", values) or ("restore", None)
@@ -926,22 +927,58 @@ class SwitcherApp:
         ttk.Button(bottom, text="Close", command=self.on_close).grid(row=0, column=2)
 
     def add_copy_row(self, page, row, tab):
-        """'Copy to all tabs' on the left, 'Copy to' with a list of the other tabs
-        on the right."""
+        """'Copy to all tabs' on the left, 'Copy to' with a list of the other
+        presets on the right (copies this page into that preset)."""
         page.rowconfigure(row, weight=1)
         ttk.Button(page, text="Copy to all tabs",
                    command=lambda: self.copy_to_tabs(tab, None)).grid(
             row=row, column=0, columnspan=2, sticky="sw", pady=(10, 0))
         box = ttk.Frame(page)
         box.grid(row=row, column=2, sticky="se", pady=(10, 0))
-        others = [TAB_TITLES[t] for t in TAB_TITLES if t != tab]
-        var = tk.StringVar(value=others[0])
-        ttk.Label(box, text="Copy to").grid(row=0, column=0, padx=(0, 4))
-        ttk.Combobox(box, textvariable=var, values=others, state="readonly",
-                     width=14).grid(row=0, column=1)
-        ttk.Button(box, text="Copy", command=lambda: self.copy_to_tabs(
-            tab, [t for t in TAB_TITLES if TAB_TITLES[t] == var.get()])).grid(
+        var = tk.StringVar()
+        ttk.Label(box, text="Copy page to preset").grid(row=0, column=0, padx=(0, 4))
+        combo = ttk.Combobox(box, textvariable=var, state="readonly", width=18)
+        combo.grid(row=0, column=1)
+        ttk.Button(box, text="Copy", command=lambda: self.copy_to_preset(tab, var.get())).grid(
             row=0, column=2, padx=(4, 0))
+        self.copy_targets.append((combo, var))
+
+    def fill_copy_targets(self):
+        """the other presets in the 'Copy page to preset' lists"""
+        names = [f"{n}  {name}" for n, (name, _v) in enumerate(self.store.presets, 1)
+                 if n - 1 != self.index]
+        for combo, var in self.copy_targets:
+            combo.configure(values=names)
+            if var.get() not in names:
+                var.set("")
+
+    def page_fields(self, tab):
+        """the settings shown on a page"""
+        if tab == MEDIA_TAB:
+            return [f"{s}.{k}" for s, k, _t, _kind in MEDIA_FIELDS]
+        return ([f"{tab}.{k}" for k, _t, _kind in LIST_FIELDS] +
+                [f"{s}.{k}" for s, k, _t, _kind in LIST_EXTRAS.get(tab, [])])
+
+    def copy_to_preset(self, tab, choice):
+        if not choice:
+            messagebox.showinfo(TITLE, "Choose the preset to copy to.", parent=self.root)
+            return
+        target = int(choice.split()[0]) - 1
+        tname = self.store.presets[target][0]
+        if not messagebox.askyesno(
+                TITLE, f"Copy the page \"{TAB_TITLES[tab]}\" of \"{self.store.presets[self.index][0]}\" "
+                f"to preset {target + 1} \"{tname}\"?\n\nThe settings of this page in "
+                f"\"{tname}\" are replaced.", parent=self.root):
+            return
+        source = self.values()
+        dest = self.store.presets[target][1]
+        for fid in self.page_fields(tab):
+            if fid in source:
+                dest[fid] = source[fid]
+            else:
+                dest.pop(fid, None)
+        self.save_presets()
+        self.set_info(f"\"{TAB_TITLES[tab]}\" copied to preset {target + 1} \"{tname}\".")
 
     def set_info(self, text):
         self.info_var.set(text)
@@ -956,6 +993,7 @@ class SwitcherApp:
         self.preset_list.selection_set(self.index)
         self.restore_button.configure(
             state="normal" if self.store.backup is not None else "disabled")
+        self.fill_copy_targets()
 
     def on_preset_selected(self, _event=None):
         sel = self.preset_list.curselection()
@@ -968,6 +1006,7 @@ class SwitcherApp:
         for row in self.rows:
             row.show(values, self.current)
         self.draw_preview()
+        self.fill_copy_targets()
         self.set_info(f"{len(values)} settings set by \"{self.store.presets[index][0]}\".")
 
     def values(self):

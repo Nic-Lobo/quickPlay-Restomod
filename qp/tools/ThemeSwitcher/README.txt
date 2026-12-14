@@ -28,11 +28,14 @@ Using it
   QuickPlay's own colour boxes; the Windows colours there (BtnFace,
   Highlight, ...) follow the Windows design. "(own colour)" = any other.
 * "Copy to all tabs" (bottom left of a page) copies the settings of the
-  page to all other pages; "Copy to" (bottom right) to the page chosen in the
-  list. The media panel gets background, text colour, font and font size
-  (the list background becomes the background of images and of the text);
-  row heights stay per list. A setting that isn't ticked on the page isn't
-  ticked on the other page afterwards either.
+  page to all other pages of the preset. The media panel gets background,
+  text colour, font and font size (the list background becomes the
+  background of images and of the text); row heights stay per list.
+  A setting that isn't ticked on the page isn't ticked on the other page
+  afterwards either.
+* "Copy page to preset" (bottom right): the settings of this page go to the
+  same page of the preset chosen in the list (e.g. to start a new preset
+  from the ROM list of "Dark").
 * "Take current look": fills the preset with the current settings of
   QuickPlay - e.g. to keep your own look in one of the empty presets.
 * "Rename..." (or double click) gives the preset another name.
