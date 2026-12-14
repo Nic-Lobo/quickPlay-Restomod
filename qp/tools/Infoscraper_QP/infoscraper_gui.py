@@ -285,7 +285,7 @@ class ScrapingApp:
         for i, (key, text) in enumerate(SOURCES):
             ttk.Radiobutton(line, text=text, value=key, variable=self.source_var,
                             command=self.update_buttons).grid(row=i, column=0, sticky="w")
-        self.source_note = ttk.Label(setf, text="", foreground=RED)
+        self.source_note = ttk.Label(setf, text="", foreground=RED, wraplength=640, justify="left")
         self.source_note.grid(row=1, column=1, columnspan=2, sticky="w")
 
         # the hint about the history folder stands ABOVE the dropdown
@@ -800,7 +800,7 @@ class ScrapingApp:
             self.info.get("lb_platform") and self.info.get("lb_db")) if ok else False
         if ok and self.source_var.get() == "xml" and not local \
                 and not (self.state and (self.state.get("gamelist") or self.state.get("launchbox"))):
-            note = "No gamelist.xml and no LaunchBox XML found for this system - choose ScreenScraper."
+            note = "No gamelist.xml and no LaunchBox XML found for this system - edit tools\\paths.ini or choose ScreenScraper."
         self.source_note.configure(text=note)
         note = ""
         if self.only_new_var.get():
