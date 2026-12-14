@@ -203,13 +203,13 @@ BUILTIN_PRESETS = {
     }),
     # with the seamless tiles in backgrounds\ (paths relative to the QuickPlay folder)
     4: ("Carbon", {
-        **_lists({"ColourBackground": "#1b1b1b", "FontColour": "#e0e0e0",
-                  "ColourFocus": "#b33a3a", "ColourUnFocus": "#4a4a4a",
+        **_lists({"ColourBackground": "#262d36", "FontColour": "#e4e9f0",
+                  "ColourFocus": "#b33a3a", "ColourUnFocus": "#4a5462",
                   "ColourHotTrack": "#ff8a80", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\carbon.png"}),
-        "MediaPanel.BackColor": "#141414", "MediaPanel.TextBackColor": "#1b1b1b",
-        "MediaPanel.TextFontColor": "#e0e0e0", "MediaPanel.IconBackColor": "#2a2a2a",
-        "MediaPanel.IconColor": "#d0d0d0", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.BackColor": "#1a1f26", "MediaPanel.TextBackColor": "#262d36",
+        "MediaPanel.TextFontColor": "#e4e9f0", "MediaPanel.IconBackColor": "#323a46",
+        "MediaPanel.IconColor": "#d6dde6", "MediaPanel.ClassicTextFields": "0",
     }),
     5: ("Deep Sea", {
         **_lists({"ColourBackground": "#0e2236", "FontColour": "#d8ecff",
@@ -220,24 +220,26 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#d8ecff", "MediaPanel.IconBackColor": "#12304a",
         "MediaPanel.IconColor": "#bfe6ff", "MediaPanel.ClassicTextFields": "0",
     }),
-    6: ("Wood", {
-        **_lists({"ColourBackground": "#3a2617", "FontColour": "#f3e6cc",
-                  "ColourFocus": "#9a6630", "ColourUnFocus": "#5a4030",
-                  "ColourHotTrack": "#ffd28a", "EnableBGImage": "1",
-                  "BGImage": r"tools\ThemeSwitcher\backgrounds\wood.png"}),
-        "MediaPanel.BackColor": "#1e140c", "MediaPanel.TextBackColor": "#2e1f13",
-        "MediaPanel.TextFontColor": "#f3e6cc", "MediaPanel.IconBackColor": "#3a281a",
-        "MediaPanel.IconColor": "#f3e6cc", "MediaPanel.ClassicTextFields": "0",
-    }),
     7: ("Scanlines", {
-        **_lists({"ColourBackground": "#111a14", "FontColour": "#8cf5a8",
-                  "ColourFocus": "#1f7a45", "ColourUnFocus": "#2d4a38",
+        **_lists({"ColourBackground": "#1c2a21", "FontColour": "#9cffb8",
+                  "ColourFocus": "#238a4e", "ColourUnFocus": "#3a5a46",
                   "ColourHotTrack": "#e8ff9a", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\scanlines.png"}),
-        "MediaPanel.BackColor": "#0a100c", "MediaPanel.TextBackColor": "#111a14",
-        "MediaPanel.TextFontColor": "#8cf5a8", "MediaPanel.IconBackColor": "#1a2a1f",
-        "MediaPanel.IconColor": "#8cf5a8", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.BackColor": "#111a14", "MediaPanel.TextBackColor": "#1c2a21",
+        "MediaPanel.TextFontColor": "#9cffb8", "MediaPanel.IconBackColor": "#26382c",
+        "MediaPanel.IconColor": "#9cffb8", "MediaPanel.ClassicTextFields": "0",
     }),
+}
+
+
+# predefined presets that were dropped again: name -> its background image
+RETIRED_PRESETS = {"Wood": "wood.png"}
+
+# the colours of earlier versions of a predefined preset: a saved preset that
+# still has exactly these is updated to the new definition
+OLD_BUILTIN_MARKS = {
+    "Carbon": ("VTRoms.ColourBackground", "#1b1b1b"),
+    "Scanlines": ("VTRoms.ColourBackground", "#111a14"),
 }
 
 
@@ -555,9 +557,21 @@ class PresetStore:
                 self.presets.append((name, dict(values)))
                 continue
             name = sec.get("Name", f"Preset {n}").strip() or f"Preset {n}"
+            mark = OLD_BUILTIN_MARKS.get(name)
+            if n in BUILTIN_PRESETS and BUILTIN_PRESETS[n][0] == name and mark and \
+                    sec.get(mark[0], "").lower() == mark[1]:
+                # saved from an older version of this predefined preset
+                self.presets.append((name, dict(BUILTIN_PRESETS[n][1])))
+                continue
             if n in BUILTIN_PRESETS and name == f"Preset {n}" and len(sec) == 1:
                 # an empty slot saved before this preset was predefined
                 bname, bvalues = BUILTIN_PRESETS[n]
+                self.presets.append((bname, dict(bvalues)))
+                continue
+            if name in RETIRED_PRESETS and RETIRED_PRESETS[name] in \
+                    sec.get("VTRoms.BGImage", ""):
+                # a predefined preset that was dropped (still unchanged): slot is free
+                bname, bvalues = BUILTIN_PRESETS.get(n, (f"Preset {n}", {}))
                 self.presets.append((bname, dict(bvalues)))
                 continue
             values = {}
