@@ -13,7 +13,7 @@ unit uSettings;
 
 interface
 
-uses SysUtils, Classes, StdCtrls, Dialogs, forms, graphics, Inifiles, VirtualTrees, VirtualTrees.Types,
+uses Messages, SysUtils, Classes, StdCtrls, Dialogs, forms, graphics, Inifiles, VirtualTrees, VirtualTrees.Types,
      uQPMiscTypes;
 
 Type
@@ -271,6 +271,10 @@ Type
 
 //height for a text box at the bottom of a media tab (see implementation).
 function MediaInfoBoxHeight(Saved, Available, Default : Integer) : Integer;
+//for WM_CTLCOLORSTATIC / WM_CTLCOLOREDIT of the form a media text field sits
+//on: gives the field its colours (see implementation).  False if the message
+//isn't for Memo.
+function PaintMediaText(Memo : TMemo; var Msg : TWMCtlColor) : Boolean;
 //brightness of a colour, 0 (black) .. 255 (white).
 function ColorBrightness(aColor : TColor) : Integer;
 //Fore, or black / white if Fore can hardly be read on Back.
@@ -1677,6 +1681,23 @@ begin
       Result := clWhite
     else
       Result := clBlack;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// A read-only memo asks its parent for its colours with WM_CTLCOLORSTATIC.
+// The text fields of the media panel sit on forms placed in tab sheets, and
+// there the colours set with Memo.Color / Memo.Font.Color did not arrive (white
+// field, black text).  So the forms answer the message themselves.
+function PaintMediaText(Memo : TMemo; var Msg : TWMCtlColor) : Boolean;
+begin
+  Result := (Memo <> nil) and Memo.HandleAllocated and (Msg.ChildWnd = Memo.Handle);
+  if Result then
+  begin
+    SetTextColor(Msg.ChildDC, ColorToRGB(Memo.Font.Color));
+    SetBkColor(Msg.ChildDC, ColorToRGB(Memo.Color));
+    Msg.Result := LRESULT(Memo.Brush.Handle);
+  end;
 end;
 
 {-----------------------------------------------------------------------------}

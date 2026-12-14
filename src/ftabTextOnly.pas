@@ -11,6 +11,8 @@ type
     memoText: TMemo;
   private
     { Private declarations }
+    procedure WMCtlColorStatic(var Msg : TWMCtlColor); message WM_CTLCOLORSTATIC;
+    procedure WMCtlColorEdit(var Msg : TWMCtlColor); message WM_CTLCOLOREDIT;
   public
     { Public declarations }
     Procedure LoadText(inText : TStrings; useFont : TFont);
@@ -18,7 +20,7 @@ type
 
 implementation
 
-uses fMain;
+uses fMain, uSettings;
 
 {$R *.dfm}
 
@@ -38,5 +40,21 @@ begin
     memoText.Lines.Add('No Information Found');
   end;
 end;
+
+{-----------------------------------------------------------------------------}
+
+// colours of the text field (see PaintMediaText in uSettings)
+procedure TtabTextOnly.WMCtlColorStatic(var Msg : TWMCtlColor);
+begin
+  if not PaintMediaText(memoText, Msg) then
+    inherited;
+end;
+
+procedure TtabTextOnly.WMCtlColorEdit(var Msg : TWMCtlColor);
+begin
+  if not PaintMediaText(memoText, Msg) then
+    inherited;
+end;
+
 
 end.

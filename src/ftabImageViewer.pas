@@ -81,6 +81,8 @@ type
     procedure VideoStarted(Sender : TObject);
     procedure VideoHidden(Sender : TObject);
     procedure SplitInfoMoved(Sender : TObject);
+    procedure WMCtlColorStatic(var Msg : TWMCtlColor); message WM_CTLCOLORSTATIC;
+    procedure WMCtlColorEdit(var Msg : TWMCtlColor); message WM_CTLCOLOREDIT;
   public
     { Public declarations }
     ImageList : TStringList;
@@ -792,8 +794,6 @@ begin
 end;
 
 {-----------------------------------------------------------------------------}
-
-{-----------------------------------------------------------------------------}
 { TJMediaIcon }
 {-----------------------------------------------------------------------------}
 
@@ -874,5 +874,19 @@ begin
 end;
 
 {-----------------------------------------------------------------------------}
+
+// colours of the text field (see PaintMediaText in uSettings)
+procedure TtabImageViewer.WMCtlColorStatic(var Msg : TWMCtlColor);
+begin
+  if not PaintMediaText(memoInfo, Msg) then
+    inherited;
+end;
+
+procedure TtabImageViewer.WMCtlColorEdit(var Msg : TWMCtlColor);
+begin
+  if not PaintMediaText(memoInfo, Msg) then
+    inherited;
+end;
+
 
 end.

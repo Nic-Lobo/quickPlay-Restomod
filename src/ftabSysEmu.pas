@@ -16,6 +16,8 @@ type
   private
     { Private declarations }
     procedure Splitter1Moved(Sender : TObject);
+    procedure WMCtlColorStatic(var Msg : TWMCtlColor); message WM_CTLCOLORSTATIC;
+    procedure WMCtlColorEdit(var Msg : TWMCtlColor); message WM_CTLCOLOREDIT;
   public
     { Public declarations }
     procedure Configure(Img : TFileName; ShowInfo : Boolean;
@@ -76,5 +78,21 @@ procedure TTabSysEmu.lblHomePageClick(Sender: TObject);
 begin
   ujUtilities.OpenHomePage(LblHomePage.Caption);
 end;
+
+{-----------------------------------------------------------------------------}
+
+// colours of the text field (see PaintMediaText in uSettings)
+procedure TTabSysEmu.WMCtlColorStatic(var Msg : TWMCtlColor);
+begin
+  if not PaintMediaText(memoInfo, Msg) then
+    inherited;
+end;
+
+procedure TTabSysEmu.WMCtlColorEdit(var Msg : TWMCtlColor);
+begin
+  if not PaintMediaText(memoInfo, Msg) then
+    inherited;
+end;
+
 
 end.

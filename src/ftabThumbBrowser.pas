@@ -21,6 +21,8 @@ type
     procedure FormCreate(Sender: TObject);
   private
     { Private declarations }
+    procedure WMCtlColorStatic(var Msg : TWMCtlColor); message WM_CTLCOLORSTATIC;
+    procedure WMCtlColorEdit(var Msg : TWMCtlColor); message WM_CTLCOLOREDIT;
   public
     { Public declarations }
     Procedure AddFilesToThumbnails(FileList : TStrings; Opt : TJTabThumbNailOpt);
@@ -287,5 +289,21 @@ begin
   ImgViewer.Hide;
   jvThumb.Show;
 end;
+
+{-----------------------------------------------------------------------------}
+
+// colours of the text field (see PaintMediaText in uSettings)
+procedure TtabThumbBrowser.WMCtlColorStatic(var Msg : TWMCtlColor);
+begin
+  if not PaintMediaText(memoInfo, Msg) then
+    inherited;
+end;
+
+procedure TtabThumbBrowser.WMCtlColorEdit(var Msg : TWMCtlColor);
+begin
+  if not PaintMediaText(memoInfo, Msg) then
+    inherited;
+end;
+
 
 end.
