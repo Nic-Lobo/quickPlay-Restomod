@@ -181,11 +181,11 @@ def _lists(values):
 
 BUILTIN_PRESETS = {
     1: ("Dark", {
-        **_lists({"ColourBackground": "#1e1e1e", "FontColour": "#ff3030",
-                  "ColourFocus": "#2f6db5", "ColourUnFocus": "#3c3c3c",
+        **_lists({"ColourBackground": "#1e1e1e", "FontColour": "#e0e0e0",
+                  "ColourFocus": "#2f6db5", "ColourUnFocus": "#505050",
                   "ColourHotTrack": "#7cc0ff", "EnableBGImage": "0"}),
         "MediaPanel.BackColor": "#121212", "MediaPanel.TextBackColor": "#1e1e1e",
-        "MediaPanel.TextFontColor": "#ff3030", "MediaPanel.IconBackColor": "#2d2d2d",
+        "MediaPanel.TextFontColor": "#e0e0e0", "MediaPanel.IconBackColor": "#2d2d2d",
         "MediaPanel.IconColor": "#d0d0d0", "MediaPanel.ClassicTextFields": "0",
     }),
     2: ("Big", {
@@ -195,7 +195,7 @@ BUILTIN_PRESETS = {
     }),
     3: ("Blue", {
         **_lists({"ColourBackground": "#13253b", "FontColour": "#e6eef8",
-                  "ColourFocus": "#2e6fbf", "ColourUnFocus": "#2a3f5a",
+                  "ColourFocus": "#2e6fbf", "ColourUnFocus": "#3a5a80",
                   "ColourHotTrack": "#8cc8ff", "EnableBGImage": "0"}),
         "MediaPanel.BackColor": "#0b1a2b", "MediaPanel.TextBackColor": "#13253b",
         "MediaPanel.TextFontColor": "#e6eef8", "MediaPanel.IconBackColor": "#1d3550",
