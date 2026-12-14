@@ -5,10 +5,14 @@ Fills the QuickPlay lists ROMData.dat and History.dat.
 
 Sources (set below in SOURCE_MODE):
     gamelist.xml   EmulationStation (local)
+    launchbox.xml  platform XML of LaunchBox, e.g. written by Skraper (local)
     ScreenScraper  https://screenscraper.fr  (web API v2)
 
 All files are in the same folder as this script:
     gamelist.xml   (optional, only read)
+    launchbox.xml  (optional, only read; copy of the platform XML of LaunchBox)
+    launchbox_db.json (optional, only read; year, players ... from the LaunchBox database,
+                   written by infoscraper_qp.py; only fills empty fields)
     ROMData.dat    (the columns company / year / genre / rating / players are filled)
     History.dat    (created new or extended, see HISTORY_MODE; need not exist)
     ss_cache.json  (created automatically: remembered ScreenScraper answers)
@@ -34,8 +38,9 @@ import xml.etree.ElementTree as ET
 
 # =============================================================== SETTINGS
 # Where does the information come from?
-#   "xml"                    EmulationStation gamelist.xml only
-#   "xml_then_screenscraper" gamelist.xml, missing games from ScreenScraper
+#   "xml"                    local files only: gamelist.xml and/or launchbox.xml
+#                            (gamelist.xml first, launchbox.xml fills the gaps)
+#   "xml_then_screenscraper" local files, missing games from ScreenScraper
 #   "screenscraper"          everything directly from ScreenScraper
 SOURCE_MODE = "screenscraper"
 
@@ -55,6 +60,15 @@ HISTORY_MODE = "merge"
 #   False = do not touch lines that are already complete (saves ScreenScraper queries)
 #   True  = fill all lines again (also overwrites manual corrections)
 ROMDATA_UPDATE_EXISTING = False
+
+# Only scrape games that have no entry in the History.dat yet (only with HISTORY_MODE = "merge").
+# The ROMData.dat lines of all other games stay unchanged, even if they are incomplete.
+ONLY_NEW = False
+
+# Games that still have no year after all other sources: ask ScreenScraper for the year
+# (and the number of players, if empty). Costs one request per game that is not in
+# ss_cache.json yet; needs SS_DEVID / SS_DEVPASSWORD.
+SS_FILL_MISSING_YEAR = False
 
 # Text for the header of the History.dat ("source of the information"). Empty = automatic
 # (EmulationStation gamelist.xml / ScreenScraper, depending on the source actually used).
@@ -100,6 +114,8 @@ DISC_EXT = {".cue", ".iso", ".chd", ".m3u", ".gdi", ".bin", ".img", ".pbp", ".cc
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 XML_FILE = os.path.join(BASE, "gamelist.xml")
+LB_FILE = os.path.join(BASE, "launchbox.xml")
+LBDB_FILE = os.path.join(BASE, "launchbox_db.json")
 ROM_FILE = os.path.join(BASE, "ROMData.dat")
 HIS_FILE = os.path.join(BASE, "History.dat")
 CACHE_FILE = os.path.join(BASE, "ss_cache.json")
@@ -168,7 +184,89 @@ def load_xml_games():
         games[stem] = make_game(txt(g, "name"), txt(g, "desc"), txt(g, "releasedate"),
                                 txt(g, "developer"), txt(g, "publisher"), txt(g, "genre"),
                                 txt(g, "players"), rating if rating else None)
+        games[stem]["src"] = "EmulationStation gamelist.xml"
     return games
+
+
+# ------------------------------------------------------------------ LaunchBox
+def load_launchbox_games():
+    """Games of a LaunchBox platform XML (launchbox.xml), key = ROM file name without extension."""
+    games = {}
+    if not os.path.isfile(LB_FILE):
+        return games
+
+    def txt(g, tag):
+        el = g.find(tag)
+        return (el.text or "").strip() if el is not None else ""
+
+    def number(s):
+        try:
+            return float(s.replace(",", "."))
+        except ValueError:
+            return 0.0
+
+    for g in ET.parse(LB_FILE).getroot().findall("Game"):
+        stem = rom_stem(txt(g, "ApplicationPath"))
+        if not stem:
+            continue
+        rating = None                              # LaunchBox: 0-5 stars, 0 = no rating
+        for tag in ("StarRatingFloat", "CommunityStarRating", "StarRating"):
+            v = number(txt(g, tag))
+            if v > 0:
+                rating = min(5.0, v) / 5.0
+                break
+        genre = " / ".join(x.strip() for x in txt(g, "Genre").split(";") if x.strip())
+        game = make_game(txt(g, "Title"), txt(g, "Notes"), txt(g, "ReleaseDate"),
+                         txt(g, "Developer"), txt(g, "Publisher"), genre,
+                         txt(g, "MaxPlayers"), rating)
+        game["src"] = "LaunchBox"
+        game["lb_only"] = True                     # not added to the History.dat on its own
+        games.setdefault(stem, game)
+    return games
+
+
+def load_lbdb():
+    """{ROM file name without extension (lower case): record} from launchbox_db.json."""
+    try:
+        with open(LBDB_FILE, "r", encoding="utf-8") as f:
+            return {k.lower(): v for k, v in json.load(f).items()}
+    except (OSError, ValueError):
+        return {}
+
+
+def lbdb_game(rec, title):
+    """make_game() dict from a record of launchbox_db.json."""
+    rating = rec.get("rating")
+    g = make_game(rec.get("name") or title, "", str(rec.get("year") or ""), rec.get("developer", ""),
+                  rec.get("publisher", ""), rec.get("genre", ""), str(rec.get("players") or ""),
+                  (float(rating) / 5.0) if rating else None)
+    g["src"] = "LaunchBox database"
+    return g
+
+
+def fill_empty(g, other):
+    """Copies the fields that are empty in g from other. True if the year was added."""
+    year_added = not g.get("year") and bool(other.get("year"))
+    for f in ("year", "developer", "publisher", "genre", "players", "players_raw", "rating", "score"):
+        if not g.get(f) and other.get(f):
+            g[f] = other[f]
+    return year_added
+
+
+def merge_local(xml_games, lb_games):
+    """gamelist.xml first; LaunchBox fills empty fields and adds the games it alone knows."""
+    lower = {k.lower(): k for k in xml_games}
+    for stem, lb in lb_games.items():
+        key = lower.get(stem.lower())
+        if key is None:
+            xml_games[stem] = lb
+            continue
+        g = xml_games[key]
+        for f in ("name", "desc", "year", "developer", "publisher", "genre", "players",
+                  "players_raw", "rating", "score"):
+            if not g.get(f) and lb.get(f):
+                g[f] = lb[f]
+    return xml_games
 
 
 # ------------------------------------------------------------------ ScreenScraper
@@ -308,8 +406,15 @@ def file_hashes(path):
     return h.hexdigest(), size
 
 
-def ss_lookup(path):
-    """Look up a game at ScreenScraper. Returns a make_game() dict or None."""
+def search_term(name):
+    """Name without (...) and [...] for the name search."""
+    return re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", name).strip()
+
+
+def ss_lookup(path, title=""):
+    """Look up a game at ScreenScraper. Returns a make_game() dict or None.
+    The name search tries the title of the ROMData.dat first (helps with MAME short
+    names like 'blckjack'), then the file name."""
     fname = rom_filename(path)
     ext = os.path.splitext(fname)[1].lower()
     md5, size = file_hashes(path)
@@ -320,12 +425,17 @@ def ss_lookup(path):
     if jeu:
         return ss_parse(jeu)
     if SS_NAME_SEARCH:
-        term = re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", rom_stem(path)).strip()
-        resp = ss_request("jeuRecherche.php", systemeid=SS_SYSTEM_ID, recherche=term)
-        time.sleep(SS_DELAY)
-        for jeu in (resp or {}).get("jeux") or []:
-            if jeu and jeu.get("noms"):
-                return ss_parse(jeu)
+        terms = []
+        for name in (title, rom_stem(path)):
+            term = search_term(name or "")
+            if term and term.lower() not in [x.lower() for x in terms]:
+                terms.append(term)
+        for term in terms:
+            resp = ss_request("jeuRecherche.php", systemeid=SS_SYSTEM_ID, recherche=term)
+            time.sleep(SS_DELAY)
+            for jeu in (resp or {}).get("jeux") or []:
+                if jeu and jeu.get("noms"):
+                    return ss_parse(jeu)
     return None
 
 
@@ -360,13 +470,16 @@ def read_romdata():
 def write_romdata(lines, rows, games):
     for r in rows:
         g = games.get(r["key"]) if r.get("key") else None
+        only_empty = False
+        if not g and r.get("fill_only"):        # skipped game: only fill empty fields
+            g, only_empty = r["fill_only"], True
         if not g:
             continue
         cols = lines[r["idx"]].split(SEP)
         values = {COL_COMPANY: g[COMPANY_FIELD], COL_YEAR: g["year"], COL_GENRE: g["genre"],
                   COL_RATING: g["rating"], COL_PLAYERS: g["players"]}
         for idx, val in values.items():
-            if val:
+            if val and not (only_empty and cols[idx].strip()):
                 cols[idx] = val.encode(ENC, errors="replace")
         lines[r["idx"]] = SEP.join(cols)
     if not os.path.exists(ROM_FILE + ".bak"):
@@ -456,12 +569,17 @@ def main():
         sys.exit("file missing: " + ROM_FILE)
     use_xml = SOURCE_MODE in ("xml", "xml_then_screenscraper")
     use_ss = SOURCE_MODE in ("xml_then_screenscraper", "screenscraper")
-    if use_xml and not os.path.isfile(XML_FILE) and SOURCE_MODE == "xml":
-        sys.exit("file missing: " + XML_FILE)
+    if SOURCE_MODE == "xml" and not (os.path.isfile(XML_FILE) or os.path.isfile(LB_FILE)
+                                     or os.path.isfile(LBDB_FILE)):
+        sys.exit("file missing: %s (or %s / %s)" % (XML_FILE, LB_FILE, LBDB_FILE))
     if use_ss and not (SS_DEVID and SS_DEVPASSWORD):
         sys.exit("For ScreenScraper please enter SS_DEVID and SS_DEVPASSWORD in the settings part.")
 
-    xml_games = load_xml_games() if use_xml else {}
+    xml_games = merge_local(load_xml_games(), load_launchbox_games()) if use_xml else {}
+    if use_xml:
+        n_lb = sum(1 for g in xml_games.values() if g.get("src") == "LaunchBox")
+        if os.path.isfile(LB_FILE):
+            print("launchbox.xml: %d games (only there: %d)" % (len(load_launchbox_games()), n_lb))
     xml_lower = {k.lower(): k for k in xml_games}
     lines, rows = read_romdata()
     cache = load_cache() if use_ss else {}
@@ -472,6 +590,11 @@ def main():
     ss_new = 0
 
     hist_known = read_history_names() if HISTORY_MODE == "merge" else set()
+    only_new = ONLY_NEW and HISTORY_MODE == "merge"
+    if ONLY_NEW and not only_new:
+        print("ONLY_NEW is ignored: it only works with HISTORY_MODE = \"merge\".")
+    elif only_new:
+        print("Only games without an entry in the History.dat are scraped.")
     skipped = 0
     in_hist_n = 0
     for r in rows:
@@ -480,14 +603,15 @@ def main():
                                              or stem.strip().lower() in hist_known)
         if r["in_hist"]:
             in_hist_n += 1
-            if r["complete"] and not ROMDATA_UPDATE_EXISTING:
-                skipped += 1                  # ROMData line already complete, history there
+            if only_new or (r["complete"] and not ROMDATA_UPDATE_EXISTING):
+                skipped += 1                  # history there (and ROMData line complete)
+                r["skip"] = True
                 continue
         key = stem if stem in xml_games else xml_lower.get(stem.lower())
         if key:
             games[stem] = xml_games[key]
             r["key"] = stem
-            used.add("EmulationStation gamelist.xml")
+            used.add(xml_games[key].get("src") or "EmulationStation gamelist.xml")
             continue
         if use_ss:
             if stem in cache:
@@ -496,7 +620,7 @@ def main():
                 g = None
             else:
                 try:
-                    g = ss_lookup(r["path"])
+                    g = ss_lookup(r["path"], r["title"])
                     cache[stem] = g
                     ss_new += 1
                     print("  ScreenScraper: %s -> %s" % (stem, "found" if g else "not found"))
@@ -521,33 +645,141 @@ def main():
                 continue
         miss.append("%s  (ROM: %s)" % (r["title"], stem))
 
-    if use_ss:
+    # LaunchBox database: fills empty fields (year, players ...); with local files only it
+    # also gives a line for games no other source knows
+    lbdb = load_lbdb()
+    if lbdb:
+        n_fill = n_year = n_new = 0
+        for r in rows:
+            if r.get("skip"):
+                continue
+            stem = r["stem"]
+            rec = lbdb.get(stem.lower())
+            if not rec:
+                continue
+            dbg = lbdb_game(rec, r["title"])
+            if r.get("key"):
+                games[stem] = g = dict(games[stem])
+                before = dict(g)
+                n_year += fill_empty(g, dbg)
+                n_fill += g != before
+            else:                         # no other source knows this game
+                games[stem] = dbg
+                r["key"] = stem
+                n_new += 1
+                n_year += bool(dbg["year"])
+                used.add("LaunchBox database")
+        print("LaunchBox database: %d games completed, %d years added, %d games only from the database"
+              % (n_fill, n_year, n_new))
+        if n_fill:
+            used.add("LaunchBox database")
+
+    # skipped games (only new games / already complete): the local sources still fill the
+    # empty fields of their ROMData line - no requests, the History.dat stays as it is
+    n_local = 0
+    for r in rows:
+        if not r.get("skip"):
+            continue
+        stem = r["stem"]
+        key = stem if stem in xml_games else xml_lower.get(stem.lower())
+        g = dict(xml_games[key]) if key else None
+        rec = lbdb.get(stem.lower()) if lbdb else None
+        if rec:
+            dbg = lbdb_game(rec, r["title"])
+            if g:
+                fill_empty(g, dbg)
+            else:
+                g = dbg
+        if g:
+            r["fill_only"] = g
+            n_local += 1
+    if n_local:
+        print("Skipped games: %d get empty ROMData fields from the local files" % n_local)
+
+    # missing years from ScreenScraper
+    if SS_FILL_MISSING_YEAR:
+        def row_year_missing(r):
+            if r.get("key"):
+                return not games[r["stem"]].get("year")
+            if r.get("skip"):                  # skipped game: year column of its line still empty?
+                cols = lines[r["idx"]].split(SEP)
+                return not cols[COL_YEAR].strip() and not (r.get("fill_only") or {}).get("year")
+            return False
+        need = [r for r in rows if row_year_missing(r)]
+        if not (SS_DEVID and SS_DEVPASSWORD):
+            print("SS_FILL_MISSING_YEAR: no ScreenScraper login (SS_DEVID / SS_DEVPASSWORD) - skipped.")
+        elif need:
+            if not use_ss:
+                cache = load_cache()
+                atexit.register(save_cache, cache)
+            print("ScreenScraper: asking for the year of %d games ..." % len(need))
+            n_year = 0
+            for r in need:
+                stem = r["stem"]
+                if stem in cache:
+                    g2 = cache[stem]
+                elif ss_stop:
+                    break
+                else:
+                    try:
+                        g2 = ss_lookup(r["path"], r["title"])
+                        cache[stem] = g2
+                        ss_new += 1
+                    except (QuotaExceeded, SSFatal) as e:
+                        print("  ! %s - further queries stopped." % e)
+                        ss_stop = True
+                        break
+                    except SSError as e:
+                        print("  ! %s: %s" % (stem, e))
+                        g2 = None
+                    if ss_new % 10 == 0:
+                        save_cache(cache)
+                if g2 and g2.get("year"):
+                    if r.get("key"):
+                        games[stem] = g = dict(games[stem])
+                    else:                          # skipped game: only its empty ROMData fields
+                        r["fill_only"] = g = dict(r.get("fill_only") or {})
+                        fill_empty(g, g2)
+                    n_year += 1
+                    print("  year %s: %s" % (g["year"], stem))
+            if n_year:
+                used.add("ScreenScraper (screenscraper.fr)")
+            print("ScreenScraper: year added for %d of %d games" % (n_year, len(need)))
+    miss = ["%s  (ROM: %s)" % (r["title"], r["stem"]) for r in rows if not r.get("key") and not r.get("skip")]
+
+    if use_ss or cache:
         save_cache(cache)
-    if HISTORY_MODE == "merge" and rows and skipped == len(rows):
-        print("Nothing to do: all %d ROMs are complete in ROMData.dat and are in the History.dat." % skipped)
+    if HISTORY_MODE == "merge" and rows and skipped == len(rows) and not any(r.get("fill_only") for r in rows):
+        if only_new:
+            print("Nothing to do: all %d ROMs are in the History.dat already." % skipped)
+        else:
+            print("Nothing to do: all %d ROMs are complete in ROMData.dat and are in the History.dat." % skipped)
         return
-    if not games and not xml_games:
+    if not games and not xml_games and not any(r.get("fill_only") for r in rows):
         sys.exit("No information received - ROMData.dat and History.dat were NOT changed.")
     write_romdata(lines, rows, games)
     # games only in the XML (not in ROMData) also go into the History.dat
     for k, g in xml_games.items():
-        if k not in games:
+        if k not in games and not g.get("lb_only"):
             games[k] = g
             used.add("EmulationStation gamelist.xml")
     n = build_history(games, rows, sorted(used) or ["-"])
 
-    print("ROMData.dat : %d of %d lines filled" % (sum(1 for r in rows if r.get("key")), len(rows)))
+    print("ROMData.dat : %d of %d lines filled" % (sum(1 for r in rows if r.get("key") or r.get("fill_only")),
+                                                 len(rows)))
     if ss_stop:
         print("   ! ScreenScraper queries stopped early: %d ROMs without information (see the message above)." % len(miss))
     else:
         for m in miss:
             print("   ! no information found for ROM: " + m)
     for k in xml_games:
+        if xml_games[k].get("lb_only"):
+            continue
         if k not in {r.get("key") for r in rows} and k.strip().lower() not in hist_known:
             print("   ! not in ROMData.dat (only in History.dat): " + k)
     if HISTORY_MODE == "merge":
-        print("History.dat : %d ROMs already there (unchanged), %d new entries appended"
-              % (in_hist_n, n))
+        print("History.dat : %d ROMs already there (unchanged%s), %d new entries appended"
+              % (in_hist_n, ", not scraped" if only_new else "", n))
     else:
         print("History.dat : %d entries written" % n)
 

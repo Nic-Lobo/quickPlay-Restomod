@@ -1,0 +1,234 @@
+﻿QP_name;ES_name;SS_ID;SS_name;LB_platform;Source
+3D Engine;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+3DO Interactive Multiplayer;3do;29;3DO;3DO Interactive Multiplayer;ES-DE / Batocera ES / Skyscraper / RomM
+Acorn Archimedes;archimedes;84;Acorn Archimedes;Acorn Archimedes;ES-DE / Batocera ES / RomM
+Acorn Atom;atom;36;Atom;Acorn Atom;Batocera ES / RomM
+Acorn Computers BBC Micro;bbcmicro;37;BBC Micro;BBC Microcomputer System;ES-DE / Batocera ES / Skyscraper / RomM
+Acorn Electron;electron;85;Electron;Acorn Electron;ES-DE / RomM
+Adobe Flash;flash;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+AdvanceMAME;mame-advmame;75;Arcade;Arcade;Skyscraper - arcade
+Adventure Game Studio Game Engine;ags;138;PC Windows;Windows;Skyscraper - as PC Windows
+Amstrad CPC;amstradcpc;65;CPC;Amstrad CPC;ES-DE / Batocera ES / Skyscraper / RomM
+Amstrad GX4000;gx4000;87;Amstrad GX4000;Amstrad GX4000;ES-DE / Batocera ES / RomM
+Amstrad PCW;pcw;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Apple I;;;;;
+Apple II;apple2;86;Apple II;Apple II;ES-DE / Skyscraper / RomM
+Apple IIGS;apple2gs;217;Apple IIGS;Apple IIGS;ES-DE / Skyscraper - RomM has 51, please check
+Apple III;;;;;
+Apple Lisa/Lisa II;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Apple Macintosh;macintosh;146;Mac OS;Apple Mac OS;ES-DE / Skyscraper / RomM
+Applied Technology Microbee;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Arcade;arcade;75;Arcade;Arcade;ES-DE / Skyscraper
+Arduboy Miniature Game System;arduboy;263;Arduboy;Arduboy;ES-DE / Skyscraper / RomM
+Atari 2600;atari2600;26;Atari 2600;Atari 2600;ES-DE / Skyscraper / RomM
+Atari 5200;atari5200;40;Atari 5200;Atari 5200;ES-DE / Skyscraper / RomM
+Atari 7800 ProSystem;atari7800;41;Atari 7800;Atari 7800;ES-DE / Skyscraper / RomM
+Atari 800;atari800;43;Atari 800;Atari 800;ES-DE / Skyscraper / RomM
+Atari Jaguar;atarijaguar;27;Jaguar;Atari Jaguar;ES-DE / Skyscraper / RomM
+Atari Jaguar CD;atarijaguarcd;171;Atari Jaguar CD;Atari Jaguar CD;ES-DE / Skyscraper / RomM
+Atari Lynx;atarilynx;28;Lynx;Atari Lynx;ES-DE / Skyscraper / RomM
+Atari ST;atarist;42;Atari ST;Atari ST;ES-DE / Skyscraper / RomM
+Atari XE;atarixe;43;Atari 8bit;Atari XEGS;ES-DE / RomM
+Bally Astrocade;astrocde;44;Astrocade;Bally Astrocade;ES-DE / Skyscraper / RomM
+Bandai SuFami Turbo;sufami;108;Sufami Turbo;Super Nintendo Entertainment System;ES-DE / Batocera ES / RomM
+Bandai WonderSwan;wonderswan;45;WonderSwan;WonderSwan;ES-DE / Skyscraper / RomM
+Bandai WonderSwan Color;wonderswancolor;46;WonderSwan Color;WonderSwan Color;ES-DE / Skyscraper / RomM
+Bit Corporation Gamate;gamate;266;Gamate;;ES-DE / Batocera ES / RomM
+Camputers Lynx;camplynx;88;Camputers Lynx;Camputers Lynx;Batocera ES / RomM
+Capcom Play System;cps;6;Capcom Play System;Arcade;CPS1 value, not in the checked sources - please check
+Capcom Play System I;cps1;6;Capcom Play System;Arcade;not in the checked sources - please check
+Capcom Play System II;cps2;7;Capcom Play System 2;Arcade;not in the checked sources - please check
+Capcom Play System III;cps3;8;Capcom Play System 3;Arcade;not in the checked sources - please check
+Casio PV-1000;pv1000;74;PV-1000;Casio PV-1000;ES-DE / Skyscraper / RomM
+CBR;;;;;no game system - no ScreenScraper ID
+CBR Icons;;;;;no game system - no ScreenScraper ID
+ChaiLove Game Engine;chailove;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+CHIP-8;chip8;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Coleco Adam;adam;89;Coleco Adam;Coleco ADAM;ES-DE / Batocera ES / RomM
+Coleco ColecoVision;colecovision;48;Colecovision;ColecoVision;ES-DE / Skyscraper / RomM
+Commodore 500/600/700;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Commodore 64;c64;66;Commodore 64;Commodore 64;ES-DE / Skyscraper / RomM
+Commodore Amiga;amiga;64;Amiga;Commodore Amiga;ES-DE / Skyscraper / RomM
+Commodore Amiga 1200;amiga1200;64;Amiga;Commodore Amiga;RomM - same as Amiga
+Commodore Amiga 600;amiga600;64;Amiga;Commodore Amiga;RomM - same as Amiga
+Commodore Amiga CD32;amigacd32;130;Amiga CD32;Commodore Amiga CD32;ES-DE / Skyscraper / RomM
+Commodore CDTV;cdtv;129;Amiga CDTV;Commodore CDTV;ES-DE / Skyscraper / RomM
+Commodore PET/CBM;pet;240;PET;Commodore PET;Batocera ES / RomM
+Commodore Plus/4;plus4;99;Plus/4;Commodore Plus 4;ES-DE / Skyscraper / RomM
+Commodore VIC-20;vic20;73;Vic-20;Commodore VIC-20;ES-DE / Skyscraper / RomM
+Console Arcade Systems;consolearcade;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Creatronic Mega Duck;megaduck;90;Mega Duck;Mega Duck;ES-DE / Skyscraper / RomM
+Cybiko Classic;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Daphne Arcade LaserDisc Emulator;daphne;49;Daphne;Arcade;ES-DE / Skyscraper / RomM
+Desktop Applications;desktop;;;;no game system - no ScreenScraper ID
+Doom;doom;290;Doom;MS-DOS;RomM - Batocera uses 135 (PC Dos)
+DOS (PC);dos;135;PC Dos;MS-DOS;ES-DE / Skyscraper / RomM
+Dragon Data Dragon 32;dragon32;91;Dragon 32/64;Dragon 32/64;ES-DE / Skyscraper / RomM
+EACA Colour Genie;;92;EG2000 Colour Genie;EACA EG2000 Colour Genie;RomM - only this source, please check
+EasyRPG Game Engine;easyrpg;231;EasyRPG;;ES-DE / Skyscraper / RomM
+Emerson Arcadia 2001;arcadia;94;Arcadia 2001;Emerson Arcadia 2001;ES-DE / Skyscraper / RomM
+Emulators;emulators;;;;no game system - no ScreenScraper ID
+Enterprise Computers One Two Eight;;;;Enterprise;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Epic Games Store;epic;138;PC Windows;Windows;assumed PC Windows like Valve Steam - please check
+Epoch Super Cassette Vision;scv;67;Super Cassette Vision;Epoch Super Cassette Vision;ES-DE / Skyscraper / RomM
+Exelvision EXL100;;96;EXL 100;Exelvision EXL 100;RomM - only this source, please check
+Fairchild Channel F;channelf;80;Channel F;Fairchild Channel F;ES-DE / Skyscraper / RomM
+FinalBurn Alpha;fba;75;Arcade;Arcade;Skyscraper - arcade
+FinalBurn Neo;fbneo;75;Arcade;Arcade;arcade, like FinalBurn Alpha
+Forte II Games;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Frontends;;;;;no game system - no ScreenScraper ID
+Fujitsu FM Towns;fmtowns;253;FM Towns;Fujitsu FM Towns Marty;ES-DE / Skyscraper / RomM
+Fujitsu FM-7;fm7;97;FM-7;Fujitsu FM-7;ES-DE / Skyscraper / RomM
+Funtech Super A'Can;supracan;100;Super A'can;Funtech Super Acan;ES-DE / Batocera ES / RomM
+Future Pinball;fpinball;199;Future Pinball;Pinball;ES-DE / Batocera ES / RomM
+Game Park Holdings GP32/GP2X;;101;GP32;GamePark GP32;Batocera ES / RomM
+GCE Vectrex;vectrex;102;Vectrex;GCE Vectrex;ES-DE / Skyscraper / RomM
+Google Android;android;63;Android;Android;ES-DE / RomM
+Hartung Game Master;gmaster;103;Game Master;Hartung Game Master;ES-DE / Skyscraper / RomM
+HomeLab Series Homelab;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+IBM PC;pc;135;PC Dos;MS-DOS;ES-DE / Skyscraper / RomM
+Images;;;;;no game system - no ScreenScraper ID
+Infocom Z-machine;zmachine;215;Z-Machine;;ES-DE / Skyscraper / RomM
+Java 2 Micro Edition (J2ME);j2me;302;J2ME;;Batocera ES - only this source, please check
+Kodi Home Theatre Software;kodi;;;;no game system - no ScreenScraper ID
+LaserDisc Games;laserdisc;49;Daphne;Arcade;ES-DE - as Daphne
+LCD Handheld Games;lcdgames;75;Arcade;;ES-DE - ES-DE uses the arcade ID
+LowRes NX Fantasy Console;lowresnx;244;LowRes NX;;ES-DE / Batocera ES / RomM
+Lutro Game Engine;lutro;206;Lutro;;ES-DE / Batocera ES / RomM
+M.U.G.E.N Game Engine;mugen;;;MUGEN;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Magnavox Odyssey 2;odyssey2;104;Videopac G7000;Magnavox Odyssey 2;ES-DE / Skyscraper / RomM
+Mattel Aquarius;;;;Mattel Aquarius;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Mattel Electronics Intellivision;intellivision;115;Intellivision;Mattel Intellivision;ES-DE / Skyscraper / RomM
+Memotech MTX;;;;Memotech MTX512;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+MGT SAM Coupé;samcoupe;213;MGT SAM Coupé;SAM Coupé;ES-DE / Skyscraper / RomM
+Microkey Primo;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Microsoft Windows;windows;138;PC Windows;Windows;ES-DE / RomM
+Microsoft Windows 3.x;windows3x;136;PC Win3.xx;Windows 3.X;ES-DE / RomM
+Microsoft Windows 9x;windows9x;138;PC Windows;Windows;RomM - only this source, please check
+Microsoft Xbox;xbox;32;Xbox;Microsoft Xbox;ES-DE / Skyscraper / RomM
+Microsoft Xbox 360;xbox360;33;Xbox 360;Microsoft Xbox 360;ES-DE / Skyscraper / RomM
+MSX;msx;113;MSX;Microsoft MSX;ES-DE / Skyscraper / RomM
+MSX Turbo R;msxturbor;118;MSX Turbo R;;ES-DE / RomM
+MSX1;msx1;113;MSX;Microsoft MSX;ES-DE / RomM
+MSX2;msx2;116;MSX2;Microsoft MSX2;ES-DE / Skyscraper / RomM
+Multi Emulator Super System;mess;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Multiple Arcade Machine Emulator;mame;75;Arcade;Arcade;Skyscraper - arcade
+Music;;;;;no game system - no ScreenScraper ID
+Namco-Sega-Nintendo Triforce;triforce;;;Sega Triforce;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+NEC PC Engine;pcengine;31;PC Engine;NEC TurboGrafx-16;ES-DE / Skyscraper / RomM
+NEC PC Engine CD;pcenginecd;114;PC Engine CD-Rom;NEC TurboGrafx-CD;ES-DE / Skyscraper / RomM
+NEC PC Series;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+NEC PC-8800 Series;pc88;221;NEC PC-8801;NEC PC-8801;ES-DE / Skyscraper / RomM
+NEC PC-9800 Series;pc98;208;NEC PC-9801;NEC PC-9801;ES-DE / Skyscraper / RomM
+NEC PC-FX;pcfx;72;PC-FX;NEC PC-FX;ES-DE / Skyscraper / RomM
+NEC SuperGrafx;supergrafx;105;PC Engine SuperGrafx;PC Engine SuperGrafx;ES-DE / Batocera ES / RomM
+NEC TurboGrafx-16;tg16;31;PC Engine;NEC TurboGrafx-16;Batocera ES / RomM
+NEC TurboGrafx-CD;tg-cd;114;PC Engine CD-Rom;NEC TurboGrafx-CD;Batocera ES / RomM
+Nintendo 3DS;n3ds;17;Nintendo 3DS;Nintendo 3DS;ES-DE / Skyscraper / RomM
+Nintendo 64;n64;14;Nintendo 64;Nintendo 64;ES-DE / Skyscraper / RomM
+Nintendo 64DD;n64dd;122;Nintendo 64DD;Nintendo 64DD;Skyscraper / RomM
+Nintendo DS;nds;15;Nintendo DS;Nintendo DS;ES-DE / Skyscraper / RomM
+Nintendo Entertainment System;nes;3;NES;Nintendo Entertainment System;ES-DE / Skyscraper / RomM
+Nintendo Famicom Disk System;fds;106;Famicom Disk System;Nintendo Famicom Disk System;ES-DE / Skyscraper / RomM
+Nintendo Family Computer;famicom;3;NES;Nintendo Entertainment System;ES-DE / RomM
+Nintendo Game and Watch;gameandwatch;52;Game & Watch;Nintendo Game & Watch;ES-DE / Skyscraper / RomM
+Nintendo Game Boy;gb;9;Game Boy;Nintendo Game Boy;ES-DE / Skyscraper / RomM
+Nintendo Game Boy Advance;gba;12;Game Boy Advance;Nintendo Game Boy Advance;ES-DE / Skyscraper / RomM
+Nintendo Game Boy Color;gbc;10;Game Boy Color;Nintendo Game Boy Color;ES-DE / Skyscraper / RomM
+Nintendo GameCube;gc;13;GameCube;Nintendo GameCube;ES-DE / Skyscraper / RomM
+Nintendo Pokémon Mini;pokemini;211;Pokémon mini;Nintendo Pokemon Mini;ES-DE / Skyscraper / RomM
+Nintendo Satellaview;satellaview;107;Satellaview;Nintendo Satellaview;ES-DE / Batocera ES / RomM
+Nintendo SNES;snes;4;Super Nintendo;Super Nintendo Entertainment System;ES-DE / Skyscraper / RomM
+Nintendo Super Game Boy;sgb;127;Super Game Boy;Nintendo Game Boy;ES-DE / Batocera ES
+Nintendo Switch;switch;225;Switch;Nintendo Switch;ES-DE / Skyscraper
+Nintendo Virtual Boy;virtualboy;11;Virtual Boy;Nintendo Virtual Boy;ES-DE / Skyscraper / RomM
+Nintendo Wii;wii;16;Wii;Nintendo Wii;ES-DE / Skyscraper / RomM
+Nintendo Wii U;wiiu;18;Wii U;Nintendo Wii U;ES-DE / Skyscraper / RomM
+Nokia N-Gage;ngage;30;N-Gage;Nokia N-Gage;ES-DE / RomM
+OpenBOR Game Engine;openbor;214;OpenBOR;OpenBOR;ES-DE / Skyscraper / RomM
+Othello Multivision;multivision;;;Othello Multivision;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr (SG-1000 compatible: 109?)
+Palm OS;palm;219;Palm OS;;ES-DE / Skyscraper / RomM
+PC Arcade Systems;pcarcade;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+PC Games;;138;PC Windows;Windows;assumed PC Windows - please check
+PDF Reader;;;;;no game system - no ScreenScraper ID
+Philips CD-i;cdimono1;133;CD-i;Philips CD-i;ES-DE / Skyscraper / RomM
+Philips VG 5000;;261;Philips VG 5000;Philips VG 5000;RomM - only this source, please check
+Philips Videopac G7000;videopac;104;Videopac G7000;Magnavox Odyssey 2;ES-DE / Skyscraper / RomM
+PICO-8 Fantasy Console;pico8;234;Pico-8;PICO-8;ES-DE / Skyscraper / RomM
+Pinball;;197;Pinball;Pinball;RomM - only this source, please check
+Ports;ports;135;PC Dos;;Skyscraper - only this source, please check
+Quake;quake;135;PC Dos;MS-DOS;Batocera ES - only this source, please check
+RCA Studio II;;;;RCA Studio II;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+RetroArch Games;;;;;no game system - no ScreenScraper ID
+Robotron KC Series;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Sammy Corporation Atomiswave;atomiswave;53;Atomiswave;Sammy Atomiswave;ES-DE / Skyscraper / RomM
+ScummVM Game Engine;scummvm;123;ScummVM;ScummVM;ES-DE / Skyscraper / RomM
+Sega CD;segacd;20;Mega-CD;Sega CD;ES-DE / Skyscraper / RomM
+Sega Dreamcast;dreamcast;23;Dreamcast;Sega Dreamcast;ES-DE / Skyscraper / RomM
+Sega Game Gear;gamegear;21;Game Gear;Sega Game Gear;ES-DE / Skyscraper / RomM
+Sega Genesis;genesis;1;Megadrive;Sega Genesis;ES-DE / Skyscraper / RomM
+Sega Genesis 32X;sega32xna;19;Megadrive 32X;Sega 32X;ES-DE / Skyscraper / RomM
+Sega Mark III;mark3;2;Master System;Sega Master System;RomM - Mark III is listed under Master System
+Sega Master System;mastersystem;2;Master System;Sega Master System;ES-DE / Skyscraper / RomM
+Sega Model 2;model2;54;Sega Model 2;Sega Model 2;RomM - only this source, please check
+Sega Model 3;model3;55;Sega Model 3;Sega Model 3;Batocera ES / RomM
+Sega NAOMI;naomi;56;Sega Naomi;Sega Naomi;ES-DE / Skyscraper / RomM
+Sega NAOMI 2;naomi2;230;Sega Naomi 2;Sega Naomi 2;RomM - only this source, please check
+Sega NAOMI GD-ROM;naomigd;227;Sega Naomi GD-ROM;Sega Naomi;RomM - only this source, please check
+Sega Pico;pico;250;Sega Pico;Sega Pico;ES-DE / RomM
+Sega Saturn;saturn;22;Saturn;Sega Saturn;ES-DE / Skyscraper / RomM
+Sega SG-1000;sg-1000;109;SG-1000;Sega SG-1000;ES-DE / Skyscraper / RomM
+Sega Super 32X;sega32xjp;19;Megadrive 32X;Sega 32X;ES-DE / Skyscraper / RomM
+Sega Titan Video Game System;stv;69;Sega ST-V;Sega ST-V;RomM - only this source, please check
+Sharp MZ;;;;Sharp MZ-2500;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Sharp X1;x1;220;Sharp X1;Sharp X1;ES-DE / Skyscraper / RomM
+Sharp X68000;x68000;79;Sharp X68000;Sharp X68000;ES-DE / Skyscraper / RomM
+Sinclair QL;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Sinclair ZX Spectrum;zxspectrum;76;ZX Spectrum;Sinclair ZX Spectrum;ES-DE / Skyscraper / RomM
+Sinclair ZX Spectrum Next;zxnext;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Sinclair ZX81;zx81;77;ZX81;Sinclair ZX-81;ES-DE / Skyscraper / RomM
+SNK Neo Geo;neogeo;142;Neo-Geo;SNK Neo Geo AES;ES-DE / Skyscraper / RomM
+SNK Neo Geo CD;neogeocd;70;Neo-Geo CD;SNK Neo Geo CD;ES-DE / Skyscraper / RomM
+SNK Neo Geo Pocket;ngp;25;Neo-Geo Pocket;SNK Neo Geo Pocket;ES-DE / Skyscraper / RomM
+SNK Neo Geo Pocket Color;ngpc;82;Neo-Geo Pocket Color;SNK Neo Geo Pocket Color;ES-DE / Skyscraper / RomM
+Solarus Game Engine;solarus;223;Solarus;;ES-DE / Skyscraper / RomM
+Sony PlayStation;psx;57;Playstation;Sony Playstation;ES-DE / Skyscraper / RomM
+Sony PlayStation 2;ps2;58;Playstation 2;Sony Playstation 2;ES-DE / Skyscraper / RomM
+Sony PlayStation 3;ps3;59;Playstation 3;Sony Playstation 3;ES-DE / Skyscraper / RomM
+Sony PlayStation 4;ps4;60;Playstation 4;Sony Playstation 4;ES-DE / Skyscraper / RomM
+Sony PlayStation Portable;psp;61;PSP;Sony PSP;ES-DE / Skyscraper
+Sony PlayStation Vita;psvita;62;PS Vita;Sony Playstation Vita;ES-DE / Skyscraper / RomM
+Sony PocketStation;;;;Sony PocketStation;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Spectravideo;spectravideo;218;Spectravideo;Spectravideo;ES-DE / RomM
+Symbian;symbian;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Taito Type X;type-x;112;Type X;Taito Type X;RomM - only this source, please check
+Tandy Color Computer;coco;144;TRS-80 Color Computer;TRS-80 Color Computer;ES-DE / Skyscraper / RomM
+Tandy TRS-80;trs-80;144;TRS-80 Color Computer;Tandy TRS-80;ES-DE / Skyscraper - ES-DE/Skyscraper use the Color Computer ID
+Tangerine Computer Systems Oric;oric;131;Oric Atmos;Oric Atmos;ES-DE / Skyscraper / RomM
+Tano Dragon;tanodragon;91;Dragon 32/64;Dragon 32/64;assumed Dragon 32/64 - please check
+Texas Instruments TI-99;ti99;205;TI-99/4A;Texas Instruments TI 99/4A;ES-DE / Skyscraper / RomM
+Thomson MO/TO Series;moto;141;Thomson MO/TO;;ES-DE / Skyscraper / RomM
+Thomson TO8;to8;141;Thomson MO/TO;;Batocera ES - as MO/TO
+TIC-80 Fantasy Computer;tic80;222;TIC-80;;ES-DE / Skyscraper / RomM
+Tiger Electronics Game.com;gamecom;121;Game.com;Tiger Game.com;ES-DE / Skyscraper / RomM
+Tomy Tutor-Pyuta;;;;Tomy Tutor;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Uzebox Open Source Console;uzebox;216;UzeBox;Uzebox;ES-DE / RomM
+Valve Steam;steam;138;PC Windows;Windows;ES-DE / Skyscraper
+Video;;;;;no game system - no ScreenScraper ID
+Video Technology Laser Mk1;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Vircon32 Virtual Console;vircon32;272;Vircon32;;ES-DE / Skyscraper / RomM
+Visual Pinball;vpinball;198;Visual Pinball;Pinball;ES-DE / Batocera ES / RomM
+VMU;;;;Sega Dreamcast VMU;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+VTech CreatiVision;crvision;241;CreatiVision;VTech CreatiVision;ES-DE / Skyscraper / RomM
+VTech V.Smile;vsmile;120;V.Smile;VTech V.Smile;ES-DE / Skyscraper / RomM
+WASM-4 Fantasy Console;wasm4;262;WASM-4;WASM-4;ES-DE / Batocera ES / RomM
+Watara Supervision;supervision;207;Watara Supervision;Watara Supervision;ES-DE / Skyscraper / RomM
+Worlds of Wonder Action Max;actionmax;81;Action Max;WoW Action Max;Batocera ES / Skyscraper / RomM
+APF Imagination Machine;;;;APF Imagination Machine;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Entex Adventure Vision;advision;78;Entex Adventure Vision;Entex Adventure Vision;Batocera ES / RomM
+Interton VC 4000;vc4000;281;VC 4000;Interton VC 4000;Batocera ES / RomM
+Magnavox Odyssey;;;;Magnavox Odyssey;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Mattel VFD Handhelds;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Milton Bradley Microvision;microvision;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Atari Pong;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
+Arcade NonMame;;75;Arcade;Arcade;arcade

@@ -8,8 +8,8 @@ Takes the system pictures of an ES-DE theme (default: linear-es-de,
 grey background (C8C8C8) and saves them as <QuickPlay>\\images\\SysImages\\<QP system>.png.
 Then it enters each picture as SysImage of its system in <QuickPlay>\\dats\\MediaPanelCfg.ini.
 
-The QP system -> ES short name assignment comes from system_name_mapping.csv
-(in ..\\Softlinks_QP_ES or in this folder). Only systems in dats\\systems.dat are used.
+The QP system -> ES short name assignment comes from the central table
+system_mapping.csv in the tools folder. Only systems in dats\\systems.dat are used.
 
 Systems that already have another existing system image are only changed if you
 answer Y to the question. Before writing, MediaPanelCfg.ini is backed up to
@@ -40,7 +40,8 @@ except ImportError:
 THEME = "linear-es-de"
 BACKGROUND = (0xC8, 0xC8, 0xC8)          # grey background behind transparent parts
 TARGET_SUBDIR = os.path.join("images", "SysImages")
-MAPPING = "system_name_mapping.csv"
+SYSTEM_TABLE = "system_mapping.csv"   # central table in the tools folder
+MAPPING = "system_name_mapping.csv"   # older separate table (only if the central one is missing)
 EXTENSIONS = (".webp", ".png", ".jpg", ".jpeg")
 ENC = "latin-1"                          # QuickPlay config files are ANSI; latin-1 keeps every byte as it is
 
@@ -109,9 +110,10 @@ def safe_name(s):
 
 
 def read_mapping():
-    places = [SCRIPTDIR, os.path.join(os.path.dirname(SCRIPTDIR), "Softlinks_QP_ES")]
-    for folder in places:
-        p = ci_child(folder, MAPPING)
+    places = [(os.path.dirname(SCRIPTDIR), SYSTEM_TABLE), (SCRIPTDIR, MAPPING),
+              (os.path.join(os.path.dirname(SCRIPTDIR), "Softlinks_QP_ES"), MAPPING)]
+    for folder, name in places:
+        p = ci_child(folder, name)
         if p:
             es = {}
             with open(p, "r", encoding="utf-8-sig", newline="") as f:
@@ -230,7 +232,7 @@ def main():
         sys.exit("Theme pictures not found: %s\\themes\\%s\\system\\systemart" % (esdir, args.theme))
     mapping, mpath = read_mapping()
     if not mapping:
-        sys.exit("%s not found (searched here and in ..\\Softlinks_QP_ES)" % MAPPING)
+        sys.exit("%s not found in the tools folder" % SYSTEM_TABLE)
 
     dats = ci_child(qp, "dats")
     sysdat = ci_child(dats, "systems.dat")

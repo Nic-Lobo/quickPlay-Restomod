@@ -20,8 +20,9 @@ CONTENTS
   softlinks_analyse.bat        overview of all ROMData.dat -> softlinks_analysis.csv
   softlinks_tool.bat           as a QuickPlay tool: only the selected list, asks first
   systems_for_softlinks.txt    which QP folders are linked
-  system_name_mapping.csv      QP system (column QP_name) -> ES short name (column ES_name);
-                               systems without an ES counterpart are not in it
+  ..\system_mapping.csv        central table in the tools folder (used by all tools):
+                               QP system (column QP_name) -> ES short name (column ES_name);
+                               systems without an ES counterpart have an empty ES_name
   media_type_mapping.csv       ES-DE media type (column ES_type) -> QP media folder
                                (column QP_type); empty QP_type = not linked
   check_mapping.bat            compares the mapping with dats\systems.dat and shows
@@ -75,7 +76,7 @@ c) Test / run:
 
 For each entry:
   1. First game line of the ROMData.dat -> emulator (field 6)
-     -> emulators.ini system= -> system_name_mapping.csv -> ES_name
+     -> emulators.ini system= -> ..\system_mapping.csv -> ES_name
   2. ROM folder = folder of the ROM in the first game line (field 5)
      Good sets and "merged" are skipped
      ("non_merged" does NOT count as merged).

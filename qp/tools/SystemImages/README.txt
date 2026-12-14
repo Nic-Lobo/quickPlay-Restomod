@@ -8,7 +8,7 @@ each system in the QuickPlay media panel.
 
   Source : <ESDir>\themes\linear-es-de\system\systemart\<es name>.webp
            (also <ESDir>\ES-DE\themes\...; ESDir from tools\paths.ini)
-  Names  : QP system -> ES short name from Softlinks_QP_ES\system_name_mapping.csv
+  Names  : QP system -> ES short name from the central table tools\system_mapping.csv
   Target : <QuickPlay>\images\SysImages\<QP system>.png (folder is created)
   Config : <QuickPlay>\dats\MediaPanelCfg.ini, [<system>-CFG] SysImage=<file>
            (backup first: MediaPanelCfg.ini.bak_<time>)

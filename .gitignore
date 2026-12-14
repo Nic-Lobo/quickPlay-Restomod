@@ -70,3 +70,10 @@ qp/qpnode_config.json
 
 #testing
 qp_test
+
+#Infoscraper QP: local login data, caches, logs and work folders
+qp/tools/Infoscraper_QP/infoscraper.ini
+qp/tools/Infoscraper_QP/ss_systems.json
+qp/tools/Infoscraper_QP/*.log
+qp/tools/Infoscraper_QP/*/
+qp/tools/**/__pycache__/

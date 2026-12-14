@@ -8,7 +8,7 @@
 
   For each entry:
     1. Read the ROMData.dat in this folder ONLY: first game line -> emulator -> emulators.ini system=
-       -> system_name_mapping.csv -> ES short name
+       -> central table ..\system_mapping.csv -> ES short name
     2. ROM folder = folder of the ROM in the first game line; the set (No-Intro / TOSEC) is detected
        from the path (Good / merged sets are skipped)
     3. Link ES\ROMs\<short> -> ROM folder (systeminfo.txt is copied into the ROM folder first)
@@ -47,7 +47,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Definition }
 if (-not $List)    { $List    = Join-Path $ScriptDir 'systems_for_softlinks.txt' }
-if (-not $Mapping) { $Mapping = Join-Path $ScriptDir 'system_name_mapping.csv' }
+if (-not $Mapping) {
+    # central table in the tools folder; the old separate file only if it is missing
+    $Mapping = Join-Path (Split-Path $ScriptDir -Parent) 'system_mapping.csv'
+    if (-not (Test-Path -LiteralPath $Mapping)) { $Mapping = Join-Path $ScriptDir 'system_name_mapping.csv' }
+}
 if (-not $MediaMapping) { $MediaMapping = Join-Path $ScriptDir 'media_type_mapping.csv' }
 function Read-ToolPaths([string]$Dir) {
     # [Paths] from paths.ini in the tools root folder (parent of this script's folder), else next to the script

@@ -1,15 +1,18 @@
 <#
   check_mapping.ps1
-  Compares system_name_mapping.csv (column QP_name) with <QP>\dats\systems.dat
+  Compares the central table tools\system_mapping.csv (column QP_name) with <QP>\dats\systems.dat
   and shows which systems do not match (e.g. after a system was renamed).
   Nothing is changed.
 
+  The central table contains the systems of all QuickPlay installations (the delivered
+  systems.dat and more), so not every row has to be in your systems.dat.
+
   Checks:
-    1. QP_name in the CSV that is missing in systems.dat (renamed or deleted) -> must be corrected
-       (with a suggestion if a similar name is in systems.dat)
-    2. systems in systems.dat that are not in the CSV (information only: usually no ES counterpart)
-    3. duplicate QP_name and empty ES_name in the CSV
-    4. ES_name that does not exist in ES-DE (only if ESDir is set in paths.ini and es_systems.xml is found)
+    1. systems in systems.dat that are not in the table -> add a row or correct the name
+       (with a suggestion if a similar name is in the table, e.g. after renaming)
+    2. duplicate QP_name in the table
+    3. ES_name that does not exist in ES-DE (only if ESDir is set in paths.ini and es_systems.xml is found)
+    4. information only: systems of systems.dat without ES_name (no ES-DE counterpart, no softlinks)
 
   QP folder: as for create_softlinks.ps1 (script in <QP>\tools\Softlinks_QP_ES), else QPDir from paths.ini.
   The result is also written to check_mapping.log in the script folder.
@@ -23,7 +26,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Definition }
-if (-not $Mapping) { $Mapping = Join-Path $ScriptDir 'system_name_mapping.csv' }
+if (-not $Mapping) {
+    # central table in the tools folder; the old separate file only if it is missing
+    $Mapping = Join-Path (Split-Path $ScriptDir -Parent) 'system_mapping.csv'
+    if (-not (Test-Path -LiteralPath $Mapping)) { $Mapping = Join-Path $ScriptDir 'system_name_mapping.csv' }
+}
 
 function Read-ToolPaths([string]$Dir) {
     $r = @{}
@@ -78,65 +85,62 @@ if ($Rows.Count -gt 0 -and -not ($Rows[0].PSObject.Properties.Name -contains 'QP
 }
 $CsvNames = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
 
-Out-Line "Check system_name_mapping.csv <-> systems.dat   $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+Out-Line "Check system table <-> systems.dat   $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
 Out-Line "systems.dat : $SysDat ($($Systems.Count) systems)"
 Out-Line "Mapping     : $Mapping ($($Rows.Count) entries)"
 Out-Line ''
 
-# suggestion for a missing name: the same name in other letter case, else names that contain it / are part of it
+# suggestion for a system of systems.dat that is not in the table: the same name in other letter
+# case, else table names that contain it / are part of it (e.g. 'Action Max' -> 'Worlds of Wonder Action Max')
 function Get-Suggestion([string]$Name) {
-    $hits = @($Systems | Where-Object { $_ -ieq $Name })
+    $hits = @($CsvList | Where-Object { $_ -ieq $Name })
     if ($hits.Count) { return "only the letter case differs: '$($hits[0])'" }
     $core = ($Name -replace '\(.*?\)', '').Trim()
-    $hits = @($Systems | Where-Object {
-        -not $CsvNames.Contains($_) -and $core.Length -ge 4 -and
+    $hits = @($CsvList | Where-Object {
+        -not $SysExact.Contains($_) -and $core.Length -ge 4 -and
         ($_.IndexOf($core, [StringComparison]::OrdinalIgnoreCase) -ge 0 -or $core.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0)
     })
     if ($hits.Count) { return 'maybe: ' + (($hits | Select-Object -First 3 | ForEach-Object { "'$_'" }) -join ', ') }
     return ''
 }
 
-# ---- 1. + 3. check the CSV ----
-$Missing   = New-Object System.Collections.Generic.List[object]
+# ---- read the table ----
 $Duplicate = New-Object System.Collections.Generic.List[string]
-$NoES      = New-Object System.Collections.Generic.List[string]
+$CsvList   = New-Object System.Collections.Generic.List[string]
+$EsOf      = @{}
 foreach ($z in $Rows) {
     $n = ("" + $z.$Column).Trim()
-    $e = ("" + $z.ES_name).Trim()
     if (-not $n) { continue }
-    if (-not $CsvNames.Add($n)) { $Duplicate.Add($n) }
-    if (-not $e) { $NoES.Add($n) }
-    if (-not $SysExact.Contains($n)) { $Missing.Add([pscustomobject]@{ Name = $n; ES = $e }) }
+    if (-not $CsvNames.Add($n)) { $Duplicate.Add($n) } else { $CsvList.Add($n) }
+    $EsOf[$n] = ("" + $z.ES_name).Trim()
 }
 
+# ---- 1. systems.dat systems that are not in the table ----
 $Problems = 0
-if ($Missing.Count) {
-    Out-Line "In the mapping, but NOT in systems.dat ($($Missing.Count)) - please correct them in the CSV:" 'Red'
-    foreach ($f in $Missing) {
-        $v = Get-Suggestion $f.Name
-        Out-Line ("  {0}  (ES: {1})" -f $f.Name, $f.ES) 'Red'
+$NotInTable = @($Systems | Where-Object { -not $CsvNames.Contains($_) })
+if ($NotInTable.Count) {
+    Out-Line "In systems.dat, but NOT in the table ($($NotInTable.Count)) - add a row or correct the name:" 'Red'
+    foreach ($s in $NotInTable) {
+        $v = Get-Suggestion $s
+        Out-Line "  $s" 'Red'
         if ($v) { Out-Line "      -> $v" 'Yellow' }
     }
     Out-Line ''
-    $Problems += $Missing.Count
+    $Problems += $NotInTable.Count
 } else {
-    Out-Line 'All systems of the mapping are in systems.dat.' 'Green'
+    Out-Line 'All systems of systems.dat are in the table.' 'Green'
     Out-Line ''
 }
+
+# ---- 2. duplicates ----
 if ($Duplicate.Count) {
-    Out-Line "Duplicates in the mapping ($($Duplicate.Count)):" 'Red'
+    Out-Line "Duplicates in the table ($($Duplicate.Count)):" 'Red'
     foreach ($d in $Duplicate) { Out-Line "  $d" 'Red' }
     Out-Line ''
     $Problems += $Duplicate.Count
 }
-if ($NoES.Count) {
-    Out-Line "Without ES_name ($($NoES.Count)):" 'Red'
-    foreach ($o in $NoES) { Out-Line "  $o" 'Red' }
-    Out-Line ''
-    $Problems += $NoES.Count
-}
 
-# ---- 4. ES short names against es_systems.xml ----
+# ---- 3. ES short names against es_systems.xml ----
 if ($ESDir) {
     $EsShort = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
     $xmlFiles = @(
@@ -169,15 +173,17 @@ if ($ESDir) {
     Out-Line ''
 }
 
-# ---- 2. systems.dat systems without an entry (information) ----
-$NotMapped = @($Systems | Where-Object { -not $CsvNames.Contains($_) })
-Out-Line "Information only - in systems.dat, but not in the mapping ($($NotMapped.Count)):" 'Cyan'
-Out-Line '  (mostly systems without an ES counterpart; only needed for softlinks if there is one)' 'DarkGray'
-foreach ($o in $NotMapped) { Out-Line "  $o" }
+# ---- 4. systems.dat systems without ES_name (information) ----
+$NoES = @($Systems | Where-Object { $CsvNames.Contains($_) -and -not $EsOf[$_] })
+Out-Line "Information only - in systems.dat, without ES_name in the table ($($NoES.Count)):" 'Cyan'
+Out-Line '  (no ES-DE counterpart: no softlinks for these systems)' 'DarkGray'
+foreach ($o in $NoES) { Out-Line "  $o" }
+Out-Line ''
+Out-Line "($($CsvNames.Count - ($Systems | Where-Object { $CsvNames.Contains($_) }).Count) rows of the table are not in this systems.dat - that is normal, the table is shared.)" 'DarkGray'
 Out-Line ''
 
 if ($Problems) { Out-Line "Result: $Problems difference(s) - see red." 'Red' }
-else           { Out-Line 'Result: the mapping matches systems.dat.' 'Green' }
+else           { Out-Line 'Result: the table matches systems.dat.' 'Green' }
 
 $LogFile = Join-Path $ScriptDir 'check_mapping.log'
 [System.IO.File]::WriteAllLines($LogFile, $Log, (New-Object System.Text.UTF8Encoding($true)))
