@@ -1,7 +1,7 @@
 Theme Switcher - colour and font presets for QuickPlay
 ======================================================
 
-Ten presets for the look of QuickPlay. Dark, Big, Blue, Carbon, Deep Sea,
+Ten presets for the look of QuickPlay. Dark, Big, Blue, Carbon, Abyss,
 Starfield, Scanlines, Circuit Board and Arcade Carpet are predefined, slot 10
 is empty. All from Carbon on use
 the seamless background tiles in the folder backgrounds (QuickPlay repeats

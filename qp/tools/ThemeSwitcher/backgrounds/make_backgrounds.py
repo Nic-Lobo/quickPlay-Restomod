@@ -51,21 +51,48 @@ def colour(base, shade):
 
 
 def carbon():
-    """twill weave: 2x2 diagonal pattern of small fibre bundles"""
-    cell = 8
-    y, x = np.mgrid[0:SIZE, 0:SIZE]
-    cx, cy = x // cell, y // cell
-    u, v = (x % cell) / cell, (y % cell) / cell
-    horizontal = ((cx + cy) // 2) % 2 == 0          # twill: shifts by one each row
-    # a bundle is bright in the middle and dark at its edges, fibres along it
-    across = np.where(horizontal, v, u)
-    along = np.where(horizontal, u, v)
-    bundle = np.sin(np.pi * across) ** 1.5
-    fibres = 0.12 * np.sin(2 * np.pi * 3 * across + 0.6)
-    sheen = 0.25 * np.sin(np.pi * along)
-    shade = (bundle * (0.55 + sheen) + fibres) * 0.55 - 0.35
-    shade += 0.04 * periodic_noise(SIZE, 1.0, 1)
-    return to_image(colour("#323a46", shade))       # a little blue
+    """dark metal mesh with hexagonal holes (like a speaker grille), lit from
+    the top left.  The tile is 240x249 so that the hexagons repeat exactly."""
+    a = 12.0                          # distance of neighbouring holes
+    cols, rows = 20, 24               # 20 * 12 = 240;  24 rows of 10.39 px ~ 249
+    w, h = int(cols * a), 249
+    pitch = h / rows
+    ss = 3                            # computed 3x finer, then reduced (smooth edges)
+    y, x = np.mgrid[0:h * ss, 0:w * ss].astype(float) / ss + 0.5 / ss
+    best = np.full(x.shape, 1e9)
+    bdx = np.zeros_like(x)
+    bdy = np.zeros_like(x)
+    r0 = np.floor(y / pitch).astype(int)
+    for dr in (-1, 0, 1, 2):
+        r = r0 + dr
+        cy = r * pitch
+        off = (r % 2) * a / 2
+        for dc in (-1, 0, 1):
+            c = np.floor((x - off) / a).astype(int) + dc
+            cx = c * a + off + a / 2
+            dx = (x - cx + w / 2) % w - w / 2
+            dy = (y - cy + h / 2) % h - h / 2
+            d2 = dx * dx + dy * dy
+            closer = d2 < best
+            best = np.where(closer, d2, best)
+            bdx = np.where(closer, dx, bdx)
+            bdy = np.where(closer, dy, bdy)
+    # hexagon distance (flat sides towards the neighbours)
+    hexd = np.maximum.reduce([np.abs(bdx),
+                              np.abs(0.5 * bdx + 0.866 * bdy),
+                              np.abs(0.5 * bdx - 0.866 * bdy)])
+    hole_r = 0.36 * a
+    dist = np.sqrt(best) + 1e-6
+    nx, ny = bdx / dist, bdy / dist
+    light = nx * 0.7 + ny * 0.7          # > 0: bottom right of the hole, faces the light
+    shade = np.full(x.shape, 0.10)        # the metal between the holes
+    shade -= 0.10 * (hexd / (a / 2))      # a little darker towards the next hole
+    bevel = (hexd >= hole_r) & (hexd < hole_r + 1.4)
+    shade = np.where(bevel, 0.10 + 0.45 * light, shade)
+    inside = hexd < hole_r
+    shade = np.where(inside, -0.62 + 0.18 * np.clip(ny, -1, 1) * (hexd / hole_r), shade)
+    shade = shade.reshape(h, ss, w, ss).mean(axis=(1, 3))
+    return to_image(colour("#3a3f47", shade))     # a little blue
 
 
 def deep_sea():
@@ -79,11 +106,10 @@ def deep_sea():
 
 
 def scanlines():
-    """old CRT screen: dark lines every 8 pixels, faint aperture grille"""
+    """old CRT screen: dark lines every 4 pixels, faint aperture grille"""
     y, x = np.mgrid[0:SIZE, 0:SIZE]
-    # 4 lit rows (brightest in the middle), 4 dark ones
-    rows = np.array([0.15, 0.35, 0.35, 0.15, -0.25, -0.45, -0.45, -0.25])[y % 8]
-    grille = 0.06 * np.cos(2 * np.pi * x * 43 / SIZE)        # 43 stripes per tile
+    rows = np.array([0.30, 0.30, -0.25, -0.45])[y % 4]      # 2 lit rows, 2 dark ones
+    grille = 0.06 * np.cos(2 * np.pi * x * 85 / SIZE)        # 85 stripes per tile
     shade = rows + grille + 0.04 * periodic_noise(SIZE, 1.0, 31)
     return to_image(colour("#26382c", shade))
 

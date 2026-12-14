@@ -211,7 +211,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#e4e9f0", "MediaPanel.IconBackColor": "#323a46",
         "MediaPanel.IconColor": "#d6dde6", "MediaPanel.ClassicTextFields": "0",
     }),
-    5: ("Deep Sea", {
+    5: ("Abyss", {
         **_lists({"ColourBackground": "#0e2236", "FontColour": "#d8ecff",
                   "ColourFocus": "#1f6f9f", "ColourUnFocus": "#2c5070",
                   "ColourHotTrack": "#7fd4ff", "EnableBGImage": "1",
@@ -258,6 +258,9 @@ BUILTIN_PRESETS = {
     }),
 }
 
+
+# predefined presets that were renamed: old name -> new name
+RENAMED_PRESETS = {"Deep Sea": "Abyss"}
 
 # predefined presets that were dropped again: name -> its background image
 RETIRED_PRESETS = {"Wood": "wood.png"}
@@ -584,6 +587,9 @@ class PresetStore:
                 self.presets.append((name, dict(values)))
                 continue
             name = sec.get("Name", f"Preset {n}").strip() or f"Preset {n}"
+            if name in RENAMED_PRESETS and n in BUILTIN_PRESETS and \
+                    BUILTIN_PRESETS[n][0] == RENAMED_PRESETS[name]:
+                name = RENAMED_PRESETS[name]
             mark = OLD_BUILTIN_MARKS.get(name)
             if n in BUILTIN_PRESETS and BUILTIN_PRESETS[n][0] == name and mark and \
                     sec.get(mark[0], "").lower() == mark[1]:
