@@ -79,7 +79,7 @@ DEFAULT_LAYOUT = {
 
     # rotate landscape boxes / cartridges 90 degrees counter-clockwise;
     # landscape boxes that are not rotated are treated as covers (see below)
-    "box_rotate": True,
+    "box_rotate": False,
     "cart_rotate": False,
 
     # how box and cartridge are fitted into their area:
@@ -101,13 +101,13 @@ DEFAULT_LAYOUT = {
 
     # landscape covers (landscape boxes that are not rotated). These settings
     # override box_keep_aspect_h/_v: the cover always keeps its format.
-    "remove_spines": True,         # cut off scanned spines left/right
-    "cd_keep_aspect_ratio": True,  # False = bring to cd_display_ratio
+    "remove_spines": False,        # cut off scanned spines left/right
+    "cd_keep_aspect_ratio": False, # False = bring to cd_display_ratio
     "cd_display_ratio": 1.0,       # width/height when squeezed (1.0 = square)
 
     # spine detection; cd_cover_ratio is the real format of a cover without
     # spines - do not change it to make covers smaller
-    "cd_cover_ratio": 1.18,
+    "cd_cover_ratio": 1.0,
     "spine_ratio_tolerance": 0.04,
     "spine_search_width": 0.12,
     "spine_edge_min": 40,
