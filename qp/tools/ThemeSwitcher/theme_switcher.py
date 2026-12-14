@@ -138,6 +138,21 @@ def copy_page(values, source, target):
                 values.pop(dst, None)
 
 
+MEDIA_TEXT_FIELDS = ("MediaPanel.TextBackColor", "MediaPanel.TextFontColor",
+                     "MediaPanel.TextFontName", "MediaPanel.TextFontSize")
+CLASSIC_FIELD = "MediaPanel.ClassicTextFields"
+
+
+def text_fields_need_modern(values, current):
+    """True if the preset sets the look of the media panel's text fields while
+    'Original white text fields' would stay on - then they would be ignored."""
+    if CLASSIC_FIELD in values:
+        return False
+    if not any(f in values for f in MEDIA_TEXT_FIELDS):
+        return False
+    return (current.get(CLASSIC_FIELD) or "0") == "1"
+
+
 FIELDS = all_fields()
 FIELD_BY_ID = {f"{s}.{k}": (s, k, t, kind) for s, k, t, kind in FIELDS}
 
@@ -931,6 +946,7 @@ class SwitcherApp:
         values = self.values()
         if row.set_var.get():
             values[row.fid] = row.value_var.get().strip()
+            self.turn_off_classic(values)
         else:
             values.pop(row.fid, None)
             self.loading = True
@@ -939,6 +955,18 @@ class SwitcherApp:
             row.update_state()
         self.draw_preview()
         self.save_presets()
+
+    def turn_off_classic(self, values):
+        """The media panel's text settings only count without the original white
+        text fields (QuickPlay 4.7), which are on at the moment: the preset then
+        turns them off too."""
+        if text_fields_need_modern(values, self.current):
+            values[CLASSIC_FIELD] = "0"
+            for row in self.rows:
+                if row.fid == CLASSIC_FIELD:
+                    row.show(values, self.current)
+            self.set_info("'Original white text fields' is on in QuickPlay - the preset "
+                          "now turns it off, else the text settings would be ignored.")
 
     def save_presets(self):
         try:
@@ -979,6 +1007,7 @@ class SwitcherApp:
         values = self.values()
         for target in targets:
             copy_page(values, source, target)
+        self.turn_off_classic(values)
         self.save_presets()
         self.select_preset(self.index)
         names = ", ".join(TAB_TITLES[t] for t in targets) if len(targets) < 3 else "all tabs"
