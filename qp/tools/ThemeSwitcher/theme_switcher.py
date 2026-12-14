@@ -220,6 +220,15 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#d8ecff", "MediaPanel.IconBackColor": "#12304a",
         "MediaPanel.IconColor": "#bfe6ff", "MediaPanel.ClassicTextFields": "0",
     }),
+    6: ("Starfield", {
+        **_lists({"ColourBackground": "#0a0814", "FontColour": "#e6e0ff",
+                  "ColourFocus": "#5b3fa8", "ColourUnFocus": "#2e2648",
+                  "ColourHotTrack": "#ffd27f", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\starfield.png"}),
+        "MediaPanel.BackColor": "#050409", "MediaPanel.TextBackColor": "#0d0a1a",
+        "MediaPanel.TextFontColor": "#e6e0ff", "MediaPanel.IconBackColor": "#1c1630",
+        "MediaPanel.IconColor": "#d6ccff", "MediaPanel.ClassicTextFields": "0",
+    }),
     7: ("Scanlines", {
         **_lists({"ColourBackground": "#1c2a21", "FontColour": "#9cffb8",
                   "ColourFocus": "#238a4e", "ColourUnFocus": "#3a5a46",
@@ -228,6 +237,24 @@ BUILTIN_PRESETS = {
         "MediaPanel.BackColor": "#111a14", "MediaPanel.TextBackColor": "#1c2a21",
         "MediaPanel.TextFontColor": "#9cffb8", "MediaPanel.IconBackColor": "#26382c",
         "MediaPanel.IconColor": "#9cffb8", "MediaPanel.ClassicTextFields": "0",
+    }),
+    8: ("Circuit Board", {
+        **_lists({"ColourBackground": "#10261a", "FontColour": "#d9f2c8",
+                  "ColourFocus": "#a07a2a", "ColourUnFocus": "#2f4a37",
+                  "ColourHotTrack": "#ffe08a", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\circuit_board.png"}),
+        "MediaPanel.BackColor": "#0a1a10", "MediaPanel.TextBackColor": "#10261a",
+        "MediaPanel.TextFontColor": "#d9f2c8", "MediaPanel.IconBackColor": "#1d3a28",
+        "MediaPanel.IconColor": "#e0c070", "MediaPanel.ClassicTextFields": "0",
+    }),
+    9: ("Arcade Carpet", {
+        **_lists({"ColourBackground": "#140e22", "FontColour": "#f2eaff",
+                  "ColourFocus": "#b02a66", "ColourUnFocus": "#3a2a55",
+                  "ColourHotTrack": "#4fe3e0", "EnableBGImage": "1",
+                  "BGImage": r"tools\ThemeSwitcher\backgrounds\arcade_carpet.png"}),
+        "MediaPanel.BackColor": "#0c0816", "MediaPanel.TextBackColor": "#160f26",
+        "MediaPanel.TextFontColor": "#f2eaff", "MediaPanel.IconBackColor": "#2a1d44",
+        "MediaPanel.IconColor": "#4fe3e0", "MediaPanel.ClassicTextFields": "0",
     }),
 }
 

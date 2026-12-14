@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 make_backgrounds.py - makes the seamless background tiles of the Theme Switcher
-(carbon.png, deep_sea.png, scanlines.png).  Only needed to change them; the PNGs are
+(carbon.png, deep_sea.png, scanlines.png,
+starfield.png, circuit_board.png, arcade_carpet.png).  Only needed to change them; the PNGs are
 part of the tool.
 
 Everything is periodic over the tile size, so the tiles join without seams
@@ -13,7 +14,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 SIZE = 256
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -87,9 +88,135 @@ def scanlines():
     return to_image(colour("#26382c", shade))
 
 
+def wrapped_drawing(draw_items, base, scale=3):
+    """Draws on a 3x3 tile area (each item in all nine places) at 'scale' times
+    the size and takes the middle tile: shapes that cross an edge come in
+    again on the other side, and edges are smooth."""
+    big = SIZE * scale
+    img = Image.new("RGB", (big * 3, big * 3), base)
+    d = ImageDraw.Draw(img)
+    for ox in (0, big, 2 * big):
+        for oy in (0, big, 2 * big):
+            draw_items(d, ox, oy, scale)
+    tile = img.crop((big, big, 2 * big, 2 * big))
+    return tile.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+def starfield():
+    """dark space with stars of different brightness and a little nebula"""
+    rng = np.random.default_rng(41)
+    neb = periodic_noise(SIZE, 2.4, 42)
+    neb2 = periodic_noise(SIZE, 2.4, 43)
+    b = np.array([7, 6, 15], float)[None, None, :]
+    violet = np.array([40, 18, 60], float)[None, None, :]
+    teal = np.array([8, 30, 45], float)[None, None, :]
+    rgb = b + violet * np.clip(neb, 0, 1)[:, :, None] ** 2 + \
+        teal * np.clip(neb2, 0, 1)[:, :, None] ** 2
+    y, x = np.mgrid[0:SIZE, 0:SIZE].astype(float)
+    for _ in range(260):
+        sx, sy = rng.uniform(0, SIZE, 2)
+        size = rng.choice([0.5, 0.6, 0.7, 0.9, 1.3], p=[0.4, 0.25, 0.2, 0.1, 0.05])
+        bright = rng.uniform(70, 220) * (1.3 if size > 1 else 1)
+        tint = rng.choice([[1, 1, 1], [0.85, 0.9, 1], [1, 0.92, 0.8]])
+        dx = (x - sx + SIZE / 2) % SIZE - SIZE / 2          # distance across the edges
+        dy = (y - sy + SIZE / 2) % SIZE - SIZE / 2
+        glow = np.exp(-(dx ** 2 + dy ** 2) / (2 * size ** 2))
+        rgb += glow[:, :, None] * bright * np.array(tint)[None, None, :]
+    return to_image(rgb)
+
+
+def circuit_board():
+    """dark green board with copper traces, pads and vias"""
+    rng = np.random.default_rng(51)
+    grid = 16
+    n = SIZE // grid
+    trace = (78, 66, 36)          # dim, the list text must stay readable
+    pad = (104, 86, 46)
+    hole = (14, 30, 20)
+    segments, pads, vias = [], [], []
+    for _ in range(34):                     # traces: walks on the grid, 45 degree turns
+        x, y = rng.integers(0, n, 2)
+        dirs = [(1, 0), (0, 1), (1, 1), (1, -1), (-1, 0), (0, -1)]
+        dx, dy = dirs[rng.integers(0, len(dirs))]
+        pts = [(x, y)]
+        for _step in range(rng.integers(3, 9)):
+            if rng.random() < 0.3:
+                ndx, ndy = dirs[rng.integers(0, len(dirs))]
+                if (ndx, ndy) != (-dx, -dy):
+                    dx, dy = ndx, ndy
+            x, y = x + dx, y + dy
+            pts.append((x, y))
+        segments.append(pts)
+        pads.append(pts[0])
+        (vias if rng.random() < 0.5 else pads).append(pts[-1])
+    for _ in range(10):                     # rows of chip pins
+        x, y = rng.integers(0, n, 2)
+        for i in range(rng.integers(3, 7)):
+            pads.append((x + i * 0.5, y))
+
+    def draw(d, ox, oy, s):
+        g = grid * s
+        for pts in segments:
+            xy = [(ox + px * g + g / 2, oy + py * g + g / 2) for px, py in pts]
+            d.line(xy, fill=trace, width=2 * s, joint="curve")
+        for px, py in pads:
+            cx, cy, r = ox + px * g + g / 2, oy + py * g + g / 2, 3 * s
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=pad)
+        for px, py in vias:
+            cx, cy, r = ox + px * g + g / 2, oy + py * g + g / 2, 3.5 * s
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=pad)
+            r = 1.6 * s
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=hole)
+
+    img = np.asarray(wrapped_drawing(draw, (16, 38, 25)), float)
+    shade = 1 + 0.06 * periodic_noise(SIZE, 1.5, 52)        # solder mask not quite even
+    return to_image(img * shade[:, :, None])
+
+
+def arcade_carpet():
+    """dark carpet with small neon shapes, as in old arcades and cinemas"""
+    rng = np.random.default_rng(61)
+    neon = [(190, 40, 110), (30, 160, 165), (190, 160, 30), (120, 60, 190)]
+    dim = 0.5                                      # darkened, the list must stay readable
+    shapes = []
+    for _ in range(70):
+        shapes.append((rng.integers(0, 5), rng.uniform(0, SIZE, 2), rng.uniform(0, 2 * np.pi),
+                       neon[rng.integers(0, len(neon))], rng.uniform(9, 15)))
+
+    def draw(d, ox, oy, s):
+        for kind, (x, y), a, col, r in shapes:
+            col = tuple(int(c * dim) for c in col)
+            cx, cy, r = ox + x * s, oy + y * s, r * s
+            if kind == 0:                           # triangle outline
+                pts = [(cx + r * np.cos(a + k * 2.094), cy + r * np.sin(a + k * 2.094))
+                       for k in range(3)]
+                d.polygon(pts, outline=col, width=2 * s)
+            elif kind == 1:                         # ring
+                d.ellipse((cx - r * 0.7, cy - r * 0.7, cx + r * 0.7, cy + r * 0.7),
+                          outline=col, width=2 * s)
+            elif kind == 2:                         # squiggle
+                pts = [(cx + (t - 0.5) * 2.4 * r * np.cos(a) - np.sin(t * 9) * r * 0.3 * np.sin(a),
+                        cy + (t - 0.5) * 2.4 * r * np.sin(a) + np.sin(t * 9) * r * 0.3 * np.cos(a))
+                       for t in np.linspace(0, 1, 24)]
+                d.line(pts, fill=col, width=2 * s, joint="curve")
+            elif kind == 3:                         # lightning bolt
+                pts = [(-0.3, -1), (0.2, -0.1), (-0.2, 0.05), (0.3, 1)]
+                pts = [(cx + r * (px * np.cos(a) - py * np.sin(a)),
+                        cy + r * (px * np.sin(a) + py * np.cos(a))) for px, py in pts]
+                d.line(pts, fill=col, width=2 * s, joint="curve")
+            else:                                   # small filled dot
+                d.ellipse((cx - r * 0.25, cy - r * 0.25, cx + r * 0.25, cy + r * 0.25), fill=col)
+
+    img = np.asarray(wrapped_drawing(draw, (20, 14, 34)), float)
+    pile = 1 + 0.10 * periodic_noise(SIZE, 0.6, 62)         # carpet pile
+    return to_image(img * pile[:, :, None])
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else HERE
-    for name, make in (("carbon", carbon), ("deep_sea", deep_sea), ("scanlines", scanlines)):
+    for name, make in (("carbon", carbon), ("deep_sea", deep_sea), ("scanlines", scanlines),
+                       ("starfield", starfield), ("circuit_board", circuit_board),
+                       ("arcade_carpet", arcade_carpet)):
         path = os.path.join(out, name + ".png")
         make().save(path)
         print(path)
