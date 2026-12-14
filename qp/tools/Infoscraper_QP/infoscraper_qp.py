@@ -657,13 +657,13 @@ def starts_with_words(name, prefix):
 
 def path_set(romdir, systems, history_names=()):
     """Set folder of a ROM path: going up from the ROM folder, the first folder whose name contains
-    a word of systems.dat ('CD', 'Game', 'Games' do not count); if there is none, the first folder
+    a word of systems.dat ('CD', 'Game', 'Games', 'ROM', 'ROMs' do not count); if there is none, the first folder
     whose first word is the beginning of a history folder. Returns (folder name, system name of
     systems.dat that is contained in it - the longest - or '')."""
     sys_words = set()
     for s in systems or []:
         sys_words.update(words_of(s).split())
-    sys_words -= {"cd", "game", "games"}
+    sys_words -= {"cd", "game", "games", "rom", "roms"}     # "rom" of "Sega NAOMI GD-ROM"
     parts = [x for x in re.split(r"[\\/]", romdir or "") if x and not x.endswith(":")]
     chosen = ""
     for part in reversed(parts):

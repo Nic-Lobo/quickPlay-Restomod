@@ -114,7 +114,7 @@ HISTORY FOLDER (QP\history\...)
   1. The same name as "<set> <QP system name>", the list entry, its last part, the QP system name
      or the name without the year, and the folder contains a History.dat -> "name matches", used without asking.
   2. Otherwise by the ROM path: going up from the ROM folder, the first folder whose name contains
-     a word of systems.dat ("CD", "Game", "Games" do not count) is the set folder; if there is
+     a word of systems.dat ("CD", "Game", "Games", "ROM", "ROMs" do not count) is the set folder; if there is
      none, the first folder whose first word is the beginning of a history folder.
      - The system name of systems.dat is in it (e.g. "No-Intro Sega Genesis (20260221)"):
        the history folder must start with its first word ("No-Intro") and end with the system
