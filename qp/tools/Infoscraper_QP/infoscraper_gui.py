@@ -54,7 +54,7 @@ SOURCES = (("xml", "Local files only (gamelist.xml / LaunchBox)"),
            ("xml_then_screenscraper", "Local files, missing games from ScreenScraper"),
            ("screenscraper", "ScreenScraper only"))
 SOURCE_NAMES = dict(SOURCES)
-DEFAULT_SOURCE = "xml_then_screenscraper"
+DEFAULT_SOURCE = "xml"
 NEW_HISTORY = "New folder: "
 SS_SYSTEMS_CACHE = "ss_systems.json"     # list of ScreenScraper systems (fetched once)
 GREY = "#555555"
@@ -888,9 +888,12 @@ class ScrapingApp:
         if source == "xml" and not (os.path.isfile(os.path.join(work, "gamelist.xml"))
                                     or os.path.isfile(os.path.join(work, sq.LAUNCHBOX_FILE))
                                     or os.path.isfile(os.path.join(work, sq.LAUNCHBOX_DB_FILE))):
-            messagebox.showwarning(TITLE, "There is no gamelist.xml and no LaunchBox data in the work "
-                                   "folder. Choose ScreenScraper as source (or prepare the work folder "
-                                   "again after setting LaunchBoxDir in tools\\paths.ini).", parent=self.root)
+            # the files may have been missing when the folder was prepared (e.g. database in use)
+            if not again and self.reprepare("There is no gamelist.xml and no LaunchBox data in the "
+                                            "work folder."):
+                return self.scrape(again=True)
+            messagebox.showwarning(TITLE, "No gamelist.xml and no LaunchBox data found for this system - "
+                                   "edit tools\\paths.ini or choose ScreenScraper.", parent=self.root)
             return
         with open(script, "wb") as f:
             f.write(text.encode("utf-8", errors="surrogateescape"))

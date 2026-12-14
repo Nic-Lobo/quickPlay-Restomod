@@ -24,7 +24,8 @@ FROM QUICKPLAY (Tools tab) - THE WINDOW
     System     data folder, QP system, ES name, ScreenScraper ID, set, gamelist.xml,
                LaunchBox platform XML
     Settings   Source: local files only / local files + ScreenScraper / ScreenScraper only
-               (saved when the window closes). History folder (found by name, similar
+               (default: local files only; saved when the window closes. Without local
+               data in the work folder it is prepared again before scraping). History folder (found by name, similar
                names to choose, or a new folder) and what to do with an existing
                History.dat: merge or new. The hint above the history folder: grey = exact
                name or chosen by hand, orange = found by the ROM path or a new folder,
