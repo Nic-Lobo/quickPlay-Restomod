@@ -1,0 +1,51 @@
+Theme Switcher - colour and font presets for QuickPlay
+======================================================
+
+Ten presets for the look of QuickPlay. Dark, Big and Blue are predefined,
+the other seven are empty. Every preset can set all appearance settings that
+QuickPlay keeps in dats\settings.ini:
+
+* the five lists (ROMs, folders, searches, emulators, tools): background,
+  text, selection, hot track, font, font size, bold, background image,
+  and the row heights of the ROM and folder list
+* the media panel: background of images and videos and of the text fields,
+  text colour and font, corner icons, the original white text fields
+
+Needs Python 3 with tkinter (part of the Python installer from python.org).
+
+As QuickPlay tool (Tools tab): path tools\ThemeSwitcher\theme_switcher.bat,
+no parameters. It can also be started directly (double click).
+
+
+Using it
+--------
+* Choose a preset on the left. On the pages in the middle a ticked setting is
+  set by the preset; settings that are not ticked stay as they are and show
+  (grey) what QuickPlay uses now. "Big" for example only sets font sizes and
+  row heights, so it can be applied after "Dark".
+* Colours: click the coloured square or "...", or type #rrggbb or a Delphi
+  colour name such as clBtnFace (a Windows colour).
+* "Copy this page to all lists": the five lists get the settings of the
+  current page (row heights stay per list).
+* "Take current look": fills the preset with the current settings of
+  QuickPlay - e.g. to keep your own look in one of the empty presets.
+* "Rename..." (or double click), "Reset preset" (back to the predefined
+  Dark/Big/Blue, or empty).
+* "Apply preset" writes the settings. QuickPlay saves its settings when it
+  closes, so it must not run while this happens: if it does, the switcher
+  asks, closes it, writes the settings and starts it again.
+* "Restore original look": the settings as they were before the first preset
+  was applied (all settings the switcher can change).
+
+All changes to the presets are saved at once in themes.ini (in this folder).
+Before each change settings.ini is copied to dats\settings.ini.themebak.
+
+
+Not covered
+-----------
+* Window background, menu bar, tabs, toolbars, the filter bar, column
+  headers, the status bar and dialogs use the Windows colours and a fixed
+  font - QuickPlay has no settings for them.
+* A ROM folder can have its own background image (Folder Options, saved in
+  its folders.ini). It wins over the one of the ROM list, so turn it off there
+  if it doesn't fit a dark preset.
