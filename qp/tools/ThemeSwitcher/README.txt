@@ -24,7 +24,9 @@ Using it
   (grey) what QuickPlay uses now. "Big" for example only sets font sizes and
   row heights, so it can be applied after "Dark".
 * Colours: click the coloured square or "...", or type #rrggbb or a Delphi
-  colour name such as clBtnFace (a Windows colour).
+  colour name such as clBtnFace. The list next to it offers the colours of
+  QuickPlay's own colour boxes; the Windows colours there (BtnFace,
+  Highlight, ...) follow the Windows design. "(own colour)" = any other.
 * "Copy to all tabs" (bottom left of a page) copies the settings of the
   page to all other pages; "Copy to" (bottom right) to the page chosen in the
   list. The media panel gets background, text colour, font and font size

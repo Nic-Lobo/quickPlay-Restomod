@@ -239,6 +239,13 @@ STD_COLORS = {
 }
 _NAME_CASE = {n.lower(): n for n in list(SYS_COLORS) + list(STD_COLORS)}
 
+# the colours of QuickPlay's colour boxes, in their order (shown without "cl")
+QP_PALETTE = ["clBlack", "clMaroon", "clGreen", "clOlive", "clNavy", "clPurple", "clTeal",
+              "clGray", "clSilver", "clRed", "clLime", "clYellow", "clBlue", "clFuchsia",
+              "clAqua", "clWhite", "clMoneyGreen", "clSkyBlue", "clCream", "clMedGray",
+              ] + list(SYS_COLORS)
+CUSTOM_LABEL = "(own colour)"
+
 
 def canonical_name(name):
     return _NAME_CASE.get(name.strip().lower())
@@ -719,6 +726,14 @@ class FieldRow:
             button = ttk.Button(box, text="...", width=3, command=self.pick_color)
             button.grid(row=0, column=2, padx=(4, 0))
             self.widgets += [entry, button]
+            # quick choice: the colours QuickPlay offers itself
+            self.palette_var = tk.StringVar()
+            self.palette = ttk.Combobox(box, textvariable=self.palette_var, state="readonly",
+                                        width=22, values=[n[2:] for n in QP_PALETTE])
+            self.palette.grid(row=0, column=3, padx=(6, 0))
+            self.palette.bind("<<ComboboxSelected>>", self.on_palette)
+            box.columnconfigure(1, weight=0)
+            box.columnconfigure(4, weight=1)
         elif kind == "font":
             combo = ttk.Combobox(box, textvariable=self.value_var, values=app.font_names,
                                  width=26)
@@ -767,6 +782,22 @@ class FieldRow:
             value = self.value_var.get()
             self.swatch.configure(background=color_to_rgb_hex(value)
                                   if is_valid_color(value) else "#808080")
+            name = canonical_name(value)
+            if not name:      # an own colour that happens to be a palette colour
+                for n in STD_COLORS:
+                    if n in QP_PALETTE and is_valid_color(value) and \
+                            bgr_to_hex(STD_COLORS[n]) == value.strip().lower():
+                        name = n
+                        break
+            self.palette_var.set(name[2:] if name in QP_PALETTE else CUSTOM_LABEL)
+            self.palette.configure(state="readonly" if self.set_var.get() else "disabled")
+
+    def on_palette(self, _event=None):
+        label = self.palette_var.get()
+        for n in QP_PALETTE:
+            if n[2:] == label:
+                self.value_var.set(n)
+                break
 
     def on_set(self):
         self.update_state()
