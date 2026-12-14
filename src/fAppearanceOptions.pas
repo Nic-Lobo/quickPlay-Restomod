@@ -297,6 +297,13 @@ begin
   for i := 0 to _Trees.Count-1 do
     TJVTConfig(_Trees[i]).LoadFromTree();
 
+  //any colour can be shown and kept (e.g. from the Theme Switcher), not only
+  //the ones in the list - otherwise the box stays empty and OK saves black.
+  colBackground.Style := colBackground.Style + [cbCustomColor];
+  colHotTrack.Style := colHotTrack.Style + [cbCustomColor];
+  colSelected.Style := colSelected.Style + [cbCustomColor];
+  colUnSelected.Style := colUnSelected.Style + [cbCustomColor];
+
   VTTrees.RootNodeCount := _Trees.Count;
   VTTrees.FocusedNode := VTTrees.GetFirst;
   VTTrees.Selected[VTTrees.GetFirst] := True;
