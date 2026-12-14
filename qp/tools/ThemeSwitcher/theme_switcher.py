@@ -309,6 +309,12 @@ def parse_tcolor(text):
     return bgr_to_hex(v)
 
 
+def color_brightness_hex(rgb_hex):
+    """brightness 0..255 of '#rrggbb'"""
+    v = int(rgb_hex[1:], 16)
+    return ((v >> 16) * 299 + ((v >> 8) & 0xFF) * 587 + (v & 0xFF) * 114) // 1000
+
+
 def color_to_rgb_hex(value):
     """preset colour value -> '#rrggbb' for the screen"""
     name = canonical_name(value or "")
@@ -729,7 +735,9 @@ class FieldRow:
             # quick choice: the colours QuickPlay offers itself
             self.palette_var = tk.StringVar()
             self.palette = ttk.Combobox(box, textvariable=self.palette_var, state="readonly",
-                                        width=22, values=[n[2:] for n in QP_PALETTE])
+                                        width=22, height=16, values=[n[2:] for n in QP_PALETTE],
+                                        postcommand=lambda: self.palette.after_idle(
+                                            self.colour_palette_list))
             self.palette.grid(row=0, column=3, padx=(6, 0))
             self.palette.bind("<<ComboboxSelected>>", self.on_palette)
             box.columnconfigure(1, weight=0)
@@ -791,6 +799,19 @@ class FieldRow:
                         break
             self.palette_var.set(name[2:] if name in QP_PALETTE else CUSTOM_LABEL)
             self.palette.configure(state="readonly" if self.set_var.get() else "disabled")
+
+    def colour_palette_list(self):
+        """shows every colour of the opened list in its own colour"""
+        try:
+            popdown = str(self.palette.tk.call("ttk::combobox::PopdownWindow", self.palette))
+            lb = popdown + ".f.l"
+            for i, name in enumerate(QP_PALETTE):
+                back = color_to_rgb_hex(name)
+                fore = "#000000" if color_brightness_hex(back) >= 128 else "#ffffff"
+                self.palette.tk.call(lb, "itemconfigure", i, "-background", back,
+                                     "-foreground", fore)
+        except tk.TclError:
+            pass          # then the list is just not coloured
 
     def on_palette(self, _event=None):
         label = self.palette_var.get()
