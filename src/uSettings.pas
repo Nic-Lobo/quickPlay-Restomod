@@ -279,6 +279,12 @@ function MediaInfoBoxHeight(Saved, Available, Default : Integer) : Integer;
 //on: gives the field its colours (see implementation).  False if the message
 //isn't for Memo.
 function PaintMediaText(Memo : TMemo; var Msg : TWMCtlColor) : Boolean;
+//background of a list with search results: the list's own background (colour
+//and, if given, an image repeated over it) with the magnifier of LoupeFile
+//(find.png) once at LoupeX, LoupeY as a faint watermark in TextColor.
+//False if LoupeFile can't be loaded (then Pic is unchanged).
+function MakeSearchBackground(Pic : TPicture; const LoupeFile, TileFile : String;
+  BackColor, TextColor : TColor; Width, Height, LoupeX, LoupeY : Integer) : Boolean;
 //brightness of a colour, 0 (black) .. 255 (white).
 function ColorBrightness(aColor : TColor) : Integer;
 //Fore, or (Mode, see uJVirtualTree) black / white / grey if Fore can hardly
@@ -1699,6 +1705,122 @@ begin
     SetTextColor(Msg.ChildDC, ColorToRGB(Memo.Font.Color));
     SetBkColor(Msg.ChildDC, ColorToRGB(Memo.Color));
     Msg.Result := LRESULT(Memo.Brush.Handle);
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+type
+  TRGBRow = array[0..32767] of TRGBTriple;
+  PRGBRow = ^TRGBRow;
+
+function MakeSearchBackground(Pic : TPicture; const LoupeFile, TileFile : String;
+  BackColor, TextColor : TColor; Width, Height, LoupeX, LoupeY : Integer) : Boolean;
+const
+  MaxAlpha = 77;   //the darkest part of the magnifier: 30 % text colour
+var
+  Big, Loupe : Graphics.TBitmap;
+  Src, Tile : TPicture;
+  x, y, lx, ly, MinLum, Lum, A : Integer;
+  Row, LRow : PRGBRow;
+  Fore : Longint;
+  fr, fg, fb : Integer;
+begin
+  Result := False;
+  if not FileExists(LoupeFile) or (Width < 1) or (Height < 1) then
+    Exit;
+  Big := Graphics.TBitmap.Create;
+  Loupe := Graphics.TBitmap.Create;
+  Src := TPicture.Create;
+  Tile := TPicture.Create;
+  try
+    try
+      //the magnifier as a 24 bit bitmap on white
+      Src.LoadFromFile(LoupeFile);
+      Loupe.PixelFormat := pf24bit;
+      Loupe.Width := Src.Width;
+      Loupe.Height := Src.Height;
+      Loupe.Canvas.Brush.Color := clWhite;
+      Loupe.Canvas.FillRect(Rect(0, 0, Loupe.Width, Loupe.Height));
+      Loupe.Canvas.Draw(0, 0, Src.Graphic);
+
+      //the list's background: colour, image repeated over it
+      Big.PixelFormat := pf24bit;
+      Big.Width := Width;
+      Big.Height := Height;
+      Big.Canvas.Brush.Color := BackColor;
+      Big.Canvas.FillRect(Rect(0, 0, Width, Height));
+      if (TileFile <> '') and FileExists(TileFile) then
+      begin
+        Tile.LoadFromFile(TileFile);
+        if (Tile.Width > 0) and (Tile.Height > 0) then
+        begin
+          y := 0;
+          while y < Height do
+          begin
+            x := 0;
+            while x < Width do
+            begin
+              Big.Canvas.Draw(x, y, Tile.Graphic);
+              Inc(x, Tile.Width);
+            end;
+            Inc(y, Tile.Height);
+          end;
+        end;
+      end;
+
+      //darkest point of the magnifier = strongest watermark
+      MinLum := 255;
+      for y := 0 to Loupe.Height - 1 do
+      begin
+        LRow := Loupe.ScanLine[y];
+        for x := 0 to Loupe.Width - 1 do
+        begin
+          Lum := (LRow[x].rgbtRed * 299 + LRow[x].rgbtGreen * 587 + LRow[x].rgbtBlue * 114) div 1000;
+          if Lum < MinLum then
+            MinLum := Lum;
+        end;
+      end;
+      if MinLum >= 250 then
+        Exit;
+
+      //blend: the darker the magnifier's pixel, the more text colour
+      Fore := ColorToRGB(TextColor);
+      fr := Fore and $FF;
+      fg := (Fore shr 8) and $FF;
+      fb := (Fore shr 16) and $FF;
+      for y := 0 to Loupe.Height - 1 do
+      begin
+        ly := LoupeY + y;
+        if (ly < 0) or (ly >= Height) then
+          Continue;
+        LRow := Loupe.ScanLine[y];
+        Row := Big.ScanLine[ly];
+        for x := 0 to Loupe.Width - 1 do
+        begin
+          lx := LoupeX + x;
+          if (lx < 0) or (lx >= Width) then
+            Continue;
+          Lum := (LRow[x].rgbtRed * 299 + LRow[x].rgbtGreen * 587 + LRow[x].rgbtBlue * 114) div 1000;
+          A := (255 - Lum) * MaxAlpha div (255 - MinLum);
+          if A <= 0 then
+            Continue;
+          Row[lx].rgbtRed := (Row[lx].rgbtRed * (255 - A) + fr * A) div 255;
+          Row[lx].rgbtGreen := (Row[lx].rgbtGreen * (255 - A) + fg * A) div 255;
+          Row[lx].rgbtBlue := (Row[lx].rgbtBlue * (255 - A) + fb * A) div 255;
+        end;
+      end;
+
+      Pic.Assign(Big);
+      Result := True;
+    except
+      Result := False;
+    end;
+  finally
+    FreeAndNil(Tile);
+    FreeAndNil(Src);
+    FreeAndNil(Loupe);
+    FreeAndNil(Big);
   end;
 end;
 

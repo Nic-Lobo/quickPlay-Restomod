@@ -97,7 +97,7 @@ type
 
 implementation
 
-uses fMain, fFav, uJUtilities, uJVirtualTree, JCLStrings, FindFile,
+uses fMain, fFav, uJUtilities, uJVirtualTree, JCLStrings, FindFile, uSettings,
   uRomUtils, uQuery, uQPVTQueryEditor, uQPVTEditor, uQPConst, uQPMiscTypes;
 
 {$R *.DFM}
@@ -382,14 +382,22 @@ end;
 {-----------------------------------------------------------------------------}
 
 procedure TFindForm.FormCreate(Sender: TObject);
+var
+  TileFile : String;
 begin
 
-  //if the find image exists, might as well load it.
-  if FileExists(MainFrm.Settings.Paths.AppDir + 'find.png') then
-  begin
-    vtFind.Background.LoadFromFile(MainFrm.Settings.Paths.AppDir + 'find.png');
-    vtFind.TreeOptions.PaintOptions := vtFind.TreeOptions.PaintOptions + [toShowBackground]
-  end;
+  //look of the ROM list (theme), with the magnifier of find.png as a faint
+  //watermark in the text colour (see MakeSearchBackground)
+  vtFind.Color := MainFrm.VTRoms.Color;
+  vtFind.Font.Color := MainFrm.VTRoms.Font.Color;
+  if MainFrm.Settings.Backgrounds.DefaultROMBG then
+    TileFile := MainFrm.Settings.Backgrounds.ROMBG
+  else
+    TileFile := '';
+  if MakeSearchBackground(vtFind.Background, MainFrm.Settings.Paths.AppDir + 'find.png', TileFile,
+       vtFind.Color, vtFind.Font.Color, Screen.Width, Screen.Height,
+       vtFind.ClientWidth - 330, 30) then
+    vtFind.TreeOptions.PaintOptions := vtFind.TreeOptions.PaintOptions + [toShowBackground];
 
   NewVf := False;
 

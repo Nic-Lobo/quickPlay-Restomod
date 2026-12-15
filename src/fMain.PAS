@@ -4488,6 +4488,7 @@ var
   i, e : Integer;
   OldStyle : TCursor;
   QueryFile : TFileName;
+  SearchTile : String;
 begin
 
   If Settings.ClearFilter then
@@ -4500,11 +4501,17 @@ begin
   Screen.Cursor := crHourGlass;
   try
 
-  if FileExists(Settings.Paths.AppDir+'find.png') then
-  begin
-    VTRoms.Background.LoadFromFile(Settings.Paths.AppDir+'find.png');
+  //background of the search results: the ROM list's own (theme) with the
+  //magnifier of find.png as a faint watermark in the text colour, top right.
+  //The picture covers the screen, so the magnifier isn't repeated.
+  if Settings.Backgrounds.DefaultROMBG then
+    SearchTile := Settings.Backgrounds.ROMBG
+  else
+    SearchTile := '';
+  if MakeSearchBackground(VTRoms.Background, Settings.Paths.AppDir + 'find.png', SearchTile,
+       VTRoms.Color, VTRoms.Font.Color, Max(Screen.Width, VTRoms.ClientWidth),
+       Max(Screen.Height, VTRoms.ClientHeight), Max(VTRoms.ClientWidth - 330, 20), 30) then
     VTRoms.TreeOptions.PaintOptions := VTRoms.TreeOptions.PaintOptions + [toShowBackground]
-  end
   else
     VTRoms.TreeOptions.PaintOptions := VTRoms.TreeOptions.PaintOptions - [toShowBackground];
 
