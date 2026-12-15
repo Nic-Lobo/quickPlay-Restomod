@@ -281,10 +281,12 @@ function MediaInfoBoxHeight(Saved, Available, Default : Integer) : Integer;
 function PaintMediaText(Memo : TMemo; var Msg : TWMCtlColor) : Boolean;
 //background of a list with search results: the list's own background (colour
 //and, if given, an image repeated over it) with the magnifier of LoupeFile
-//(find.png) once at LoupeX, LoupeY as a faint watermark in TextColor.
+//(find.png) as a faint watermark in TextColor.  The picture holds one
+//magnifier and is repeated by the list, as find.png was; with a tile image it
+//is a whole number of tiles big, so the tiles still join without seams.
 //False if LoupeFile can't be loaded (then Pic is unchanged).
 function MakeSearchBackground(Pic : TPicture; const LoupeFile, TileFile : String;
-  BackColor, TextColor : TColor; Width, Height, LoupeX, LoupeY : Integer) : Boolean;
+  BackColor, TextColor : TColor) : Boolean;
 //brightness of a colour, 0 (black) .. 255 (white).
 function ColorBrightness(aColor : TColor) : Integer;
 //Fore, or (Mode, see uJVirtualTree) black / white / grey if Fore can hardly
@@ -1715,7 +1717,7 @@ type
   PRGBRow = ^TRGBRow;
 
 function MakeSearchBackground(Pic : TPicture; const LoupeFile, TileFile : String;
-  BackColor, TextColor : TColor; Width, Height, LoupeX, LoupeY : Integer) : Boolean;
+  BackColor, TextColor : TColor) : Boolean;
 const
   MaxAlpha = 77;   //the darkest part of the magnifier: 30 % text colour
 var
@@ -1725,9 +1727,10 @@ var
   Row, LRow : PRGBRow;
   Fore : Longint;
   fr, fg, fb : Integer;
+  Width, Height, LoupeX, LoupeY : Integer;
 begin
   Result := False;
-  if not FileExists(LoupeFile) or (Width < 1) or (Height < 1) then
+  if not FileExists(LoupeFile) then
     Exit;
   Big := Graphics.TBitmap.Create;
   Loupe := Graphics.TBitmap.Create;
@@ -1744,28 +1747,39 @@ begin
       Loupe.Canvas.FillRect(Rect(0, 0, Loupe.Width, Loupe.Height));
       Loupe.Canvas.Draw(0, 0, Src.Graphic);
 
+      //size of one piece: the magnifier, or the tiles that hold it
+      Width := Loupe.Width;
+      Height := Loupe.Height;
+      if (TileFile <> '') and FileExists(TileFile) then
+      begin
+        Tile.LoadFromFile(TileFile);
+        if (Tile.Width > 0) and (Tile.Height > 0) then
+        begin
+          Width := ((Loupe.Width + Tile.Width - 1) div Tile.Width) * Tile.Width;
+          Height := ((Loupe.Height + Tile.Height - 1) div Tile.Height) * Tile.Height;
+        end;
+      end;
+      LoupeX := (Width - Loupe.Width) div 2;
+      LoupeY := (Height - Loupe.Height) div 2;
+
       //the list's background: colour, image repeated over it
       Big.PixelFormat := pf24bit;
       Big.Width := Width;
       Big.Height := Height;
       Big.Canvas.Brush.Color := BackColor;
       Big.Canvas.FillRect(Rect(0, 0, Width, Height));
-      if (TileFile <> '') and FileExists(TileFile) then
+      if (Tile.Width > 0) and (Tile.Height > 0) then
       begin
-        Tile.LoadFromFile(TileFile);
-        if (Tile.Width > 0) and (Tile.Height > 0) then
+        y := 0;
+        while y < Height do
         begin
-          y := 0;
-          while y < Height do
+          x := 0;
+          while x < Width do
           begin
-            x := 0;
-            while x < Width do
-            begin
-              Big.Canvas.Draw(x, y, Tile.Graphic);
-              Inc(x, Tile.Width);
-            end;
-            Inc(y, Tile.Height);
+            Big.Canvas.Draw(x, y, Tile.Graphic);
+            Inc(x, Tile.Width);
           end;
+          Inc(y, Tile.Height);
         end;
       end;
 

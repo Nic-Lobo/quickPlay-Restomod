@@ -395,8 +395,7 @@ begin
   else
     TileFile := '';
   if MakeSearchBackground(vtFind.Background, MainFrm.Settings.Paths.AppDir + 'find.png', TileFile,
-       vtFind.Color, vtFind.Font.Color, Screen.Width, Screen.Height,
-       vtFind.ClientWidth - 330, 30) then
+       vtFind.Color, vtFind.Font.Color) then
     vtFind.TreeOptions.PaintOptions := vtFind.TreeOptions.PaintOptions + [toShowBackground];
 
   NewVf := False;

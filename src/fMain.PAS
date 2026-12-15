@@ -4502,15 +4502,14 @@ begin
   try
 
   //background of the search results: the ROM list's own (theme) with the
-  //magnifier of find.png as a faint watermark in the text colour, top right.
-  //The picture covers the screen, so the magnifier isn't repeated.
+  //magnifier of find.png as a faint watermark in the text colour, repeated
+  //over the list as find.png was.
   if Settings.Backgrounds.DefaultROMBG then
     SearchTile := Settings.Backgrounds.ROMBG
   else
     SearchTile := '';
   if MakeSearchBackground(VTRoms.Background, Settings.Paths.AppDir + 'find.png', SearchTile,
-       VTRoms.Color, VTRoms.Font.Color, Max(Screen.Width, VTRoms.ClientWidth),
-       Max(Screen.Height, VTRoms.ClientHeight), Max(VTRoms.ClientWidth - 330, 20), 30) then
+       VTRoms.Color, VTRoms.Font.Color) then
     VTRoms.TreeOptions.PaintOptions := VTRoms.TreeOptions.PaintOptions + [toShowBackground]
   else
     VTRoms.TreeOptions.PaintOptions := VTRoms.TreeOptions.PaintOptions - [toShowBackground];
