@@ -164,8 +164,15 @@ begin
   QueryPerformanceFrequency(FFreq);
   FCtrl[0] := C0; FCtrl[1] := C1;
   FOld[0] := C0.WindowProc; C0.WindowProc := Proc0;
-  FOld[1] := C1.WindowProc; C1.WindowProc := Proc1;
+  if C1 <> nil then
+  begin
+    FOld[1] := C1.WindowProc;
+    C1.WindowProc := Proc1;
+  end;
 end;
+
+var
+  _KeyDiagDone : TList = nil;
 
 procedure TKeyDiag.Proc0(var Msg : TMessage); begin Handle(0, Msg); end;
 procedure TKeyDiag.Proc1(var Msg : TMessage); begin Handle(1, Msg); end;
@@ -217,6 +224,8 @@ begin
           ' total=' + IntToStr((TNow - FStart) * 1000 div FFreq) + 'ms';
   for I := 0 to 1 do
   begin
+    if (I = 1) and (FCtrl[1] = nil) then
+      Break;
     if I = 0 then Line := Line + ' | List:' else Line := Line + ' | Bar:';
     for J := 0 to 23 do
       if (FN[I, J] > 0) and (FT[I, J] * 1000 div FFreq >= 2) then
@@ -621,6 +630,12 @@ begin
         HasBars := True;
     if not HasBars then
       TJVTScrollBars.CreateFor(_VT^);
+  end
+  else if (_VT^.Parent <> nil) and (_KeyDiagDone.IndexOf(_VT^) < 0) then
+  begin
+    //TEST ONLY: key measurement without style for comparison
+    _KeyDiagDone.Add(_VT^);
+    TKeyDiag.Create(_VT^, nil);
   end;
   _VT^.Colors.FocusedSelectionColor := _ColourFocus;
   _VT^.Colors.FocusedSelectionBorderColor := _ColourFocus;
@@ -785,8 +800,10 @@ end;
 
 initialization
   _ReadableModes := TStringList.Create;
+  _KeyDiagDone := TList.Create;
 
 finalization
   FreeAndNil(_ReadableModes);
+  FreeAndNil(_KeyDiagDone);
 
 end.
