@@ -330,6 +330,11 @@ begin
     exit;
   end;
 
+  //the time counts from here: in search results the ROMs often belong to
+  //different systems, and then the tabs are rebuilt for every ROM - that is
+  //the slow part, so 'Skip slow images' must see it too.
+  StartTime := GetTickCount;
+
   UseQPTab := True;
 
   CurrentTab := _pgc.ActivePage.Caption;
@@ -457,7 +462,6 @@ begin
     end;
   end;
 
-  StartTime := GetTickCount;
   PopulateTab(Moveto, _pgc.Pages[Moveto].Tag);
 
   _pgc.ActivePageIndex := Moveto;
