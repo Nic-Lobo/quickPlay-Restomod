@@ -98,7 +98,7 @@ type
 
 implementation
 
-uses Windows, Messages, Controls, IniFiles, Graphics, JCLStrings, ftabImageViewer, ftabTextOnly,
+uses Windows, Messages, Controls, uJVirtualTree, IniFiles, Graphics, JCLStrings, ftabImageViewer, ftabTextOnly,
   ftabThumbBrowser, ftabQuickPlay, ftabSysEmu, uMediaTabClass, ujImages;
 
 {-----------------------------------------------------------------------------}
@@ -258,6 +258,8 @@ begin
       NewPanel.BorderStyle := bsNone;
       NewPanel.Parent := NewTab;
       NewPanel.Align := alClient;
+      //its colours come from Appearance Options -> Media Panel, not a VCL style
+      KeepOwnColours(NewPanel);
       NewPanel.Show;
     end;
 end;

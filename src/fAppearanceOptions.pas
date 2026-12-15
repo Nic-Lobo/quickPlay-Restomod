@@ -101,6 +101,9 @@ type
     cmbMediaReadable : TComboBox;
     //scrolling the ROM list: 0 show every image, 1 skip slow images
     cmbMediaScroll : TComboBox;
+    //VCL style (dark mode), item 0 = normal Windows look
+    cmbStyle : TComboBox;
+    procedure BuildStyleControls();
     function MakeReadableBox(aParent : TWinControl; const aCaption, aHint : String;
       aLeft, aTop, aBoxLeft, aWidth : Integer) : TComboBox;
     function MakeChoiceBox(aParent : TWinControl; const aCaption, aHint, aItems : String;
@@ -374,6 +377,7 @@ begin
 
   BuildMediaIconControls();
   LoadMediaPanel();
+  BuildStyleControls();
 
 end;
 
@@ -411,6 +415,12 @@ begin
         TJVTConfig(_trees[i]).Configure;
         TJVTConfig(_trees[i]).SaveToIni(Ini);
       end;
+
+      //VCL style: takes effect at the next start
+      if cmbStyle.ItemIndex <= 0 then
+        Ini.WriteString('Windows', 'VCLStyle', '')
+      else
+        Ini.WriteString('Windows', 'VCLStyle', cmbStyle.Text);
 
       if Settings.AllowWrite then
         Ini.UpdateFile();
@@ -613,6 +623,46 @@ function TFrmAppearanceOptions.MakeReadableBox(aParent : TWinControl;
 begin
   Result := MakeChoiceBox(aParent, aCaption, aHint, 'Leave as set|Black / white|Grey',
     aLeft, aTop, aBoxLeft, aWidth, 1);
+end;
+
+{-----------------------------------------------------------------------------}
+
+// Layout page: the VCL style (dark mode) - the .vsf files in styles\
+procedure TFrmAppearanceOptions.BuildStyleControls();
+var
+  i, Bottom : Integer;
+  Ini : TMemIniFile;
+  Current : String;
+  Lbl : TLabel;
+begin
+  Bottom := 0;
+  for i := 0 to TabLayout.ControlCount - 1 do
+    if TabLayout.Controls[i].Top + TabLayout.Controls[i].Height > Bottom then
+      Bottom := TabLayout.Controls[i].Top + TabLayout.Controls[i].Height;
+
+  cmbStyle := MakeChoiceBox(TabLayout, 'Style (dark mode)',
+    'Look of windows, menus, tabs and bars. The styles are the .vsf files in the '
+    + 'folder styles of QuickPlay. Takes effect at the next start.',
+    'Windows (no style)', 8, Bottom + 12, 140, 220, 0);
+  ListStyles(cmbStyle.Items);
+  cmbStyle.Items.Insert(0, 'Windows (no style)');
+
+  Ini := TMemIniFile.Create(MainFrm.Settings.Paths.SettingsFile);
+  try
+    Current := Trim(Ini.ReadString('Windows', 'VCLStyle', ''));
+  finally
+    FreeAndNil(Ini);
+  end;
+  cmbStyle.ItemIndex := 0;
+  for i := 1 to cmbStyle.Items.Count - 1 do
+    if SameText(cmbStyle.Items[i], Current) then
+      cmbStyle.ItemIndex := i;
+
+  Lbl := TLabel.Create(Self);
+  Lbl.Parent := TabLayout;
+  Lbl.Caption := '(takes effect at the next start)';
+  Lbl.Left := cmbStyle.Left + cmbStyle.Width + 8;
+  Lbl.Top := cmbStyle.Top + (cmbStyle.Height - Lbl.Height) div 2;
 end;
 
 {-----------------------------------------------------------------------------}

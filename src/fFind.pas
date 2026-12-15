@@ -388,6 +388,7 @@ begin
 
   //look of the ROM list (theme), with the magnifier of find.png as a faint
   //watermark in the text colour (see MakeSearchBackground)
+  KeepOwnColours(vtFind);
   vtFind.Color := MainFrm.VTRoms.Color;
   vtFind.Font.Color := MainFrm.VTRoms.Font.Color;
   if MainFrm.Settings.Backgrounds.DefaultROMBG then

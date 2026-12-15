@@ -2,7 +2,7 @@ Unit uJVirtualTree;
 
 interface
 
-uses SysUtils, VirtualTrees, VirtualTrees.Types, Graphics, IniFiles;
+uses SysUtils, Controls, VirtualTrees, VirtualTrees.Types, Graphics, IniFiles;
 
   procedure SetObject(Tree: TBaseVirtualTree; Node: PVirtualNode; Obj: TObject);
   function GetObject(Tree: TBaseVirtualTree; Node: PVirtualNode): TObject;
@@ -15,6 +15,11 @@ uses SysUtils, VirtualTrees, VirtualTrees.Types, Graphics, IniFiles;
   //Fore, or - if it can hardly be read on Back and Mode isn't rtOff - black /
   //white (rtBlackWhite) or a light / dark grey (rtGrey).
   function ReadableTextColour(Fore, Back : TColor; Mode : Integer) : TColor;
+
+  //with a VCL style (dark mode) the style would paint over the colours that
+  //QuickPlay sets itself (lists, media panel): this keeps them for Ctrl and
+  //everything on it.  Borders and scroll bars still follow the style.
+  procedure KeepOwnColours(Ctrl : TControl);
 
 const
   //'ReadableText' settings: what happens to text that can hardly be read
@@ -77,7 +82,7 @@ type
 implementation
 
 
-uses Classes, ujWindowsMisc;
+uses Classes, Vcl.Themes, ujWindowsMisc;
 
 var
   //ReadableText of each list (by its name): the Appearance Options make their
@@ -92,6 +97,20 @@ end;
 function RememberedReadable(const TreeName : String) : Integer;
 begin
   Result := StrToIntDef(_ReadableModes.Values[TreeName], rtBlackWhite);
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure KeepOwnColours(Ctrl : TControl);
+var
+  i : Integer;
+begin
+  if Ctrl = nil then
+    Exit;
+  Ctrl.StyleElements := Ctrl.StyleElements - [seClient, seFont];
+  if Ctrl is TWinControl then
+    for i := 0 to TWinControl(Ctrl).ControlCount - 1 do
+      KeepOwnColours(TWinControl(Ctrl).Controls[i]);
 end;
 
 {-----------------------------------------------------------------------------}
@@ -229,7 +248,10 @@ begin
   //the column headers are drawn by Windows (light), so their text keeps the
   //normal dark colour - with the list's text colour (e.g. light on a dark
   //list) it could not be read.
-  _VT^.Header.Font.Color := clWindowText;
+  //(with a VCL style the style draws the headers, then their text follows it)
+  if not TStyleManager.IsCustomStyleActive then
+    _VT^.Header.Font.Color := clWindowText;
+  KeepOwnColours(_VT^);
   _VT^.Colors.FocusedSelectionColor := _ColourFocus;
   _VT^.Colors.FocusedSelectionBorderColor := _ColourFocus;
   _VT^.Colors.UnfocusedSelectionColor := _ColourUnfocus;

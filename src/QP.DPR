@@ -81,6 +81,8 @@ uses
 
 begin
   Application.Initialize;
+  //VCL style (dark mode) from settings.ini, before any window is made
+  ApplyStyleFromSettings();
   Application.Title := QPDisplayName;
   Application.CreateForm(TMainFrm, MainFrm);
   Application.Run;

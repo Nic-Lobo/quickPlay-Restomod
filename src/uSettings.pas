@@ -287,6 +287,12 @@ function PaintMediaText(Memo : TMemo; var Msg : TWMCtlColor) : Boolean;
 //False if LoupeFile can't be loaded (then Pic is unchanged).
 function MakeSearchBackground(Pic : TPicture; const LoupeFile, TileFile : String;
   BackColor, TextColor : TColor) : Boolean;
+//VCL style (dark mode): sets the style named in settings.ini [Windows]
+//VCLStyle=, from styles\<name>.vsf in the QuickPlay folder.  Called once at
+//the start, before the windows are made (QP.dpr); empty = normal Windows look.
+procedure ApplyStyleFromSettings();
+//names of the styles in styles\ (file names without .vsf)
+procedure ListStyles(List : TStrings);
 //brightness of a colour, 0 (black) .. 255 (white).
 function ColorBrightness(aColor : TColor) : Integer;
 //Fore, or (Mode, see uJVirtualTree) black / white / grey if Fore can hardly
@@ -295,7 +301,7 @@ function ReadableTextColor(Fore, Back : TColor; Mode : Integer = 1) : TColor;
 
 implementation
 
-uses Windows, JCLFileUtils, JCLStrings, fMain, uJFile, uRom,
+uses Windows, Vcl.Themes, Vcl.Styles, JCLFileUtils, JCLStrings, fMain, uJFile, uRom,
      JclSysInfo, uJUtilities, uQPConst, uJCompression, uJVirtualTree,
      uQPCompObj, ujMiscResourceStrs;
 
@@ -1835,6 +1841,59 @@ begin
     FreeAndNil(Src);
     FreeAndNil(Loupe);
     FreeAndNil(Big);
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure ApplyStyleFromSettings();
+var
+  Ini : TMemIniFile;
+  Name, FileName : String;
+  Info : TStyleInfo;
+begin
+  Ini := TMemIniFile.Create(ExtractFilePath(ParamStr(0)) + 'dats\settings.ini');
+  try
+    Name := Trim(Ini.ReadString('Windows', 'VCLStyle', ''));
+  finally
+    FreeAndNil(Ini);
+  end;
+  if Name = '' then
+    Exit;
+  FileName := ExtractFilePath(ParamStr(0)) + 'styles\' + Name + '.vsf';
+  if not FileExists(FileName) then
+    Exit;
+  try
+    if TStyleManager.IsValidStyle(FileName, Info) then
+    begin
+      try
+        TStyleManager.LoadFromFile(FileName);
+      except
+        //already registered (e.g. linked into the exe): just use it
+      end;
+      TStyleManager.TrySetStyle(Info.Name, False);
+    end;
+  except
+    //a broken style file: stay with the normal look
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure ListStyles(List : TStrings);
+var
+  SR : TSearchRec;
+  Dir : String;
+begin
+  List.Clear;
+  Dir := ExtractFilePath(ParamStr(0)) + 'styles\';
+  if FindFirst(Dir + '*.vsf', faAnyFile, SR) = 0 then
+  try
+    repeat
+      List.Add(ChangeFileExt(SR.Name, ''));
+    until FindNext(SR) <> 0;
+  finally
+    FindClose(SR);
   end;
 end;
 
