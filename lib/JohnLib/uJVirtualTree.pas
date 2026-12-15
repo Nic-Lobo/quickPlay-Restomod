@@ -82,7 +82,7 @@ type
 implementation
 
 
-uses Classes, Vcl.Themes, ujWindowsMisc;
+uses Classes, Winapi.Windows, Winapi.UxTheme, Vcl.Themes, ujWindowsMisc;
 
 var
   //ReadableText of each list (by its name): the Appearance Options make their
@@ -255,6 +255,16 @@ begin
   //the lists also keep the normal Windows border and scroll bars: the style's
   //own scroll bars made dragging the scroll bar of a long list very slow.
   _VT^.StyleElements := [];
+  //...but dark ones when the style is dark: Windows' own dark design
+  //'DarkMode_Explorer' (documented SetWindowTheme, the name itself is not
+  //documented - should Windows ever not know it, it just stays light).
+  if TStyleManager.IsCustomStyleActive then
+  begin
+    if ColourBrightness(StyleServices.GetSystemColor(clWindow)) < 128 then
+      SetWindowTheme(_VT^.Handle, 'DarkMode_Explorer', nil)
+    else
+      SetWindowTheme(_VT^.Handle, nil, nil);
+  end;
   _VT^.Colors.FocusedSelectionColor := _ColourFocus;
   _VT^.Colors.FocusedSelectionBorderColor := _ColourFocus;
   _VT^.Colors.UnfocusedSelectionColor := _ColourUnfocus;
