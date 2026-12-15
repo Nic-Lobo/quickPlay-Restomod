@@ -1,10 +1,12 @@
 Theme Switcher - colour and font presets for QuickPlay
 ======================================================
 
-Twenty presets for the look of QuickPlay. Predefined: Dark, Big, Blue,
-Carbon, Abyss, Starfield, Scanlines, Circuit Board, Arcade Carpet, Brushed
-Metal, Blueprint, Synthwave, Brick Wall, Slate and Topographic; 16 to 20 are
-empty. All from Carbon on use the seamless background tiles in the folder
+25 presets for the look of QuickPlay. Predefined: Default (QuickPlay as
+after a fresh installation), Big Fonts, Normal Fonts (font sizes and row
+heights as after a fresh installation), Dark, Blue, and twelve with a tiled
+background: Carbon, Abyss, Starfield, Scanlines, Circuit Board, Arcade
+Carpet, Brushed Metal, Blueprint, Synthwave, Brick Wall, Slate and
+Topographic; 18 to 25 are empty. The tiled ones use the seamless background tiles in the folder
 backgrounds (QuickPlay repeats them over the whole list); they were made for
 QuickPlay and are free to use (CC0). backgrounds\make_backgrounds.py makes
 them (Python with numpy and Pillow) - only needed to change them.
@@ -57,7 +59,7 @@ Using it
   asks, closes it, writes the settings and starts it again.
 
 All changes to the presets are saved at once in themes.ini (in this folder).
-A predefined preset (1-15) that was never changed in the switcher always comes
+A predefined preset (1-17) that was never changed in the switcher always comes
 in its newest version; once changed (or renamed) it stays as you made it
 (Modified=1 in themes.ini - delete that line to get the predefined one back).
 Before each change settings.ini is copied to dats\settings.ini.themebak.

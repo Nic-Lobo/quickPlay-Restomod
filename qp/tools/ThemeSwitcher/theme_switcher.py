@@ -3,7 +3,7 @@
 """
 theme_switcher.py - colour and font presets for QuickPlay
 
-Twenty presets (fifteen of them predefined). A preset can set every
+25 presets (17 of them predefined). A preset can set every
 appearance setting that QuickPlay keeps in dats\\settings.ini: colours, fonts,
 row heights and background images of the five lists, and the colours and text
 font of the media panel. Settings that a preset does not set ("Set" not ticked)
@@ -36,7 +36,7 @@ import traceback
 TITLE = "QuickPlay Theme Switcher"
 SCRIPTDIR = os.path.dirname(os.path.abspath(__file__))
 PRESET_FILE = os.path.join(SCRIPTDIR, "themes.ini")
-PRESET_COUNT = 20
+PRESET_COUNT = 25
 
 
 # ------------------------------------------------------------
@@ -184,8 +184,33 @@ def _lists(values):
     return result
 
 
-BUILTIN_PRESETS = {
-    1: ("Dark", {
+BUILTIN_LIST = [
+    # QuickPlay as after a fresh installation (its built-in defaults)
+    ("Default", {
+        **_lists({"ColourBackground": "cl3DLight", "FontColour": "clWindowText",
+                  "ColourFocus": "clHighlight", "ColourUnFocus": "clBtnShadow",
+                  "ColourHotTrack": "clBlue", "FontName": "Segoe UI", "FontSize": "9",
+                  "FontBold": "0", "EnableBGImage": "0", "BGImage": "",
+                  "ReadableText": "1"}),
+        "VTRoms.IconSize": "20", "VTDir.IconSizeDir": "24",
+        "MediaPanel.BackColor": "clBtnFace", "MediaPanel.TextBackColor": "clBtnFace",
+        "MediaPanel.TextFontColor": "clWindowText", "MediaPanel.TextFontName": "Tahoma",
+        "MediaPanel.TextFontSize": "8", "MediaPanel.IconBackColor": "clBtnFace",
+        "MediaPanel.IconColor": "#303030", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.ReadableText": "1",
+    }),
+    ("Big Fonts", {
+        **_lists({"FontSize": "12"}),
+        "VTRoms.IconSize": "30", "VTDir.IconSizeDir": "32",
+        "MediaPanel.TextFontSize": "11",
+    }),
+    # font sizes and row heights as after a fresh installation
+    ("Normal Fonts", {
+        **_lists({"FontSize": "9"}),
+        "VTRoms.IconSize": "20", "VTDir.IconSizeDir": "24",
+        "MediaPanel.TextFontSize": "8",
+    }),
+    ("Dark", {
         **_lists({"ColourBackground": "#1e1e1e", "FontColour": "#e0e0e0",
                   "ColourFocus": "#2f6db5", "ColourUnFocus": "#505050",
                   "ColourHotTrack": "#7cc0ff", "EnableBGImage": "0"}),
@@ -193,12 +218,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#e0e0e0", "MediaPanel.IconBackColor": "#2d2d2d",
         "MediaPanel.IconColor": "#e0e0e0", "MediaPanel.ClassicTextFields": "0",
     }),
-    2: ("Big", {
-        **_lists({"FontSize": "12"}),
-        "VTRoms.IconSize": "30", "VTDir.IconSizeDir": "32",
-        "MediaPanel.TextFontSize": "11",
-    }),
-    3: ("Blue", {
+    ("Blue", {
         **_lists({"ColourBackground": "#13253b", "FontColour": "#e6eef8",
                   "ColourFocus": "#2e6fbf", "ColourUnFocus": "#3a5a80",
                   "ColourHotTrack": "#8cc8ff", "EnableBGImage": "0"}),
@@ -207,7 +227,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.IconColor": "#e6eef8", "MediaPanel.ClassicTextFields": "0",
     }),
     # with the seamless tiles in backgrounds\ (paths relative to the QuickPlay folder)
-    4: ("Carbon", {
+    ("Carbon (tiled BG)", {
         **_lists({"ColourBackground": "#1d2126", "FontColour": "#e4e8ee",
                   "ColourFocus": "#b33a3a", "ColourUnFocus": "#3c434c",
                   "ColourHotTrack": "#ff8a80", "EnableBGImage": "1",
@@ -216,7 +236,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#e4e8ee", "MediaPanel.IconBackColor": "#292e35",
         "MediaPanel.IconColor": "#e4e8ee", "MediaPanel.ClassicTextFields": "0",
     }),
-    5: ("Abyss", {
+    ("Abyss (tiled BG)", {
         **_lists({"ColourBackground": "#0e2236", "FontColour": "#d8ecff",
                   "ColourFocus": "#1f6f9f", "ColourUnFocus": "#2c5070",
                   "ColourHotTrack": "#7fd4ff", "EnableBGImage": "1",
@@ -225,7 +245,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#d8ecff", "MediaPanel.IconBackColor": "#12304a",
         "MediaPanel.IconColor": "#d8ecff", "MediaPanel.ClassicTextFields": "0",
     }),
-    6: ("Starfield", {
+    ("Starfield (tiled BG)", {
         **_lists({"ColourBackground": "#0a0814", "FontColour": "#e6e0ff",
                   "ColourFocus": "#5b3fa8", "ColourUnFocus": "#2e2648",
                   "ColourHotTrack": "#ffd27f", "EnableBGImage": "1",
@@ -234,18 +254,16 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#e6e0ff", "MediaPanel.IconBackColor": "#1c1630",
         "MediaPanel.IconColor": "#e6e0ff", "MediaPanel.ClassicTextFields": "0",
     }),
-    7: ("Scanlines", {
-        **_lists({"FontName": "Source Code Pro Semibold", "FontBold": "0",
-                  "ColourBackground": "#1c2a21", "FontColour": "#9cffb8",
+    ("Scanlines (tiled BG)", {
+        **_lists({"ColourBackground": "#1c2a21", "FontColour": "#9cffb8",
                   "ColourFocus": "#238a4e", "ColourUnFocus": "#3a5a46",
                   "ColourHotTrack": "#e8ff9a", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\scanlines.png"}),
-        "MediaPanel.TextFontName": "Source Code Pro Semibold",
         "MediaPanel.BackColor": "#1c2a21", "MediaPanel.TextBackColor": "#1c2a21",
         "MediaPanel.TextFontColor": "#9cffb8", "MediaPanel.IconBackColor": "#26382c",
         "MediaPanel.IconColor": "#9cffb8", "MediaPanel.ClassicTextFields": "0",
     }),
-    8: ("Circuit Board", {
+    ("Circuit Board (tiled BG)", {
         **_lists({"ColourBackground": "#10261a", "FontColour": "#d9f2c8",
                   "ColourFocus": "#a07a2a", "ColourUnFocus": "#2f4a37",
                   "ColourHotTrack": "#ffe08a", "EnableBGImage": "1",
@@ -254,7 +272,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#d9f2c8", "MediaPanel.IconBackColor": "#1d3a28",
         "MediaPanel.IconColor": "#d9f2c8", "MediaPanel.ClassicTextFields": "0",
     }),
-    9: ("Arcade Carpet", {
+    ("Arcade Carpet (tiled BG)", {
         **_lists({"ColourBackground": "#140e22", "FontColour": "#f2eaff",
                   "ColourFocus": "#b02a66", "ColourUnFocus": "#3a2a55",
                   "ColourHotTrack": "#4fe3e0", "EnableBGImage": "1",
@@ -263,7 +281,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#f2eaff", "MediaPanel.IconBackColor": "#2a1d44",
         "MediaPanel.IconColor": "#f2eaff", "MediaPanel.ClassicTextFields": "0",
     }),
-    10: ("Brushed Metal", {
+    ("Brushed Metal (tiled BG)", {
         **_lists({"ColourBackground": "#3a3f45", "FontColour": "#f0f3f6",
                   "ColourFocus": "#4a7fb5", "ColourUnFocus": "#5a6470",
                   "ColourHotTrack": "#ffd27f", "EnableBGImage": "1",
@@ -272,7 +290,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#f0f3f6", "MediaPanel.IconBackColor": "#3a4048",
         "MediaPanel.IconColor": "#f0f3f6", "MediaPanel.ClassicTextFields": "0",
     }),
-    11: ("Blueprint", {
+    ("Blueprint (tiled BG)", {
         **_lists({"ColourBackground": "#0f2b4a", "FontColour": "#e8f1ff",
                   "ColourFocus": "#3d7cc9", "ColourUnFocus": "#24476e",
                   "ColourHotTrack": "#ffe08a", "EnableBGImage": "1",
@@ -281,7 +299,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#e8f1ff", "MediaPanel.IconBackColor": "#1a3c63",
         "MediaPanel.IconColor": "#e8f1ff", "MediaPanel.ClassicTextFields": "0",
     }),
-    12: ("Synthwave", {
+    ("Synthwave (tiled BG)", {
         **_lists({"ColourBackground": "#120922", "FontColour": "#f5e6ff",
                   "ColourFocus": "#c2307a", "ColourUnFocus": "#3d2460",
                   "ColourHotTrack": "#3ff0f0", "EnableBGImage": "1",
@@ -290,7 +308,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#f5e6ff", "MediaPanel.IconBackColor": "#2a1548",
         "MediaPanel.IconColor": "#f5e6ff", "MediaPanel.ClassicTextFields": "0",
     }),
-    13: ("Brick Wall", {
+    ("Brick Wall (tiled BG)", {
         **_lists({"ColourBackground": "#3a221c", "FontColour": "#f2e4d8",
                   "ColourFocus": "#a8462e", "ColourUnFocus": "#5a3a30",
                   "ColourHotTrack": "#ffcf6a", "EnableBGImage": "1",
@@ -299,7 +317,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#f2e4d8", "MediaPanel.IconBackColor": "#3e2620",
         "MediaPanel.IconColor": "#f2e4d8", "MediaPanel.ClassicTextFields": "0",
     }),
-    14: ("Slate", {
+    ("Slate (tiled BG)", {
         **_lists({"ColourBackground": "#454b52", "FontColour": "#f2f4f6",
                   "ColourFocus": "#5c7a8f", "ColourUnFocus": "#5e666f",
                   "ColourHotTrack": "#a8dcff", "EnableBGImage": "1",
@@ -308,7 +326,7 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#f2f4f6", "MediaPanel.IconBackColor": "#4a5158",
         "MediaPanel.IconColor": "#f2f4f6", "MediaPanel.ClassicTextFields": "0",
     }),
-    15: ("Topographic", {
+    ("Topographic (tiled BG)", {
         **_lists({"ColourBackground": "#14281d", "FontColour": "#e2f0e0",
                   "ColourFocus": "#4f8a5b", "ColourUnFocus": "#2e4a39",
                   "ColourHotTrack": "#f0e08a", "EnableBGImage": "1",
@@ -317,7 +335,8 @@ BUILTIN_PRESETS = {
         "MediaPanel.TextFontColor": "#e2f0e0", "MediaPanel.IconBackColor": "#22402e",
         "MediaPanel.IconColor": "#e2f0e0", "MediaPanel.ClassicTextFields": "0",
     }),
-}
+]
+BUILTIN_PRESETS = {i: p for i, p in enumerate(BUILTIN_LIST, 1)}
 
 
 def resolve_image_path(qp_dir, value):
@@ -618,6 +637,25 @@ def read_simple_ini(path):
     return data
 
 
+# order of the presets: 1 = Dark, Big, Blue first (until Dec. 2026),
+# 2 = Default, Big Fonts, Normal Fonts, Dark, Blue, then the tiled ones
+PRESET_LAYOUT = 2
+
+
+def move_layout1_presets(data):
+    """themes.ini of the first order: every preset moves to its new place, none
+    is lost (Dark 1->4, Big 2->2, Blue 3->5, 4..15 -> 6..17, own 16..20 -> 18..22)."""
+    def new_place(old):
+        if old <= 3:
+            return {1: 4, 2: 2, 3: 5}[old]
+        return old + 2
+    moved = {k: v for k, v in data.items() if not k.startswith("Preset")}
+    for k, v in data.items():
+        if k.startswith("Preset") and k[6:].isdigit():
+            moved[f"Preset{new_place(int(k[6:]))}"] = v
+    return moved
+
+
 class PresetStore:
     def __init__(self, path=PRESET_FILE):
         self.path = path
@@ -628,10 +666,12 @@ class PresetStore:
         self.load()
 
     def load(self):
-        """A predefined preset (1-15) comes from this script unless it was
+        """A predefined preset (1-17) comes from this script unless it was
         changed in the switcher (Modified=1 in themes.ini) - so new versions of
         the predefined presets arrive by themselves."""
         data = read_simple_ini(self.path)
+        if data.get("Settings", {}).get("Layout", "1").strip() == "1":
+            data = move_layout1_presets(data)
         self.presets = []
         self.modified = set()
         for n in range(1, PRESET_COUNT + 1):
@@ -664,6 +704,9 @@ class PresetStore:
         out = ["; QuickPlay Theme Switcher presets (made by theme_switcher.py).",
                "; Colours: #rrggbb or a Delphi colour name (e.g. clBtnFace).",
                "; Settings that are missing stay as they are when a preset is applied.",
+               "",
+               "[Settings]",
+               f"Layout={PRESET_LAYOUT}",
                ""]
         for n, (name, values) in enumerate(self.presets, 1):
             out.append(f"[Preset{n}]")
@@ -1043,7 +1086,7 @@ class SwitcherApp:
         left = ttk.Frame(self.root, padding=(8, 8, 4, 8))
         left.grid(row=0, column=0, sticky="ns")
         ttk.Label(left, text="Presets").grid(row=0, column=0, sticky="w")
-        self.preset_list = tk.Listbox(left, height=PRESET_COUNT, width=22,
+        self.preset_list = tk.Listbox(left, height=PRESET_COUNT, width=30,
                                       exportselection=False, activestyle="none")
         self.preset_list.grid(row=1, column=0, sticky="nsew")
         self.preset_list.bind("<<ListboxSelect>>", self.on_preset_selected)

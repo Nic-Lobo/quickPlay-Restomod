@@ -1,6 +1,6 @@
 @echo off
 setlocal
-rem QuickPlay tool: opens the Theme Switcher (theme_switcher.py) - twenty presets for
+rem QuickPlay tool: opens the Theme Switcher (theme_switcher.py) - 25 presets for
 rem the colours and fonts of QuickPlay (lists and media panel).
 rem Tool dialog: no parameters needed.
 rem Needs Python 3 with tkinter (part of the Python installer from python.org).
