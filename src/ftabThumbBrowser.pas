@@ -32,7 +32,7 @@ type
 
 implementation
 
-uses ShellAPI, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha;
+uses ShellAPI, Vcl.Themes, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha;
 
 {$R *.dfm}
 
@@ -314,5 +314,11 @@ begin
     inherited;
 end;
 
+
+initialization
+  //with a VCL style (dark mode) the thumbnails get no style hook: the style's
+  //scroll bars made dragging the scroll bar jerk badly.  The plain TStyleHook
+  //does nothing, so the normal Windows scroll bars are used.
+  TStyleManager.Engine.RegisterStyleHook(TJvImagesViewer, TStyleHook);
 
 end.
