@@ -204,7 +204,7 @@ begin
   if ImageList.Count = 0 then
   begin
     //no images found, load the 'no images thing'
-    imgViewer.Picture.LoadFromFile(MainFrm.Settings.Paths.AppDir + 'noimagefound.jpg');
+    imgViewer.Picture.LoadFromFile(uPngAlpha.NoImageFile(MainFrm.Settings.Paths.AppDir));
     PanImgControls.Hide;
     TimerImgs.Enabled := False;
   end

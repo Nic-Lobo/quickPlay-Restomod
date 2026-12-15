@@ -32,7 +32,7 @@ type
 
 implementation
 
-uses ShellAPI, ujFile, uJImages, fMain, uQPCompObj, uSettings;
+uses ShellAPI, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha;
 
 {$R *.dfm}
 
@@ -71,7 +71,7 @@ begin
   begin
     //no files were found.. shit one.
     jvThumb.Clear;
-    imgViewer.Picture.LoadFromFile(MainFrm.Settings.Paths.AppDir + 'noimagefound.jpg');
+    imgViewer.Picture.LoadFromFile(uPngAlpha.NoImageFile(MainFrm.Settings.Paths.AppDir));
     ImgViewer.Show;
     jvThumb.Hide;
   end

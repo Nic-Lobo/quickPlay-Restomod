@@ -19,9 +19,13 @@ uses Classes;
 //is left unchanged.
 function IsPngStream(Stream : TStream) : Boolean;
 
+//The image shown when a media tab finds nothing: noimagefound.png in the
+//QuickPlay folder if there is one (may be transparent), else noimagefound.jpg.
+function NoImageFile(const AppDir : String) : String;
+
 implementation
 
-uses Graphics, pngimage, GraphicEx;
+uses SysUtils, Graphics, pngimage, GraphicEx;
 
 const
   PngSignature : array[0..7] of Byte = ($89, $50, $4E, $47, $0D, $0A, $1A, $0A);
@@ -48,6 +52,15 @@ begin
   finally
     Stream.Position := Pos;
   end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+function NoImageFile(const AppDir : String) : String;
+begin
+  Result := IncludeTrailingPathDelimiter(AppDir) + 'noimagefound.png';
+  if not FileExists(Result) then
+    Result := IncludeTrailingPathDelimiter(AppDir) + 'noimagefound.jpg';
 end;
 
 {-----------------------------------------------------------------------------}
