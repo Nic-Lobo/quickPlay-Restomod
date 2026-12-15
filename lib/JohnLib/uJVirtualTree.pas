@@ -327,6 +327,11 @@ begin
   if Ctrl = nil then
     Exit;
   Ctrl.StyleElements := Ctrl.StyleElements - [seClient, seFont];
+  //text fields: no style at all.  The style's scroll bars of a memo are extra
+  //windows, and one of them stayed as a dark bar in the middle of the media
+  //panel (where the memo's scroll bar was before the form got its size).
+  if Ctrl is TCustomMemo then
+    Ctrl.StyleElements := [];
   if Ctrl is TWinControl then
     for i := 0 to TWinControl(Ctrl).ControlCount - 1 do
       KeepOwnColours(TWinControl(Ctrl).Controls[i]);
