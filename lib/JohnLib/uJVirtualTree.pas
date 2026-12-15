@@ -2,7 +2,7 @@ Unit uJVirtualTree;
 
 interface
 
-uses SysUtils, Classes, Controls, StdCtrls, ExtCtrls, VirtualTrees, VirtualTrees.Types, Graphics, IniFiles;
+uses SysUtils, Classes, Winapi.Messages, Controls, StdCtrls, ExtCtrls, VirtualTrees, VirtualTrees.Types, Graphics, IniFiles;
 
   procedure SetObject(Tree: TBaseVirtualTree; Node: PVirtualNode; Obj: TObject);
   function GetObject(Tree: TBaseVirtualTree; Node: PVirtualNode): TObject;
@@ -118,7 +118,7 @@ type
 implementation
 
 
-uses Winapi.Windows, Winapi.Messages, Forms, Vcl.Themes, ujWindowsMisc, uJUtilities;
+uses Winapi.Windows, Forms, Vcl.Themes, ujWindowsMisc, uJUtilities;
 
 type
   //access to the list's protected RangeX / RangeY (size of the content)
