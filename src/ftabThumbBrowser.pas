@@ -36,6 +36,69 @@ uses ShellAPI, Vcl.Themes, uJUtilities, ujFile, uJImages, fMain, uQPCompObj, uSe
 
 {$R *.dfm}
 
+{ With a VCL style (dark mode) every scroll step of the thumbnails sends about
+  four WM_NCPAINT (frame and scroll bars), and each costs ~0.5 ms: dragging
+  the scroll bar spent most of its time there and jerked.  While the scroll
+  box is dragged the frame is not repainted; Windows draws the moving scroll
+  box itself.  When the drag ends the frame is repainted once. }
+type
+  TThumbNCFilter = class
+  private
+    FCtrl : TWinControl;
+    FOld : TWndMethod;
+    FTracking : Boolean;
+    FPending : Boolean;
+    procedure Proc(var Msg : TMessage);
+  public
+    constructor Create(C : TWinControl);
+  end;
+
+constructor TThumbNCFilter.Create(C : TWinControl);
+begin
+  inherited Create;
+  FCtrl := C;
+  FOld := C.WindowProc;
+  C.WindowProc := Proc;
+end;
+
+procedure TThumbNCFilter.Proc(var Msg : TMessage);
+begin
+  case Msg.Msg of
+    WM_VSCROLL, WM_HSCROLL :
+      case LoWord(Msg.WParam) of
+        SB_THUMBTRACK : FTracking := True;
+        SB_ENDSCROLL :
+          if FTracking then
+          begin
+            FTracking := False;
+            FOld(Msg);
+            if FPending and FCtrl.HandleAllocated then
+              RedrawWindow(FCtrl.Handle, nil, 0, RDW_FRAME or RDW_INVALIDATE or RDW_NOCHILDREN);
+            FPending := False;
+            Exit;
+          end;
+      end;
+    WM_NCPAINT :
+      if FTracking then
+      begin
+        FPending := True;
+        Msg.Result := 0;
+        Exit;
+      end;
+    WM_CANCELMODE, WM_CAPTURECHANGED :
+      if FTracking then
+      begin
+        FTracking := False;
+        FOld(Msg);
+        if FPending and FCtrl.HandleAllocated then
+          RedrawWindow(FCtrl.Handle, nil, 0, RDW_FRAME or RDW_INVALIDATE or RDW_NOCHILDREN);
+        FPending := False;
+        Exit;
+      end;
+  end;
+  FOld(Msg);
+end;
+
 { ---- TEST ONLY (dark mode branch): measures where the time goes while the
   thumbnails are scrolled.  Writes one line per scroll drag to qp.log. ---- }
 type
@@ -366,6 +429,10 @@ begin
 
   //remember the height of the info text for all media tabs.
   SplitInfo.OnMoved := SplitInfoMoved;
+
+  //dark mode: no frame repaints while the scroll box is dragged
+  if TStyleManager.IsCustomStyleActive then
+    TThumbNCFilter.Create(jvThumb);  //lives as long as the program
 
   //TEST ONLY: scroll measurement (see TScrollDiag)
   TScrollDiag.Create(jvThumb, PanImageArea, Self);  //lives as long as the program
