@@ -203,13 +203,13 @@ BUILTIN_PRESETS = {
     }),
     # with the seamless tiles in backgrounds\ (paths relative to the QuickPlay folder)
     4: ("Carbon", {
-        **_lists({"ColourBackground": "#1f2124", "FontColour": "#e4e7ea",
-                  "ColourFocus": "#b33a3a", "ColourUnFocus": "#3e4247",
+        **_lists({"ColourBackground": "#1d2126", "FontColour": "#e4e8ee",
+                  "ColourFocus": "#b33a3a", "ColourUnFocus": "#3c434c",
                   "ColourHotTrack": "#ff8a80", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\carbon.png"}),
-        "MediaPanel.BackColor": "#141618", "MediaPanel.TextBackColor": "#1f2124",
-        "MediaPanel.TextFontColor": "#e4e7ea", "MediaPanel.IconBackColor": "#2a2d31",
-        "MediaPanel.IconColor": "#d6dadf", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.BackColor": "#13161a", "MediaPanel.TextBackColor": "#1d2126",
+        "MediaPanel.TextFontColor": "#e4e8ee", "MediaPanel.IconBackColor": "#292e35",
+        "MediaPanel.IconColor": "#d4dbe4", "MediaPanel.ClassicTextFields": "0",
     }),
     5: ("Abyss", {
         **_lists({"ColourBackground": "#0e2236", "FontColour": "#d8ecff",
@@ -322,7 +322,7 @@ RETIRED_PRESETS = {"Wood": "wood.png"}
 # the colours of earlier versions of a predefined preset: a saved preset that
 # still has exactly these is updated to the new definition
 OLD_BUILTIN_MARKS = {
-    "Carbon": ("VTRoms.ColourBackground", ("#1b1b1b", "#262d36")),
+    "Carbon": ("VTRoms.ColourBackground", ("#1b1b1b", "#262d36", "#1f2124")),
     "Slate": ("VTRoms.ColourBackground", ("#2c3035",)),
     "Scanlines": ("VTRoms.ColourBackground", ("#111a14",)),
 }

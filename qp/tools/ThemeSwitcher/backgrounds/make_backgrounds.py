@@ -340,7 +340,7 @@ def topographic():
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else HERE
-    for name, make in (("carbon", carbon), ("deep_sea", deep_sea), ("scanlines", scanlines),
+    for name, make in (("carbon", carbon_blue), ("deep_sea", deep_sea), ("scanlines", scanlines),
                        ("starfield", starfield), ("circuit_board", circuit_board),
                        ("arcade_carpet", arcade_carpet), ("brushed_metal", brushed_metal),
                        ("blueprint", blueprint), ("synthwave_grid", synthwave_grid),
