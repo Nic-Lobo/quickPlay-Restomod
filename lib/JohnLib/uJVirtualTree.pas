@@ -332,6 +332,9 @@ begin
   //panel (where the memo's scroll bar was before the form got its size).
   if Ctrl is TCustomMemo then
     Ctrl.StyleElements := [];
+  //the thumbnails: the style's scroll bars made scrolling jerk badly
+  if SameText(Ctrl.ClassName, 'TJvImagesViewer') then
+    Ctrl.StyleElements := [];
   if Ctrl is TWinControl then
     for i := 0 to TWinControl(Ctrl).ControlCount - 1 do
       KeepOwnColours(TWinControl(Ctrl).Controls[i]);
