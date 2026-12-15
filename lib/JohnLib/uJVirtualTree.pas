@@ -252,6 +252,9 @@ begin
   if not TStyleManager.IsCustomStyleActive then
     _VT^.Header.Font.Color := clWindowText;
   KeepOwnColours(_VT^);
+  //the lists also keep the normal Windows border and scroll bars: the style's
+  //own scroll bars made dragging the scroll bar of a long list very slow.
+  _VT^.StyleElements := [];
   _VT^.Colors.FocusedSelectionColor := _ColourFocus;
   _VT^.Colors.FocusedSelectionBorderColor := _ColourFocus;
   _VT^.Colors.UnfocusedSelectionColor := _ColourUnfocus;
