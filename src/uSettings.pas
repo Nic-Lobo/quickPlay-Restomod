@@ -1893,7 +1893,7 @@ begin
       List.Add(ChangeFileExt(SR.Name, ''));
     until FindNext(SR) <> 0;
   finally
-    FindClose(SR);
+    System.SysUtils.FindClose(SR);
   end;
 end;
 
