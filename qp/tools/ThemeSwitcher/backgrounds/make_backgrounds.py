@@ -51,14 +51,15 @@ def colour(base, shade):
     return b[None, None, :] * (1 + shade[:, :, None])
 
 
-def carbon():
-    """dark metal mesh with hexagonal holes (like a speaker grille), lit from
-    the top left.  The tile is 240x249 so that the hexagons repeat exactly."""
-    a = 12.0                          # distance of neighbouring holes
-    cols, rows = 20, 24               # 20 * 12 = 240;  24 rows of 10.39 px ~ 249
-    w, h = int(cols * a), 249
+def carbon(a=11.0, cols=22, rows=26, tint=(1.0, 1.0, 1.0)):
+    """dark metal mesh with rounded hexagonal holes (like a speaker grille):
+    each hole has a raised rim, lit from above, so a bright arc sits on top of
+    every hole.  cols * a and rows * (a * 0.866) are the tile size, so the
+    holes repeat exactly (default 242 x 248)."""
+    w = int(round(cols * a))
+    h = int(round(rows * a * 0.8660254))
     pitch = h / rows
-    ss = 3                            # computed 3x finer, then reduced (smooth edges)
+    ss = 3
     y, x = np.mgrid[0:h * ss, 0:w * ss].astype(float) / ss + 0.5 / ss
     best = np.full(x.shape, 1e9)
     bdx = np.zeros_like(x)
@@ -78,22 +79,35 @@ def carbon():
             best = np.where(closer, d2, best)
             bdx = np.where(closer, dx, bdx)
             bdy = np.where(closer, dy, bdy)
-    # hexagon distance (flat sides towards the neighbours)
     hexd = np.maximum.reduce([np.abs(bdx),
                               np.abs(0.5 * bdx + 0.866 * bdy),
                               np.abs(0.5 * bdx - 0.866 * bdy)])
-    hole_r = 0.36 * a
-    dist = np.sqrt(best) + 1e-6
-    nx, ny = bdx / dist, bdy / dist
-    light = nx * 0.7 + ny * 0.7          # > 0: bottom right of the hole, faces the light
-    shade = np.full(x.shape, 0.10)        # the metal between the holes
-    shade -= 0.10 * (hexd / (a / 2))      # a little darker towards the next hole
-    bevel = (hexd >= hole_r) & (hexd < hole_r + 1.4)
-    shade = np.where(bevel, 0.10 + 0.45 * light, shade)
-    inside = hexd < hole_r
-    shade = np.where(inside, -0.62 + 0.18 * np.clip(ny, -1, 1) * (hexd / hole_r), shade)
-    shade = shade.reshape(h, ss, w, ss).mean(axis=(1, 3))
-    return to_image(colour("#3a3f47", shade))     # a little blue
+    d = (0.55 * hexd + 0.45 * np.sqrt(best)) / a          # rounded hexagon, 0..~0.5
+    # height: a rounded rim around each hole, the hole itself deep
+    rim = np.exp(-((d - 0.38) / 0.11) ** 2)
+    hole = np.clip((0.30 - d) / 0.05, 0, 1)               # 1 inside the hole
+    height = rim - 0.6 * hole
+    gy, gx = np.gradient(height, 1.0 / ss)
+    nx, ny, nz = -gx * 2.5, -gy * 2.5, np.ones_like(gx)
+    norm = np.sqrt(nx ** 2 + ny ** 2 + nz ** 2)
+    light = np.array([-0.55, -0.65, 0.5])                  # from the top left
+    light /= np.linalg.norm(light)
+    lam = np.clip((nx * light[0] + ny * light[1] + nz * light[2]) / norm, 0, 1)
+    shadow = np.clip(-(nx * light[0] + ny * light[1]) / norm, 0, 1)
+    lum = 16 + 14 * rim + 120 * lam ** 4 * rim - 10 * shadow * rim   # bright crescent top left
+    lum = np.where(hole > 0, lum * (1 - hole) + hole * 11, lum)      # holes very dark, not black
+    lum += 5 * np.random.default_rng(2).standard_normal(lum.shape) # grain
+    lum = lum.reshape(h, ss, w, ss).mean(axis=(1, 3))
+    rgb = lum[:, :, None] * np.array(tint)[None, None, :]
+    return to_image(rgb)
+
+
+def carbon_blue():
+    return carbon(tint=(0.92, 0.97, 1.08))
+
+
+def carbon_large():
+    return carbon(a=14.0, cols=18, rows=20)
 
 
 def deep_sea():
@@ -273,11 +287,11 @@ def blueprint():
 def synthwave_grid():
     """dark purple with a glowing neon grid (magenta across, cyan down)"""
     y, x = np.mgrid[0:SIZE, 0:SIZE].astype(float)
-    cell = 32
+    cell = 16
     dy = np.abs((y % cell) - cell / 2) - cell / 2      # 0 on a line
     dx = np.abs((x % cell) - cell / 2) - cell / 2
-    glow_h = np.exp(-(dy ** 2) / 2.0) + 0.35 * np.exp(-(dy ** 2) / 18.0)
-    glow_v = np.exp(-(dx ** 2) / 2.0) + 0.35 * np.exp(-(dx ** 2) / 18.0)
+    glow_h = np.exp(-(dy ** 2) / 1.2) + 0.30 * np.exp(-(dy ** 2) / 8.0)
+    glow_v = np.exp(-(dx ** 2) / 1.2) + 0.30 * np.exp(-(dx ** 2) / 8.0)
     base = np.array([18, 9, 34], float)[None, None, :]
     magenta = np.array([150, 30, 120], float)[None, None, :]
     cyan = np.array([20, 120, 140], float)[None, None, :]
@@ -308,8 +322,8 @@ def slate():
     n1 = periodic_noise(SIZE, 0.7, 101)
     n2 = periodic_noise(SIZE, 2.0, 102)
     veins = 1 - np.abs(periodic_noise(SIZE, 1.8, 103, max_freq=12))
-    shade = 0.09 * n1 + 0.08 * n2 + 0.10 * veins ** 14
-    return to_image(colour("#2c3035", shade))
+    shade = 0.13 * n1 + 0.10 * n2 + 0.16 * veins ** 14
+    return to_image(colour("#454b52", shade))
 
 
 def topographic():

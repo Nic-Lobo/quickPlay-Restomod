@@ -203,13 +203,13 @@ BUILTIN_PRESETS = {
     }),
     # with the seamless tiles in backgrounds\ (paths relative to the QuickPlay folder)
     4: ("Carbon", {
-        **_lists({"ColourBackground": "#262d36", "FontColour": "#e4e9f0",
-                  "ColourFocus": "#b33a3a", "ColourUnFocus": "#4a5462",
+        **_lists({"ColourBackground": "#1f2124", "FontColour": "#e4e7ea",
+                  "ColourFocus": "#b33a3a", "ColourUnFocus": "#3e4247",
                   "ColourHotTrack": "#ff8a80", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\carbon.png"}),
-        "MediaPanel.BackColor": "#1a1f26", "MediaPanel.TextBackColor": "#262d36",
-        "MediaPanel.TextFontColor": "#e4e9f0", "MediaPanel.IconBackColor": "#323a46",
-        "MediaPanel.IconColor": "#d6dde6", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.BackColor": "#141618", "MediaPanel.TextBackColor": "#1f2124",
+        "MediaPanel.TextFontColor": "#e4e7ea", "MediaPanel.IconBackColor": "#2a2d31",
+        "MediaPanel.IconColor": "#d6dadf", "MediaPanel.ClassicTextFields": "0",
     }),
     5: ("Abyss", {
         **_lists({"ColourBackground": "#0e2236", "FontColour": "#d8ecff",
@@ -293,12 +293,12 @@ BUILTIN_PRESETS = {
         "MediaPanel.IconColor": "#f2e4d8", "MediaPanel.ClassicTextFields": "0",
     }),
     14: ("Slate", {
-        **_lists({"ColourBackground": "#2c3035", "FontColour": "#e6e9ec",
-                  "ColourFocus": "#5c7a8f", "ColourUnFocus": "#4a525a",
-                  "ColourHotTrack": "#9fd3ff", "EnableBGImage": "1",
+        **_lists({"ColourBackground": "#454b52", "FontColour": "#f2f4f6",
+                  "ColourFocus": "#5c7a8f", "ColourUnFocus": "#5e666f",
+                  "ColourHotTrack": "#a8dcff", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\slate.png"}),
-        "MediaPanel.BackColor": "#1b1e21", "MediaPanel.TextBackColor": "#25292d",
-        "MediaPanel.TextFontColor": "#e6e9ec", "MediaPanel.IconBackColor": "#353a40",
+        "MediaPanel.BackColor": "#2a2e33", "MediaPanel.TextBackColor": "#3a4046",
+        "MediaPanel.TextFontColor": "#f2f4f6", "MediaPanel.IconBackColor": "#4a5158",
         "MediaPanel.IconColor": "#d8dde2", "MediaPanel.ClassicTextFields": "0",
     }),
     15: ("Topographic", {
@@ -322,8 +322,9 @@ RETIRED_PRESETS = {"Wood": "wood.png"}
 # the colours of earlier versions of a predefined preset: a saved preset that
 # still has exactly these is updated to the new definition
 OLD_BUILTIN_MARKS = {
-    "Carbon": ("VTRoms.ColourBackground", "#1b1b1b"),
-    "Scanlines": ("VTRoms.ColourBackground", "#111a14"),
+    "Carbon": ("VTRoms.ColourBackground", ("#1b1b1b", "#262d36")),
+    "Slate": ("VTRoms.ColourBackground", ("#2c3035",)),
+    "Scanlines": ("VTRoms.ColourBackground", ("#111a14",)),
 }
 
 
@@ -646,7 +647,7 @@ class PresetStore:
                 name = RENAMED_PRESETS[name]
             mark = OLD_BUILTIN_MARKS.get(name)
             if n in BUILTIN_PRESETS and BUILTIN_PRESETS[n][0] == name and mark and \
-                    sec.get(mark[0], "").lower() == mark[1]:
+                    sec.get(mark[0], "").lower() in mark[1]:
                 # saved from an older version of this predefined preset
                 self.presets.append((name, dict(BUILTIN_PRESETS[n][1])))
                 continue
