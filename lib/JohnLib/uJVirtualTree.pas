@@ -53,6 +53,8 @@ type
     FHasPendingX, FHasPendingY : Boolean;
     FUpdating : Boolean;
     FLast : array[0..5] of Int64;
+    FFreq, FLastApply : Int64;
+    function NowMs : Int64;
     procedure VTScroll(Sender : TBaseVirtualTree; DeltaX, DeltaY : Integer);
     procedure BarScroll(Sender : TObject; ScrollCode : TScrollCode; var ScrollPos : Integer);
     procedure Tick(Sender : TObject);
@@ -168,11 +170,11 @@ begin
   FTimer.OnTimer := Tick;
   FTimer.Enabled := True;
 
-  //dragging the thumb: the list follows with the latest position whenever no
-  //more mouse moves are waiting (a timer only runs then) - instead of drawing
-  //the whole list for every single mouse move
+  //dragging the thumb: the list follows at most every 15 ms with the latest
+  //position - instead of drawing the whole list for every single mouse move
+  QueryPerformanceFrequency(FFreq);
   FApply := TTimer.Create(Self);
-  FApply.Interval := 1;
+  FApply.Interval := 15;
   FApply.Enabled := False;
   FApply.OnTimer := ApplyPending;
 
@@ -235,10 +237,16 @@ begin
   UpdateBars();
 end;
 
+function TJVTScrollBars.NowMs : Int64;
+var
+  C : Int64;
+begin
+  QueryPerformanceCounter(C);
+  Result := C * 1000 div FFreq;
+end;
+
 procedure TJVTScrollBars.BarScroll(Sender : TObject; ScrollCode : TScrollCode;
   var ScrollPos : Integer);
-var
-  Msg : TMsg;
 begin
   if FUpdating then
     Exit;
@@ -254,11 +262,13 @@ begin
       FPendingX := ScrollPos;
       FHasPendingX := True;
     end;
-    //more mouse moves waiting: skip this position, the next one follows at
-    //once (the list is only drawn for the newest position)
-    if PeekMessage(Msg, 0, WM_MOUSEMOVE, WM_MOUSEMOVE, PM_NOREMOVE) then
+    //at most one position every 15 ms (about the refresh of the screen):
+    //a position that comes sooner is kept, the timer shows the newest one.
+    //(Windows fetches the mouse moves itself while the thumb is dragged, so
+    //waiting mouse moves can't be seen here.)
+    if NowMs - FLastApply < 15 then
     begin
-      FApply.Enabled := True;     //in case no further move comes
+      FApply.Enabled := True;
       Exit;
     end;
     ApplyPending(nil);
@@ -284,6 +294,7 @@ end;
 procedure TJVTScrollBars.ApplyPending(Sender : TObject);
 begin
   FApply.Enabled := False;
+  FLastApply := NowMs;
   FUpdating := True;
   try
     if FHasPendingY then
