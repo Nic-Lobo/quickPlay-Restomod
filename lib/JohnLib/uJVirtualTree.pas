@@ -511,6 +511,8 @@ begin
   FMemo := aMemo;
   FLastCount := -1;
   TMemoAccess(FMemo).ScrollBars := ssNone;
+  //no frame: the memo has no style, its Windows frame stayed light
+  TMemoAccess(FMemo).BorderStyle := bsNone;
 
   FBar := TScrollBar.Create(Self);
   FBar.Kind := sbVertical;
@@ -557,8 +559,9 @@ begin
     Exit;
   //the text must not run under the bar (also after the memo got a new window)
   Need := FBar.Width;
-  if HiWord(SendMessage(FMemo.Handle, EM_GETMARGINS, 0, 0)) <> Need then
-    SendMessage(FMemo.Handle, EM_SETMARGINS, EC_RIGHTMARGIN, MakeLong(0, Need));
+  //(and a little space on the left, the frame is gone)
+  if SendMessage(FMemo.Handle, EM_GETMARGINS, 0, 0) <> MakeLong(3, Need) then
+    SendMessage(FMemo.Handle, EM_SETMARGINS, EC_LEFTMARGIN or EC_RIGHTMARGIN, MakeLong(3, Need));
 
   First := SendMessage(FMemo.Handle, EM_GETFIRSTVISIBLELINE, 0, 0);
   Count := SendMessage(FMemo.Handle, EM_GETLINECOUNT, 0, 0);
