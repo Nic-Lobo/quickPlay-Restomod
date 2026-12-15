@@ -48,7 +48,14 @@ type
     FOld : TWndMethod;
     FTracking : Boolean;
     FPending : Boolean;
-    FLastApply : Cardinal;
+    FLastApply : Int64;
+    FFreq : Int64;
+    FPendMsg : TMessage;
+    FHasPend : Boolean;
+    FTimer : TTimer;
+    function NowMs : Int64;
+    procedure ApplyPending;
+    procedure TimerTick(Sender : TObject);
     procedure Proc(var Msg : TMessage);
   public
     constructor Create(C : TWinControl);
@@ -58,13 +65,43 @@ constructor TThumbNCFilter.Create(C : TWinControl);
 begin
   inherited Create;
   FCtrl := C;
+  QueryPerformanceFrequency(FFreq);
+  FTimer := TTimer.Create(nil);
+  FTimer.Enabled := False;
+  FTimer.Interval := 15;
+  FTimer.OnTimer := TimerTick;
   FOld := C.WindowProc;
   C.WindowProc := Proc;
 end;
 
-procedure TThumbNCFilter.Proc(var Msg : TMessage);
+function TThumbNCFilter.NowMs : Int64;
 var
-  PMsg : TMsg;
+  C : Int64;
+begin
+  QueryPerformanceCounter(C);
+  Result := C * 1000 div FFreq;
+end;
+
+procedure TThumbNCFilter.ApplyPending;
+var
+  M : TMessage;
+begin
+  FTimer.Enabled := False;
+  if FHasPend then
+  begin
+    FHasPend := False;
+    FLastApply := NowMs;
+    M := FPendMsg;
+    FOld(M);
+  end;
+end;
+
+procedure TThumbNCFilter.TimerTick(Sender : TObject);
+begin
+  ApplyPending;
+end;
+
+procedure TThumbNCFilter.Proc(var Msg : TMessage);
 begin
   case Msg.Msg of
     WM_VSCROLL, WM_HSCROLL :
@@ -72,19 +109,23 @@ begin
         SB_THUMBTRACK :
           begin
             FTracking := True;
-            //the mouse has moved on already: skip this step, the next one
-            //brings the newer position (at least every 40 ms one is shown).
-            if PeekMessage(PMsg, 0, WM_MOUSEMOVE, WM_MOUSEMOVE, PM_NOREMOVE) and
-               (GetTickCount - FLastApply < 40) then
+            //at most one scroll step every 15 ms; a step that comes sooner
+            //is kept and shown by the timer (the newest one wins).
+            if NowMs - FLastApply < 15 then
             begin
+              FPendMsg := Msg;
+              FHasPend := True;
+              FTimer.Enabled := True;
               Msg.Result := 0;
               Exit;
             end;
-            FLastApply := GetTickCount;
+            FHasPend := False;
+            FLastApply := NowMs;
           end;
         SB_ENDSCROLL :
           if FTracking then
           begin
+            ApplyPending;
             FTracking := False;
             FOld(Msg);
             if FPending and FCtrl.HandleAllocated then
@@ -103,6 +144,7 @@ begin
     WM_CANCELMODE, WM_CAPTURECHANGED :
       if FTracking then
       begin
+        ApplyPending;
         FTracking := False;
         FOld(Msg);
         if FPending and FCtrl.HandleAllocated then
