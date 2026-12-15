@@ -74,6 +74,7 @@ Type
       _MediaTextFont : TFont;         //font of the text fields
       _bMediaClassicText : Boolean;   //text fields white with black text, as in QuickPlay 4.7
       _iMediaReadableText : Integer;  //rtOff / rtBlackWhite / rtGrey (uJVirtualTree)
+      _iMediaScrollImages : Integer;  //scrolling the ROM list: 0 every image, 1 skip slow ones
       _MediaIconBackColor : TColor;   //corner icons (manual, video) of image tabs
       _MediaIconColor : TColor;
       _iSysInfoHeight : Integer;      //height of the system information text (0 = not set)
@@ -205,6 +206,7 @@ Type
       Property MediaTextFont : TFont Read _MediaTextFont;
       Property MediaClassicText : Boolean Read _bMediaClassicText Write _bMediaClassicText;
       Property MediaReadableText : Integer Read _iMediaReadableText Write _iMediaReadableText;
+      Property MediaScrollImages : Integer Read _iMediaScrollImages Write _iMediaScrollImages;
       Procedure StyleMediaText(Memo : TMemo);
       Property MediaIconBackColor : TColor Read _MediaIconBackColor Write _MediaIconBackColor;
       Property MediaIconColor : TColor Read _MediaIconColor Write _MediaIconColor;
@@ -1594,6 +1596,7 @@ begin
   _MediaTextFont.Style := IntToFontStyle(Ini.ReadInteger('MediaPanel', 'TextFontStyle', 0));
   _bMediaClassicText := Ini.ReadBool('MediaPanel', 'ClassicTextFields', False);
   _iMediaReadableText := Ini.ReadInteger('MediaPanel', 'ReadableText', 1);
+  _iMediaScrollImages := Ini.ReadInteger('MediaPanel', 'ScrollImages', 1);
 
   _iSysInfoHeight := Ini.ReadInteger('MediaPanel', 'SysInfoHeight', 0);
   _iMediaInfoHeight := Ini.ReadInteger('MediaPanel', 'InfoTextHeight', 0);
@@ -1621,6 +1624,7 @@ begin
   Ini.WriteInteger('MediaPanel', 'TextFontStyle', FontStyleToInt(_MediaTextFont.Style));
   Ini.WriteBool('MediaPanel', 'ClassicTextFields', _bMediaClassicText);
   Ini.WriteInteger('MediaPanel', 'ReadableText', _iMediaReadableText);
+  Ini.WriteInteger('MediaPanel', 'ScrollImages', _iMediaScrollImages);
 
   Ini.WriteInteger('MediaPanel', 'SysInfoHeight', _iSysInfoHeight);
   Ini.WriteInteger('MediaPanel', 'InfoTextHeight', _iMediaInfoHeight);

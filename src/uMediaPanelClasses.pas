@@ -37,6 +37,7 @@ type
     _TimePerTab : Integer;
     _DefaultFolderImg : TJMediaFolderImg;
     _ShowInfoText : Boolean; //show the info text below images (session only)
+    _LastLoadMs : Cardinal;  //how long the last ROM took to show (ms), see LastLoadTime
 
     procedure AddPanel(fclass : TFormClass; NewTag : Integer; Caption : String);
     procedure PopulateInfoText(Sys : TJMediaSystem; TabIndex : Integer; useTab : TTabSheet);
@@ -56,6 +57,9 @@ type
     procedure AddDefaultTab(Caption : String; DefaultType : TJTabType);
     procedure BuildPageControl(SysOnly : String);overload;
     procedure BuildPageControl(ROM : PQPROM; EMU : PQPEmu; Tool : pQPtool);overload;
+    //milliseconds the media of the last ROM took to load and draw - the ROM list
+    //skips slow images (e.g. big PNGs) while it is scrolled fast.
+    property LastLoadTime : Cardinal read _LastLoadMs;
     procedure DoTabChange(Sender : TObject);
     //stops the videos of all image tabs (eg when a game or a tool is started)
     procedure StopAllVideos();
@@ -318,6 +322,7 @@ var
   UseQPTab : Boolean;
   CurrentTab : String;
   Moveto : Integer;
+  StartTime : Cardinal;
 begin
   if _pgc = nil then
   begin
@@ -452,9 +457,15 @@ begin
     end;
   end;
 
+  StartTime := GetTickCount;
   PopulateTab(Moveto, _pgc.Pages[Moveto].Tag);
 
   _pgc.ActivePageIndex := Moveto;
+
+  //draw it now: while a key is held, Windows would otherwise only draw when the
+  //key is let go (it draws when no input is waiting), so a slow image stayed.
+  _pgc.Update;
+  _LastLoadMs := GetTickCount - StartTime;
 
 end;
 

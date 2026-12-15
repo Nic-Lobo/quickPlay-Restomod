@@ -600,6 +600,8 @@ type
     _HotkeyTimer : TTimer;
     //ROM folders already checked for a link from ES-DE (folder=1 or 0)
     _ESLinkCache : TStringList;
+    //shows the media of the ROM list's current ROM a moment later (slow images)
+    _MediaDelayTimer : TTimer;
 
     //goodmerge variables
     _GoodMergeCompat : Boolean;
@@ -629,6 +631,8 @@ type
     _MAMEIconsList : TStringList;
 
     procedure ArrangeFilterBar();
+    procedure ShowMediaForROM(Node : PVirtualNode);
+    procedure MediaDelayTimerTimer(Sender : TObject);
     procedure ChangeLayout();
     procedure ClearAllDynMenus();
     procedure DisableMAMEIcons();
@@ -774,6 +778,8 @@ const
   //the original project is no longer maintained, so don't check its website
   //for updates (it would offer the older original version as an 'update').
   QPUpdateCheck = False;
+  //an image that takes longer to show (ms) counts as slow (see VTRomsChange)
+  SlowMediaMs = 40;
   DefaultFileName = 'ROMData.dat';
   LBreak = Chr(13) + Chr(10);
 
@@ -4643,6 +4649,10 @@ begin
   _MediaSearch := TJMediaSearch.Create(Settings.Paths.CfgDir);
   _MediaSearch.PageControl := pgMediaPanel;
   pgMediaPanel.OnChange := _MediaSearch.DoTabChange;
+  _MediaDelayTimer := TTimer.Create(Self);
+  _MediaDelayTimer.Enabled := False;
+  _MediaDelayTimer.Interval := 10;
+  _MediaDelayTimer.OnTimer := MediaDelayTimerTimer;
 
   //keep the ROM list (and its splitters) reachable when the window gets smaller.
   PanContent.OnResize := PanContentResize;
@@ -5270,10 +5280,6 @@ end;
 
 procedure TMainFrm.VTRomsChange(Sender: TBaseVirtualTree;
   Node: PVirtualNode);
-Var
-  ROM : TQPRom;
-  Emu : TQPEmu;
-  NodeDown : PVirtualNode;
 begin
 
   //center view ( fix )
@@ -5284,18 +5290,55 @@ begin
      (VTRoms.SelectedCount = 1) and (VTROMs.GetNodeLevel(Node) = 0) then
   Begin
 
-    ROM := TQPRom(GetObject(Sender, Node));
-    Emu := EmuList.GetEmuForROM(ROM);
-
     if GetSelectedFolder = '' then
       exit;
 
-    TimerAutoMove.Enabled := False;
-    _MediaSearch.BuildPageControl(@ROM, @Emu, nil);
-    TimerAutoMove.Enabled := _MediaSearch.AutoMove;
+    //'Skip slow images' (Appearance Options -> Media Panel): when the last image
+    //was slow to load (e.g. a big PNG), it is loaded a moment later - by the
+    //timer, which only runs when no key is waiting.  So the list keeps up with
+    //a held key, and the image shows every few entries instead of hanging.
+    if (Settings.MediaScrollImages = 1) and (_MediaSearch.LastLoadTime > SlowMediaMs) then
+    begin
+      _MediaDelayTimer.Enabled := False;
+      _MediaDelayTimer.Enabled := True;
+      Exit;
+    end;
+
+    _MediaDelayTimer.Enabled := False;
+    ShowMediaForROM(Node);
 
   End;    
      
+end;
+
+{-----------------------------------------------------------------------------}
+
+// shows the media panel's tabs for the ROM of this node
+procedure TMainFrm.ShowMediaForROM(Node : PVirtualNode);
+var
+  ROM : TQPRom;
+  Emu : TQPEmu;
+begin
+  ROM := TQPRom(GetObject(VTRoms, Node));
+  Emu := EmuList.GetEmuForROM(ROM);
+
+  TimerAutoMove.Enabled := False;
+  _MediaSearch.BuildPageControl(@ROM, @Emu, nil);
+  TimerAutoMove.Enabled := _MediaSearch.AutoMove;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// the delayed media of the ROM that is current now (see VTRomsChange)
+procedure TMainFrm.MediaDelayTimerTimer(Sender : TObject);
+var
+  Node : PVirtualNode;
+begin
+  _MediaDelayTimer.Enabled := False;
+  Node := VTRoms.FocusedNode;
+  if (Node <> nil) and (pgMediaPanel.Visible) and (VTRoms.SelectedCount = 1) and
+     (VTROMs.GetNodeLevel(Node) = 0) and (GetSelectedFolder <> '') then
+    ShowMediaForROM(Node);
 end;
 
 {-----------------------------------------------------------------------------}

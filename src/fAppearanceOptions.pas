@@ -99,8 +99,12 @@ type
     //'hard to read text' (rtOff / rtBlackWhite / rtGrey) of the lists and the media panel
     cmbListReadable : TComboBox;
     cmbMediaReadable : TComboBox;
+    //scrolling the ROM list: 0 show every image, 1 skip slow images
+    cmbMediaScroll : TComboBox;
     function MakeReadableBox(aParent : TWinControl; const aCaption, aHint : String;
       aLeft, aTop, aBoxLeft, aWidth : Integer) : TComboBox;
+    function MakeChoiceBox(aParent : TWinControl; const aCaption, aHint, aItems : String;
+      aLeft, aTop, aBoxLeft, aWidth, aDefault : Integer) : TComboBox;
     procedure BuildMediaIconControls();
     procedure colMediaTextBackChange(Sender: TObject);
     procedure FontChange(Own: TComponent; Name, Size, Style: TLabel;
@@ -591,23 +595,57 @@ begin
     + 'on the background: leave it, or black / white, or grey',
     GrpMediaIcons.Left + 9, GrpMediaIcons.Top + GrpMediaIcons.Height + 24,
     GrpMediaIcons.Left + colMediaBack.Left, colMediaBack.Width);
+
+  //images while the ROM list is scrolled with a held key
+  cmbMediaScroll := MakeChoiceBox(TabMediaPanel, 'While scrolling',
+    'Show every image: each image is drawn, scrolling gets slower with big images.'
+    + #13#10 + 'Skip slow images: small images show at every entry; big ones that '
+    + 'are slow to load show every few entries, so the list keeps moving.',
+    'Show every image|Skip slow images',
+    GrpMediaIcons.Left + 9, cmbMediaReadable.Top + cmbMediaReadable.Height + 10,
+    cmbMediaReadable.Left, cmbMediaReadable.Width, 1);
 end;
 
 {-----------------------------------------------------------------------------}
 
 function TFrmAppearanceOptions.MakeReadableBox(aParent : TWinControl;
   const aCaption, aHint : String; aLeft, aTop, aBoxLeft, aWidth : Integer) : TComboBox;
+begin
+  Result := MakeChoiceBox(aParent, aCaption, aHint, 'Leave as set|Black / white|Grey',
+    aLeft, aTop, aBoxLeft, aWidth, 1);
+end;
+
+{-----------------------------------------------------------------------------}
+
+// a drop down list with a label left of it; aItems separated by '|'
+function TFrmAppearanceOptions.MakeChoiceBox(aParent : TWinControl;
+  const aCaption, aHint, aItems : String;
+  aLeft, aTop, aBoxLeft, aWidth, aDefault : Integer) : TComboBox;
 var
   Lbl : TLabel;
+  Rest : String;
+  p : Integer;
 begin
   Result := TComboBox.Create(Self);
   Result.Parent := aParent;
   Result.Style := csDropDownList;
   Result.SetBounds(aBoxLeft, aTop, aWidth, Result.Height);
-  Result.Items.Add('Leave as set');
-  Result.Items.Add('Black / white');
-  Result.Items.Add('Grey');
-  Result.ItemIndex := 1;
+  Rest := aItems;
+  while Rest <> '' do
+  begin
+    p := Pos('|', Rest);
+    if p = 0 then
+    begin
+      Result.Items.Add(Rest);
+      Rest := '';
+    end
+    else
+    begin
+      Result.Items.Add(Copy(Rest, 1, p - 1));
+      Delete(Rest, 1, p);
+    end;
+  end;
+  Result.ItemIndex := aDefault;
   Result.Hint := aHint;
   Result.ShowHint := True;
 
@@ -630,6 +668,7 @@ begin
   chkMediaClassicText.Checked := MainFrm.Settings.MediaClassicText;
   chkMediaClassicTextClick(nil);
   cmbMediaReadable.ItemIndex := MainFrm.Settings.MediaReadableText;
+  cmbMediaScroll.ItemIndex := MainFrm.Settings.MediaScrollImages;
   colMediaTextBack.OnChange := colMediaTextBackChange;
 end;
 
@@ -667,6 +706,8 @@ begin
   MainFrm.Settings.MediaClassicText := chkMediaClassicText.Checked;
   if cmbMediaReadable.ItemIndex >= 0 then
     MainFrm.Settings.MediaReadableText := cmbMediaReadable.ItemIndex;
+  if cmbMediaScroll.ItemIndex >= 0 then
+    MainFrm.Settings.MediaScrollImages := cmbMediaScroll.ItemIndex;
 
   aFont := MainFrm.Settings.MediaTextFont;
   aFont.Name := lblMediaFontName.Caption;
@@ -703,6 +744,7 @@ begin
   chkMediaClassicText.Checked := False;
   chkMediaClassicTextClick(nil);
   cmbMediaReadable.ItemIndex := 1;
+  cmbMediaScroll.ItemIndex := 1;
   aFont := TFont.Create;
   try
     aFont.Name := 'Tahoma';
