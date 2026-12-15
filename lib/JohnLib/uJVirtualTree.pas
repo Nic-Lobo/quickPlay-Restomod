@@ -45,11 +45,15 @@ type
     FVT : TVirtualStringTree;
     FV, FH : TScrollBar;
     FTimer : TTimer;
+    FApply : TTimer;
+    FPendingX, FPendingY : Integer;
+    FHasPendingX, FHasPendingY : Boolean;
     FUpdating : Boolean;
     FLast : array[0..5] of Int64;
     procedure VTScroll(Sender : TBaseVirtualTree; DeltaX, DeltaY : Integer);
     procedure BarScroll(Sender : TObject; ScrollCode : TScrollCode; var ScrollPos : Integer);
     procedure Tick(Sender : TObject);
+    procedure ApplyPending(Sender : TObject);
   public
     constructor CreateFor(aVT : TVirtualStringTree);
     procedure UpdateBars();
@@ -161,6 +165,14 @@ begin
   FTimer.OnTimer := Tick;
   FTimer.Enabled := True;
 
+  //dragging the thumb: the list follows with the latest position whenever no
+  //more mouse moves are waiting (a timer only runs then) - instead of drawing
+  //the whole list for every single mouse move
+  FApply := TTimer.Create(Self);
+  FApply.Interval := 1;
+  FApply.Enabled := False;
+  FApply.OnTimer := ApplyPending;
+
   UpdateBars();
 end;
 
@@ -221,12 +233,49 @@ procedure TJVTScrollBars.BarScroll(Sender : TObject; ScrollCode : TScrollCode;
 begin
   if FUpdating then
     Exit;
+  if ScrollCode = scTrack then
+  begin
+    if Sender = FV then
+    begin
+      FPendingY := ScrollPos;
+      FHasPendingY := True;
+    end
+    else
+    begin
+      FPendingX := ScrollPos;
+      FHasPendingX := True;
+    end;
+    FApply.Enabled := True;
+    Exit;
+  end;
   FUpdating := True;
   try
     if Sender = FV then
-      FVT.OffsetY := -ScrollPos
+    begin
+      FHasPendingY := False;
+      FVT.OffsetY := -ScrollPos;
+    end
     else
+    begin
+      FHasPendingX := False;
       FVT.OffsetX := -ScrollPos;
+    end;
+  finally
+    FUpdating := False;
+  end;
+end;
+
+procedure TJVTScrollBars.ApplyPending(Sender : TObject);
+begin
+  FApply.Enabled := False;
+  FUpdating := True;
+  try
+    if FHasPendingY then
+      FVT.OffsetY := -FPendingY;
+    if FHasPendingX then
+      FVT.OffsetX := -FPendingX;
+    FHasPendingX := False;
+    FHasPendingY := False;
   finally
     FUpdating := False;
   end;
