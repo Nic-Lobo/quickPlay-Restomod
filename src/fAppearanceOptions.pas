@@ -96,6 +96,11 @@ type
     GrpMediaIcons : TGroupBox;
     colMediaIconBack : TColorBox;
     colMediaIcon : TColorBox;
+    //'hard to read text' (rtOff / rtBlackWhite / rtGrey) of the lists and the media panel
+    cmbListReadable : TComboBox;
+    cmbMediaReadable : TComboBox;
+    function MakeReadableBox(aParent : TWinControl; const aCaption, aHint : String;
+      aLeft, aTop, aBoxLeft, aWidth : Integer) : TComboBox;
     procedure BuildMediaIconControls();
     procedure colMediaTextBackChange(Sender: TObject);
     procedure FontChange(Own: TComponent; Name, Size, Style: TLabel;
@@ -191,6 +196,7 @@ begin
   ChkGridlines.Checked := Cfg.ShowGridlines;
 
   TxtSelectionCurve.Value := Cfg.SelectionCurve;
+  cmbListReadable.ItemIndex := Cfg.ReadableText;
 
   //Colour Setup
   ColBackground.Selected := Cfg.ColourBackground;
@@ -242,6 +248,8 @@ begin
   Cfg.ShowGridlines := ChkGridlines.Checked;
 
   Cfg.SelectionCurve := TxtSelectionCurve.Value;
+  if cmbListReadable.ItemIndex >= 0 then
+    Cfg.ReadableText := cmbListReadable.ItemIndex;
 
   //Colour Setup
   Cfg.ColourBackground := ColBackground.Selected;
@@ -303,6 +311,13 @@ begin
   colHotTrack.Style := colHotTrack.Style + [cbCustomColor];
   colSelected.Style := colSelected.Style + [cbCustomColor];
   colUnSelected.Style := colUnSelected.Style + [cbCustomColor];
+
+  //List Settings: text of selected rows, below 'Selection Curve'
+  cmbListReadable := MakeReadableBox(GrpOptions, 'Selection text',
+    'Text of selected rows (also of a list that is not active) when it can hardly '
+    + 'be read on the selection colour: leave it, or black / white, or grey',
+    10, TxtSelectionCurve.Top + TxtSelectionCurve.Height + 18, TxtSelectionCurve.Left,
+    GrpOptions.ClientWidth - TxtSelectionCurve.Left - 12);
 
   VTTrees.RootNodeCount := _Trees.Count;
   VTTrees.FocusedNode := VTTrees.GetFirst;
@@ -569,6 +584,38 @@ begin
   colMediaIcon := AddColour('Symbol', colMediaTextBack.Top);
   colMediaIcon.Hint := 'Colour of the book / play symbol (and the frame) of the icons';
   colMediaIcon.ShowHint := True;
+
+  //text that can hardly be read on its background (text fields, thumbnail names)
+  cmbMediaReadable := MakeReadableBox(TabMediaPanel, 'Hard to read text',
+    'Text of the text fields and the thumbnail names when it can hardly be read '
+    + 'on the background: leave it, or black / white, or grey',
+    GrpMediaIcons.Left + 9, GrpMediaIcons.Top + GrpMediaIcons.Height + 24,
+    GrpMediaIcons.Left + colMediaBack.Left, colMediaBack.Width);
+end;
+
+{-----------------------------------------------------------------------------}
+
+function TFrmAppearanceOptions.MakeReadableBox(aParent : TWinControl;
+  const aCaption, aHint : String; aLeft, aTop, aBoxLeft, aWidth : Integer) : TComboBox;
+var
+  Lbl : TLabel;
+begin
+  Result := TComboBox.Create(Self);
+  Result.Parent := aParent;
+  Result.Style := csDropDownList;
+  Result.SetBounds(aBoxLeft, aTop, aWidth, Result.Height);
+  Result.Items.Add('Leave as set');
+  Result.Items.Add('Black / white');
+  Result.Items.Add('Grey');
+  Result.ItemIndex := 1;
+  Result.Hint := aHint;
+  Result.ShowHint := True;
+
+  Lbl := TLabel.Create(Self);
+  Lbl.Parent := aParent;
+  Lbl.Caption := aCaption;
+  Lbl.Left := aLeft;
+  Lbl.Top := aTop + (Result.Height - Lbl.Height) div 2;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -582,6 +629,7 @@ begin
   ShowMediaFont(MainFrm.Settings.MediaTextFont);
   chkMediaClassicText.Checked := MainFrm.Settings.MediaClassicText;
   chkMediaClassicTextClick(nil);
+  cmbMediaReadable.ItemIndex := MainFrm.Settings.MediaReadableText;
   colMediaTextBack.OnChange := colMediaTextBackChange;
 end;
 
@@ -602,7 +650,8 @@ end;
 procedure TFrmAppearanceOptions.colMediaTextBackChange(Sender: TObject);
 begin
   ShpMediaFontColour.Brush.Color :=
-    ReadableTextColor(ShpMediaFontColour.Brush.Color, colMediaTextBack.Selected);
+    ReadableTextColor(ShpMediaFontColour.Brush.Color, colMediaTextBack.Selected,
+                      cmbMediaReadable.ItemIndex);
 end;
 
 {-----------------------------------------------------------------------------}
@@ -616,6 +665,8 @@ begin
   MainFrm.Settings.MediaIconBackColor := colMediaIconBack.Selected;
   MainFrm.Settings.MediaIconColor := colMediaIcon.Selected;
   MainFrm.Settings.MediaClassicText := chkMediaClassicText.Checked;
+  if cmbMediaReadable.ItemIndex >= 0 then
+    MainFrm.Settings.MediaReadableText := cmbMediaReadable.ItemIndex;
 
   aFont := MainFrm.Settings.MediaTextFont;
   aFont.Name := lblMediaFontName.Caption;
@@ -651,6 +702,7 @@ begin
   colMediaIcon.Selected := $00303030;
   chkMediaClassicText.Checked := False;
   chkMediaClassicTextClick(nil);
+  cmbMediaReadable.ItemIndex := 1;
   aFont := TFont.Create;
   try
     aFont.Name := 'Tahoma';

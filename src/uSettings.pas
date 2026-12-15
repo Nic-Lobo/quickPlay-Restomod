@@ -73,6 +73,7 @@ Type
       _MediaTextBackColor : TColor;   //background of the text fields
       _MediaTextFont : TFont;         //font of the text fields
       _bMediaClassicText : Boolean;   //text fields white with black text, as in QuickPlay 4.7
+      _iMediaReadableText : Integer;  //rtOff / rtBlackWhite / rtGrey (uJVirtualTree)
       _MediaIconBackColor : TColor;   //corner icons (manual, video) of image tabs
       _MediaIconColor : TColor;
       _iSysInfoHeight : Integer;      //height of the system information text (0 = not set)
@@ -203,6 +204,7 @@ Type
       Property MediaTextBackColor : TColor Read _MediaTextBackColor Write _MediaTextBackColor;
       Property MediaTextFont : TFont Read _MediaTextFont;
       Property MediaClassicText : Boolean Read _bMediaClassicText Write _bMediaClassicText;
+      Property MediaReadableText : Integer Read _iMediaReadableText Write _iMediaReadableText;
       Procedure StyleMediaText(Memo : TMemo);
       Property MediaIconBackColor : TColor Read _MediaIconBackColor Write _MediaIconBackColor;
       Property MediaIconColor : TColor Read _MediaIconColor Write _MediaIconColor;
@@ -277,8 +279,9 @@ function MediaInfoBoxHeight(Saved, Available, Default : Integer) : Integer;
 function PaintMediaText(Memo : TMemo; var Msg : TWMCtlColor) : Boolean;
 //brightness of a colour, 0 (black) .. 255 (white).
 function ColorBrightness(aColor : TColor) : Integer;
-//Fore, or black / white if Fore can hardly be read on Back.
-function ReadableTextColor(Fore, Back : TColor) : TColor;
+//Fore, or (Mode, see uJVirtualTree) black / white / grey if Fore can hardly
+//be read on Back.
+function ReadableTextColor(Fore, Back : TColor; Mode : Integer = 1) : TColor;
 
 implementation
 
@@ -1590,6 +1593,7 @@ begin
   _MediaTextFont.Color := TColor(Ini.ReadInteger('MediaPanel', 'TextFontColor', Integer(clWindowText)));
   _MediaTextFont.Style := IntToFontStyle(Ini.ReadInteger('MediaPanel', 'TextFontStyle', 0));
   _bMediaClassicText := Ini.ReadBool('MediaPanel', 'ClassicTextFields', False);
+  _iMediaReadableText := Ini.ReadInteger('MediaPanel', 'ReadableText', 1);
 
   _iSysInfoHeight := Ini.ReadInteger('MediaPanel', 'SysInfoHeight', 0);
   _iMediaInfoHeight := Ini.ReadInteger('MediaPanel', 'InfoTextHeight', 0);
@@ -1616,6 +1620,7 @@ begin
   Ini.WriteInteger('MediaPanel', 'TextFontColor', Integer(_MediaTextFont.Color));
   Ini.WriteInteger('MediaPanel', 'TextFontStyle', FontStyleToInt(_MediaTextFont.Style));
   Ini.WriteBool('MediaPanel', 'ClassicTextFields', _bMediaClassicText);
+  Ini.WriteInteger('MediaPanel', 'ReadableText', _iMediaReadableText);
 
   Ini.WriteInteger('MediaPanel', 'SysInfoHeight', _iSysInfoHeight);
   Ini.WriteInteger('MediaPanel', 'InfoTextHeight', _iMediaInfoHeight);
@@ -1657,32 +1662,23 @@ begin
   begin
     Memo.Font.Assign(_MediaTextFont);
     Memo.Color := _MediaTextBackColor;
-    Memo.Font.Color := ReadableTextColor(_MediaTextFont.Color, _MediaTextBackColor);
+    Memo.Font.Color := ReadableTextColor(_MediaTextFont.Color, _MediaTextBackColor,
+                                         _iMediaReadableText);
   end;
 end;
 
 {-----------------------------------------------------------------------------}
 
 function ColorBrightness(aColor : TColor) : Integer;
-var
-  c : Longint;
 begin
-  c := ColorToRGB(aColor);
-  Result := ((c and $FF) * 299 + ((c shr 8) and $FF) * 587 + ((c shr 16) and $FF) * 114) div 1000;
+  Result := ColourBrightness(aColor);
 end;
 
 {-----------------------------------------------------------------------------}
 
-function ReadableTextColor(Fore, Back : TColor) : TColor;
+function ReadableTextColor(Fore, Back : TColor; Mode : Integer = 1) : TColor;
 begin
-  Result := Fore;
-  //only when the text would really vanish (e.g. black on dark grey); a colour
-  //like red on dark grey stays as chosen.
-  if Abs(ColorBrightness(Fore) - ColorBrightness(Back)) < 50 then
-    if ColorBrightness(Back) < 128 then
-      Result := clWhite
-    else
-      Result := clBlack;
+  Result := ReadableTextColour(Fore, Back, Mode);
 end;
 
 {-----------------------------------------------------------------------------}

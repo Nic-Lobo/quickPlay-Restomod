@@ -10,6 +10,18 @@ uses SysUtils, VirtualTrees, VirtualTrees.Types, Graphics, IniFiles;
   //used in Incremental Search.
   function VTMin(const A, B: Integer): Integer;
 
+  //brightness of a colour, 0 (black) .. 255 (white).
+  function ColourBrightness(aColor : TColor) : Integer;
+  //Fore, or - if it can hardly be read on Back and Mode isn't rtOff - black /
+  //white (rtBlackWhite) or a light / dark grey (rtGrey).
+  function ReadableTextColour(Fore, Back : TColor; Mode : Integer) : TColor;
+
+const
+  //'ReadableText' settings: what happens to text that can hardly be read
+  rtOff = 0;
+  rtBlackWhite = 1;
+  rtGrey = 2;
+
 type
 
   PVirtualStringTree = ^TVirtualStringTree;
@@ -30,6 +42,7 @@ type
     _bEnableBGImage : Boolean;
     _BGImage : PString;
     _iSelectionCurve : Integer;
+    _iReadableText : Integer;
     Function GetBGImage() : String;
     procedure SetBGImage(value : String);
 
@@ -57,12 +70,67 @@ type
     Property PBGImage : PString read _BGImage write _BGimage;
     Property BGImageValue : String read GetBGImage write SetBGImage;
     Property SelectionCurve : Integer read _iSelectionCurve write _iSelectionCurve;
+    //text of selected rows: rtOff, rtBlackWhite, rtGrey (see ReadableTextColour)
+    Property ReadableText : Integer read _iReadableText write _iReadableText;
   end;
 
 implementation
 
 
-uses ujWindowsMisc;
+uses Classes, ujWindowsMisc;
+
+var
+  //ReadableText of each list (by its name): the Appearance Options make their
+  //own configs from the lists (LoadFromTree), and the lists don't hold it.
+  _ReadableModes : TStringList;
+
+procedure RememberReadable(const TreeName : String; Mode : Integer);
+begin
+  _ReadableModes.Values[TreeName] := IntToStr(Mode);
+end;
+
+function RememberedReadable(const TreeName : String) : Integer;
+begin
+  Result := StrToIntDef(_ReadableModes.Values[TreeName], rtBlackWhite);
+end;
+
+{-----------------------------------------------------------------------------}
+
+function ColourBrightness(aColor : TColor) : Integer;
+var
+  c : Longint;
+begin
+  c := ColorToRGB(aColor);
+  Result := ((c and $FF) * 299 + ((c shr 8) and $FF) * 587 + ((c shr 16) and $FF) * 114) div 1000;
+end;
+
+{-----------------------------------------------------------------------------}
+
+function ReadableTextColour(Fore, Back : TColor; Mode : Integer) : TColor;
+var
+  DarkBack : Boolean;
+begin
+  Result := Fore;
+  if Mode = rtOff then
+    Exit;
+  if Abs(ColourBrightness(Fore) - ColourBrightness(Back)) >= 100 then
+    Exit;
+  DarkBack := ColourBrightness(Back) < 128;
+  if Mode = rtGrey then
+  begin
+    if DarkBack then
+      Result := $00B0B0B0
+    else
+      Result := $00505050;
+  end
+  else
+  begin
+    if DarkBack then
+      Result := clWhite
+    else
+      Result := clBlack;
+  end;
+end;
 
 {-----------------------------------------------------------------------------}
 
@@ -116,6 +184,7 @@ constructor TJVTConfig.Create();
 begin
   inherited Create;
   _Font := TFont.Create;
+  _iReadableText := rtBlackWhite;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -127,6 +196,7 @@ begin
   _VT := Tree;
   _Font := TFont.Create;
   _BGImage := TmpWallPaper;
+  _iReadableText := rtBlackWhite;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -170,6 +240,12 @@ begin
   //colour (a white box stood out on dark backgrounds).
   _VT^.ButtonFillMode := fmTreeColor;
   _VT^.Colors.TreeLineColor := _Font.Color;
+  //text of selected rows: the selection colours are free, so the text is kept
+  //readable on them (if wanted).  A selected row of a list that isn't active
+  //shows the list's text colour (VirtualTrees' default was a dark colour).
+  RememberReadable(_VT^.Name, _iReadableText);
+  _VT^.Colors.SelectionTextColor := ReadableTextColour(clHighlightText, _ColourFocus, _iReadableText);
+  _VT^.Colors.UnfocusedColor := ReadableTextColour(_Font.Color, _ColourUnfocus, _iReadableText);
 
   with _VT^.TreeOptions do
   begin
@@ -221,6 +297,8 @@ begin
     _BGImage^ := Ini.ReadString(_VT^.Name, 'BGImage', '');
 
   _iSelectionCurve := Ini.ReadInteger(_VT^.Name, 'SelectionCurve', 10);
+  _iReadableText := Ini.ReadInteger(_VT^.Name, 'ReadableText', rtBlackWhite);
+  RememberReadable(_VT^.Name, _iReadableText);
 
   _ColourFocus := StringToColor( Ini.ReadString(_VT^.Name, 'ColourFocus', 'clHighLight') );
   _ColourUnFocus := StringToColor( Ini.ReadString(_VT^.Name, 'ColourUnFocus', 'clBtnShadow') );
@@ -275,6 +353,7 @@ begin
   _bShowHints := _VT^.ShowHint;
   _bEnableBGImage := (toShowBackground in _VT^.TreeOptions.PaintOptions);
   _iSelectionCurve := _VT^.SelectionCurveRadius;
+  _iReadableText := RememberedReadable(_VT^.Name);
 
 end;
 
@@ -305,9 +384,17 @@ begin
   ini.WriteBool(_VT^.Name, 'FontStrike', (fsStrikeOut in _font.Style));
 
   ini.WriteInteger(_VT^.Name, 'SelectionCurve', _iSelectionCurve);
+  ini.WriteInteger(_VT^.Name, 'ReadableText', _iReadableText);
+  RememberReadable(_VT^.Name, _iReadableText);
 end;
 
 {-----------------------------------------------------------------------------}
 
+
+initialization
+  _ReadableModes := TStringList.Create;
+
+finalization
+  FreeAndNil(_ReadableModes);
 
 end.

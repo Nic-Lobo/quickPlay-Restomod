@@ -57,10 +57,12 @@ begin
   //the file names below the thumbnails: text colour of the media panel's text
   //fields (Appearance Options -> Media Panel), readable on the background.
   if MainFrm.Settings.MediaClassicText then
-    jvThumb.Font.Color := ReadableTextColor(clWindowText, MainFrm.Settings.MediaBackColor)
+    jvThumb.Font.Color := ReadableTextColor(clWindowText, MainFrm.Settings.MediaBackColor,
+                                            MainFrm.Settings.MediaReadableText)
   else
     jvThumb.Font.Color := ReadableTextColor(MainFrm.Settings.MediaTextFont.Color,
-                                            MainFrm.Settings.MediaBackColor);
+                                            MainFrm.Settings.MediaBackColor,
+                                            MainFrm.Settings.MediaReadableText);
 
   ImgViewer.Proportional := True;
   ImgViewer.Stretch := True;

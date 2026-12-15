@@ -67,6 +67,7 @@ LIST_FIELDS = [
     ("FontBold", "Bold", "bool"),
     ("EnableBGImage", "Show background image", "bool"),
     ("BGImage", "Background image", "file"),
+    ("ReadableText", "Selection text hard to read", "readable"),
 ]
 
 # extra settings on a list's page: (section, key, title, kind)
@@ -84,6 +85,7 @@ MEDIA_FIELDS = [
     ("MediaPanel", "IconBackColor", "Corner icons: background", "tcolor_i"),
     ("MediaPanel", "IconColor", "Corner icons: symbol", "tcolor_i"),
     ("MediaPanel", "ClassicTextFields", "Original white text fields (QuickPlay 4.7)", "bool"),
+    ("MediaPanel", "ReadableText", "Text hard to read", "readable"),
 ]
 
 
@@ -166,8 +168,11 @@ QP_DEFAULTS = {
     "BackColor": "clBtnFace", "TextBackColor": "clBtnFace",
     "IconBackColor": "clBtnFace", "IconColor": "#303030",
     "TextFontName": "Tahoma", "TextFontSize": "8", "TextFontColor": "clWindowText",
-    "ClassicTextFields": "0",
+    "ClassicTextFields": "0", "ReadableText": "1",
 }
+
+# 'ReadableText' (QuickPlay): what happens to text that can hardly be read
+READABLE_CHOICES = ["Leave as set", "Black / white", "Grey"]
 
 
 def _lists(values):
@@ -184,9 +189,9 @@ BUILTIN_PRESETS = {
         **_lists({"ColourBackground": "#1e1e1e", "FontColour": "#e0e0e0",
                   "ColourFocus": "#2f6db5", "ColourUnFocus": "#505050",
                   "ColourHotTrack": "#7cc0ff", "EnableBGImage": "0"}),
-        "MediaPanel.BackColor": "#121212", "MediaPanel.TextBackColor": "#1e1e1e",
+        "MediaPanel.BackColor": "#1e1e1e", "MediaPanel.TextBackColor": "#1e1e1e",
         "MediaPanel.TextFontColor": "#e0e0e0", "MediaPanel.IconBackColor": "#2d2d2d",
-        "MediaPanel.IconColor": "#d0d0d0", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#e0e0e0", "MediaPanel.ClassicTextFields": "0",
     }),
     2: ("Big", {
         **_lists({"FontSize": "12"}),
@@ -197,9 +202,9 @@ BUILTIN_PRESETS = {
         **_lists({"ColourBackground": "#13253b", "FontColour": "#e6eef8",
                   "ColourFocus": "#2e6fbf", "ColourUnFocus": "#3a5a80",
                   "ColourHotTrack": "#8cc8ff", "EnableBGImage": "0"}),
-        "MediaPanel.BackColor": "#0b1a2b", "MediaPanel.TextBackColor": "#13253b",
+        "MediaPanel.BackColor": "#13253b", "MediaPanel.TextBackColor": "#13253b",
         "MediaPanel.TextFontColor": "#e6eef8", "MediaPanel.IconBackColor": "#1d3550",
-        "MediaPanel.IconColor": "#cfe2f7", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#e6eef8", "MediaPanel.ClassicTextFields": "0",
     }),
     # with the seamless tiles in backgrounds\ (paths relative to the QuickPlay folder)
     4: ("Carbon", {
@@ -207,34 +212,36 @@ BUILTIN_PRESETS = {
                   "ColourFocus": "#b33a3a", "ColourUnFocus": "#3c434c",
                   "ColourHotTrack": "#ff8a80", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\carbon.png"}),
-        "MediaPanel.BackColor": "#13161a", "MediaPanel.TextBackColor": "#1d2126",
+        "MediaPanel.BackColor": "#1d2126", "MediaPanel.TextBackColor": "#1d2126",
         "MediaPanel.TextFontColor": "#e4e8ee", "MediaPanel.IconBackColor": "#292e35",
-        "MediaPanel.IconColor": "#d4dbe4", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#e4e8ee", "MediaPanel.ClassicTextFields": "0",
     }),
     5: ("Abyss", {
         **_lists({"ColourBackground": "#0e2236", "FontColour": "#d8ecff",
                   "ColourFocus": "#1f6f9f", "ColourUnFocus": "#2c5070",
                   "ColourHotTrack": "#7fd4ff", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\deep_sea.png"}),
-        "MediaPanel.BackColor": "#07121f", "MediaPanel.TextBackColor": "#0e2236",
+        "MediaPanel.BackColor": "#0e2236", "MediaPanel.TextBackColor": "#0e2236",
         "MediaPanel.TextFontColor": "#d8ecff", "MediaPanel.IconBackColor": "#12304a",
-        "MediaPanel.IconColor": "#bfe6ff", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#d8ecff", "MediaPanel.ClassicTextFields": "0",
     }),
     6: ("Starfield", {
         **_lists({"ColourBackground": "#0a0814", "FontColour": "#e6e0ff",
                   "ColourFocus": "#5b3fa8", "ColourUnFocus": "#2e2648",
                   "ColourHotTrack": "#ffd27f", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\starfield.png"}),
-        "MediaPanel.BackColor": "#050409", "MediaPanel.TextBackColor": "#0d0a1a",
+        "MediaPanel.BackColor": "#0d0a1a", "MediaPanel.TextBackColor": "#0d0a1a",
         "MediaPanel.TextFontColor": "#e6e0ff", "MediaPanel.IconBackColor": "#1c1630",
-        "MediaPanel.IconColor": "#d6ccff", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#e6e0ff", "MediaPanel.ClassicTextFields": "0",
     }),
     7: ("Scanlines", {
-        **_lists({"ColourBackground": "#1c2a21", "FontColour": "#9cffb8",
+        **_lists({"FontName": "Source Code Pro Semibold", "FontBold": "0",
+                  "ColourBackground": "#1c2a21", "FontColour": "#9cffb8",
                   "ColourFocus": "#238a4e", "ColourUnFocus": "#3a5a46",
                   "ColourHotTrack": "#e8ff9a", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\scanlines.png"}),
-        "MediaPanel.BackColor": "#111a14", "MediaPanel.TextBackColor": "#1c2a21",
+        "MediaPanel.TextFontName": "Source Code Pro Semibold",
+        "MediaPanel.BackColor": "#1c2a21", "MediaPanel.TextBackColor": "#1c2a21",
         "MediaPanel.TextFontColor": "#9cffb8", "MediaPanel.IconBackColor": "#26382c",
         "MediaPanel.IconColor": "#9cffb8", "MediaPanel.ClassicTextFields": "0",
     }),
@@ -243,52 +250,52 @@ BUILTIN_PRESETS = {
                   "ColourFocus": "#a07a2a", "ColourUnFocus": "#2f4a37",
                   "ColourHotTrack": "#ffe08a", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\circuit_board.png"}),
-        "MediaPanel.BackColor": "#0a1a10", "MediaPanel.TextBackColor": "#10261a",
+        "MediaPanel.BackColor": "#10261a", "MediaPanel.TextBackColor": "#10261a",
         "MediaPanel.TextFontColor": "#d9f2c8", "MediaPanel.IconBackColor": "#1d3a28",
-        "MediaPanel.IconColor": "#e0c070", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#d9f2c8", "MediaPanel.ClassicTextFields": "0",
     }),
     9: ("Arcade Carpet", {
         **_lists({"ColourBackground": "#140e22", "FontColour": "#f2eaff",
                   "ColourFocus": "#b02a66", "ColourUnFocus": "#3a2a55",
                   "ColourHotTrack": "#4fe3e0", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\arcade_carpet.png"}),
-        "MediaPanel.BackColor": "#0c0816", "MediaPanel.TextBackColor": "#160f26",
+        "MediaPanel.BackColor": "#160f26", "MediaPanel.TextBackColor": "#160f26",
         "MediaPanel.TextFontColor": "#f2eaff", "MediaPanel.IconBackColor": "#2a1d44",
-        "MediaPanel.IconColor": "#4fe3e0", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#f2eaff", "MediaPanel.ClassicTextFields": "0",
     }),
     10: ("Brushed Metal", {
         **_lists({"ColourBackground": "#3a3f45", "FontColour": "#f0f3f6",
                   "ColourFocus": "#4a7fb5", "ColourUnFocus": "#5a6470",
                   "ColourHotTrack": "#ffd27f", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\brushed_metal.png"}),
-        "MediaPanel.BackColor": "#202428", "MediaPanel.TextBackColor": "#2c3136",
+        "MediaPanel.BackColor": "#2c3136", "MediaPanel.TextBackColor": "#2c3136",
         "MediaPanel.TextFontColor": "#f0f3f6", "MediaPanel.IconBackColor": "#3a4048",
-        "MediaPanel.IconColor": "#e0e6ec", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#f0f3f6", "MediaPanel.ClassicTextFields": "0",
     }),
     11: ("Blueprint", {
         **_lists({"ColourBackground": "#0f2b4a", "FontColour": "#e8f1ff",
                   "ColourFocus": "#3d7cc9", "ColourUnFocus": "#24476e",
                   "ColourHotTrack": "#ffe08a", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\blueprint.png"}),
-        "MediaPanel.BackColor": "#0a1e35", "MediaPanel.TextBackColor": "#0f2b4a",
+        "MediaPanel.BackColor": "#0f2b4a", "MediaPanel.TextBackColor": "#0f2b4a",
         "MediaPanel.TextFontColor": "#e8f1ff", "MediaPanel.IconBackColor": "#1a3c63",
-        "MediaPanel.IconColor": "#cfe2ff", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#e8f1ff", "MediaPanel.ClassicTextFields": "0",
     }),
     12: ("Synthwave", {
         **_lists({"ColourBackground": "#120922", "FontColour": "#f5e6ff",
                   "ColourFocus": "#c2307a", "ColourUnFocus": "#3d2460",
                   "ColourHotTrack": "#3ff0f0", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\synthwave_grid.png"}),
-        "MediaPanel.BackColor": "#0b0516", "MediaPanel.TextBackColor": "#140a24",
+        "MediaPanel.BackColor": "#140a24", "MediaPanel.TextBackColor": "#140a24",
         "MediaPanel.TextFontColor": "#f5e6ff", "MediaPanel.IconBackColor": "#2a1548",
-        "MediaPanel.IconColor": "#3ff0f0", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#f5e6ff", "MediaPanel.ClassicTextFields": "0",
     }),
     13: ("Brick Wall", {
         **_lists({"ColourBackground": "#3a221c", "FontColour": "#f2e4d8",
                   "ColourFocus": "#a8462e", "ColourUnFocus": "#5a3a30",
                   "ColourHotTrack": "#ffcf6a", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\brick_wall.png"}),
-        "MediaPanel.BackColor": "#1a0f0c", "MediaPanel.TextBackColor": "#2a1814",
+        "MediaPanel.BackColor": "#2a1814", "MediaPanel.TextBackColor": "#2a1814",
         "MediaPanel.TextFontColor": "#f2e4d8", "MediaPanel.IconBackColor": "#3e2620",
         "MediaPanel.IconColor": "#f2e4d8", "MediaPanel.ClassicTextFields": "0",
     }),
@@ -297,34 +304,19 @@ BUILTIN_PRESETS = {
                   "ColourFocus": "#5c7a8f", "ColourUnFocus": "#5e666f",
                   "ColourHotTrack": "#a8dcff", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\slate.png"}),
-        "MediaPanel.BackColor": "#2a2e33", "MediaPanel.TextBackColor": "#3a4046",
+        "MediaPanel.BackColor": "#3a4046", "MediaPanel.TextBackColor": "#3a4046",
         "MediaPanel.TextFontColor": "#f2f4f6", "MediaPanel.IconBackColor": "#4a5158",
-        "MediaPanel.IconColor": "#d8dde2", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#f2f4f6", "MediaPanel.ClassicTextFields": "0",
     }),
     15: ("Topographic", {
         **_lists({"ColourBackground": "#14281d", "FontColour": "#e2f0e0",
                   "ColourFocus": "#4f8a5b", "ColourUnFocus": "#2e4a39",
                   "ColourHotTrack": "#f0e08a", "EnableBGImage": "1",
                   "BGImage": r"tools\ThemeSwitcher\backgrounds\topographic.png"}),
-        "MediaPanel.BackColor": "#0c1a12", "MediaPanel.TextBackColor": "#14281d",
+        "MediaPanel.BackColor": "#14281d", "MediaPanel.TextBackColor": "#14281d",
         "MediaPanel.TextFontColor": "#e2f0e0", "MediaPanel.IconBackColor": "#22402e",
-        "MediaPanel.IconColor": "#d0e8c8", "MediaPanel.ClassicTextFields": "0",
+        "MediaPanel.IconColor": "#e2f0e0", "MediaPanel.ClassicTextFields": "0",
     }),
-}
-
-
-# predefined presets that were renamed: old name -> new name
-RENAMED_PRESETS = {"Deep Sea": "Abyss"}
-
-# predefined presets that were dropped again: name -> its background image
-RETIRED_PRESETS = {"Wood": "wood.png"}
-
-# the colours of earlier versions of a predefined preset: a saved preset that
-# still has exactly these is updated to the new definition
-OLD_BUILTIN_MARKS = {
-    "Carbon": ("VTRoms.ColourBackground", ("#1b1b1b", "#262d36", "#1f2124")),
-    "Slate": ("VTRoms.ColourBackground", ("#2c3035",)),
-    "Scanlines": ("VTRoms.ColourBackground", ("#111a14",)),
 }
 
 
@@ -484,7 +476,7 @@ def to_ini_value(kind, value):
         return str(v)
     if kind == "bool":
         return "1" if value in ("1", "true", "True") else "0"
-    if kind == "int":
+    if kind in ("int", "readable"):
         return str(int(value))
     return value
 
@@ -497,7 +489,7 @@ def from_ini_value(kind, text):
         return parse_tcolor(text)
     if kind == "bool":
         return "1" if text.strip().lower() in ("1", "true", "-1") else "0"
-    if kind == "int":
+    if kind in ("int", "readable"):
         try:
             return str(int(text.strip()))
         except ValueError:
@@ -514,6 +506,8 @@ def check_value(kind, value):
         return "" if re.fullmatch(r"-?\d+", value) else "number expected"
     if kind == "font":
         return "" if value else "font name expected"
+    if kind == "readable":
+        return "" if value in ("0", "1", "2") else "0, 1 or 2 expected"
     return ""
 
 
@@ -628,49 +622,40 @@ class PresetStore:
     def __init__(self, path=PRESET_FILE):
         self.path = path
         self.presets = []         # [(name, {field id: value})]
+        self.modified = set()     # indexes of presets changed in the switcher
         self.backup = None        # {field id: value or None} - the original look
         self.warnings = []
         self.load()
 
     def load(self):
+        """A predefined preset (1-15) comes from this script unless it was
+        changed in the switcher (Modified=1 in themes.ini) - so new versions of
+        the predefined presets arrive by themselves."""
         data = read_simple_ini(self.path)
         self.presets = []
+        self.modified = set()
         for n in range(1, PRESET_COUNT + 1):
             sec = data.get(f"Preset{n}")
-            if sec is None:
-                name, values = BUILTIN_PRESETS.get(n, (f"Preset {n}", {}))
+            changed = sec is not None and sec.get("Modified", "0").strip() == "1"
+            if n in BUILTIN_PRESETS and not changed:
+                name, values = BUILTIN_PRESETS[n]
                 self.presets.append((name, dict(values)))
                 continue
+            if sec is None:
+                self.presets.append((f"Preset {n}", {}))
+                continue
             name = sec.get("Name", f"Preset {n}").strip() or f"Preset {n}"
-            if name in RENAMED_PRESETS and n in BUILTIN_PRESETS and \
-                    BUILTIN_PRESETS[n][0] == RENAMED_PRESETS[name]:
-                name = RENAMED_PRESETS[name]
-            mark = OLD_BUILTIN_MARKS.get(name)
-            if n in BUILTIN_PRESETS and BUILTIN_PRESETS[n][0] == name and mark and \
-                    sec.get(mark[0], "").lower() in mark[1]:
-                # saved from an older version of this predefined preset
-                self.presets.append((name, dict(BUILTIN_PRESETS[n][1])))
-                continue
-            if n in BUILTIN_PRESETS and name == f"Preset {n}" and len(sec) == 1:
-                # an empty slot saved before this preset was predefined
-                bname, bvalues = BUILTIN_PRESETS[n]
-                self.presets.append((bname, dict(bvalues)))
-                continue
-            if name in RETIRED_PRESETS and RETIRED_PRESETS[name] in \
-                    sec.get("VTRoms.BGImage", ""):
-                # a predefined preset that was dropped (still unchanged): slot is free
-                bname, bvalues = BUILTIN_PRESETS.get(n, (f"Preset {n}", {}))
-                self.presets.append((bname, dict(bvalues)))
-                continue
             values = {}
             for k, v in sec.items():
-                if k == "Name":
+                if k in ("Name", "Modified"):
                     continue
                 if k in FIELD_BY_ID:
                     values[k] = v
                 else:
                     self.warnings.append(f"unknown setting {k} in Preset{n}")
             self.presets.append((name, values))
+            if changed:
+                self.modified.add(n - 1)
         if "Backup" in data:
             self.backup = {k: (None if v == "<none>" else v)
                            for k, v in data["Backup"].items() if k in FIELD_BY_ID}
@@ -683,6 +668,8 @@ class PresetStore:
         for n, (name, values) in enumerate(self.presets, 1):
             out.append(f"[Preset{n}]")
             out.append(f"Name={name}")
+            if n - 1 in self.modified or n not in BUILTIN_PRESETS:
+                out.append("Modified=1")
             for fid in FIELD_BY_ID:          # always in page order
                 if fid in values:
                     out.append(f"{fid}={values[fid]}")
@@ -916,6 +903,14 @@ class FieldRow:
                                      "1" if self.bool_var.get() else "0"))
             cb.grid(row=0, column=0, sticky="w")
             self.widgets.append(cb)
+        elif kind == "readable":
+            self.choice_var = tk.StringVar()
+            combo = ttk.Combobox(box, textvariable=self.choice_var, values=READABLE_CHOICES,
+                                 state="readonly", width=16)
+            combo.grid(row=0, column=0, sticky="w")
+            combo.bind("<<ComboboxSelected>>", lambda e: self.value_var.set(
+                str(READABLE_CHOICES.index(self.choice_var.get()))))
+            self.widgets.append(combo)
         elif kind == "file":
             entry = ttk.Entry(box, textvariable=self.value_var, width=30)
             entry.grid(row=0, column=1, sticky="ew")
@@ -941,9 +936,15 @@ class FieldRow:
         state = "normal" if self.set_var.get() else "disabled"
         for w in self.widgets:
             try:
-                w.configure(state=state)
+                if state == "normal" and isinstance(w, ttk.Combobox) and self.kind == "readable":
+                    w.configure(state="readonly")
+                else:
+                    w.configure(state=state)
             except tk.TclError:
                 pass
+        if self.kind == "readable":
+            v = self.value_var.get()
+            self.choice_var.set(READABLE_CHOICES[int(v)] if v in ("0", "1", "2") else "")
         if hasattr(self, "swatch"):
             value = self.value_var.get()
             self.swatch.configure(background=color_to_rgb_hex(value)
@@ -1156,6 +1157,7 @@ class SwitcherApp:
                 dest[fid] = source[fid]
             else:
                 dest.pop(fid, None)
+        self.mark_changed(target)
         self.save_presets()
         self.set_info(f"\"{TAB_TITLES[tab]}\" copied to preset {target + 1} \"{tname}\".")
 
@@ -1193,6 +1195,7 @@ class SwitcherApp:
 
     def field_changed(self, row):
         values = self.values()
+        self.mark_changed()
         if row.set_var.get():
             values[row.fid] = row.value_var.get().strip()
             self.turn_off_classic(values)
@@ -1217,6 +1220,9 @@ class SwitcherApp:
             self.set_info("'Original white text fields' is on in QuickPlay - the preset "
                           "now turns it off, else the text settings would be ignored.")
 
+    def mark_changed(self, index=None):
+        self.store.modified.add(self.index if index is None else index)
+
     def save_presets(self):
         try:
             self.store.save()
@@ -1228,6 +1234,7 @@ class SwitcherApp:
                                       initialvalue=self.store.presets[self.index][0])
         if name and name.strip():
             self.store.presets[self.index] = (name.strip().replace("\n", " "), self.values())
+            self.mark_changed()
             self.save_presets()
             self.fill_preset_list()
 
@@ -1246,6 +1253,7 @@ class SwitcherApp:
             elif FIELD_BY_ID[fid][3] == "file":
                 values[fid] = ""
         self.store.presets[self.index] = (name, values)
+        self.mark_changed()
         self.save_presets()
         self.select_preset(self.index)
 
@@ -1256,6 +1264,7 @@ class SwitcherApp:
         values = self.values()
         for target in targets:
             copy_page(values, source, target)
+        self.mark_changed()
         self.turn_off_classic(values)
         self.save_presets()
         self.select_preset(self.index)

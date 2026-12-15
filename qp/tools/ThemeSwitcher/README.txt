@@ -16,6 +16,8 @@ QuickPlay keeps in dats\settings.ini:
   and the row heights of the ROM and folder list
 * the media panel: background of images and videos and of the text fields,
   text colour and font, corner icons, the original white text fields
+* "hard to read" text (lists: text of selected rows; media panel: text and
+  thumbnail names): leave as set, or black / white, or grey
 
 Needs Python 3 with tkinter (part of the Python installer from python.org).
 
@@ -55,6 +57,9 @@ Using it
   asks, closes it, writes the settings and starts it again.
 
 All changes to the presets are saved at once in themes.ini (in this folder).
+A predefined preset (1-15) that was never changed in the switcher always comes
+in its newest version; once changed (or renamed) it stays as you made it
+(Modified=1 in themes.ini - delete that line to get the predefined one back).
 Before each change settings.ini is copied to dats\settings.ini.themebak.
 
 
