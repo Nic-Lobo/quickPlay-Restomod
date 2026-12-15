@@ -202,6 +202,8 @@ begin
     //every step (cursor keys at the edge of the list) made scrolling slow.
     SizeChanged := not ((FLast[0] = RangeY) and (FLast[1] = RangeX) and
                         (FLast[2] = PageY) and (FLast[3] = PageX));
+    if not FVT.Visible and (FV.Visible or FH.Visible) then
+      SizeChanged := True;
     FLast[0] := RangeY; FLast[1] := RangeX; FLast[2] := PageY; FLast[3] := PageX;
     FLast[4] := -FVT.OffsetY; FLast[5] := -FVT.OffsetX;
 
