@@ -720,11 +720,22 @@ begin
   try
     Bmp.PixelFormat := pf24bit;
     Bmp.SetSize(17, 60);
-    Bmp.Canvas.Brush.Color := clBlack;
+    //(magenta first: shows whether the style drew anything at all)
+    Bmp.Canvas.Brush.Color := clFuchsia;
     Bmp.Canvas.FillRect(Rect(0, 0, 17, 60));
     Details := StyleServices.GetElementDetails(tsUpperTrackVertNormal);
     StyleServices.DrawElement(Bmp.Canvas.Handle, Details, Rect(0, 0, 17, 60));
     Result := Bmp.Canvas.Pixels[8, 30];
+    //TEST ONLY: what was measured
+    AddToLog('TrackColour ' + TStyleManager.ActiveStyle.Name + ': track=$' +
+             IntToHex(ColorToRGB(Result), 6) +
+             ' corner=$' + IntToHex(ColorToRGB(Bmp.Canvas.Pixels[1, 1]), 6));
+    Bmp.Canvas.FillRect(Rect(0, 0, 17, 60));
+    StyleServices.DrawElement(Bmp.Canvas.Handle,
+      StyleServices.GetElementDetails(tsThumbBtnVertNormal), Rect(0, 0, 17, 60));
+    AddToLog('TrackColour thumb=$' + IntToHex(ColorToRGB(Bmp.Canvas.Pixels[8, 30]), 6));
+    if Result = clFuchsia then
+      Result := StyleServices.GetSystemColor(clBtnFace);
   finally
     Bmp.Free;
   end;
