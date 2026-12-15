@@ -20,7 +20,7 @@ type
 
 implementation
 
-uses fMain, uSettings;
+uses fMain, uSettings, uJVirtualTree;
 
 {$R *.dfm}
 
@@ -29,7 +29,7 @@ uses fMain, uSettings;
 Procedure TtabTextOnly.LoadText(inText : TStrings; useFont : TFont);
 begin
   MainFrm.Settings.StyleMediaText(memoText);
-  memoText.ScrollBars := ssVertical;  //feature request #25 - word wrap history and info....
+  SetMemoVScroll(memoText);  //vertical scroll bar (dark with a VCL style)  //feature request #25 - word wrap history and info....
   memoText.WordWrap := True;
 
   if inText.Text <> '' then

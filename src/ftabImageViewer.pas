@@ -100,7 +100,7 @@ type
 
 implementation
 
-uses Math, ShellAPI, fMain, ujImages, uQPCompObj, ujFile, uSettings, uPngAlpha, pngimage;
+uses Math, ShellAPI, fMain, ujImages, uQPCompObj, ujFile, uSettings, uPngAlpha, pngimage, uJVirtualTree;
 
 {$R *.dfm}
 
@@ -238,7 +238,7 @@ procedure TtabImageViewer.ShowInfoText(inText : TStrings; useFont : TFont);
 begin
   //global font and background of the text fields (Appearance Options -> Media Panel)
   MainFrm.Settings.StyleMediaText(memoInfo);
-  memoInfo.ScrollBars := ssVertical;
+  SetMemoVScroll(memoInfo);  //vertical scroll bar (dark with a VCL style)
   memoInfo.WordWrap := True;
 
   if Trim(inText.Text) <> '' then

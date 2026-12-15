@@ -26,7 +26,7 @@ type
 
 implementation
 
-uses ujImages, uJUtilities, fMain, uSettings;
+uses ujImages, uJUtilities, fMain, uSettings, uJVirtualTree;
 
 {$R *.dfm}
 
@@ -57,7 +57,7 @@ begin
     Splitter1.OnMoved := Splitter1Moved;
 
     MemoInfo.Lines.Assign(Text);
-    memoInfo.ScrollBars := ssVertical;  //feature request #25 - word wrap history and info....
+    SetMemoVScroll(memoInfo);  //vertical scroll bar (dark with a VCL style)  //feature request #25 - word wrap history and info....
     memoInfo.WordWrap := True;
   end
   else

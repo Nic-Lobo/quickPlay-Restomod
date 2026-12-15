@@ -32,7 +32,7 @@ type
 
 implementation
 
-uses ShellAPI, Vcl.Themes, uJUtilities, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha;
+uses ShellAPI, Vcl.Themes, uJUtilities, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha, uJVirtualTree;
 
 {$R *.dfm}
 
@@ -447,7 +447,7 @@ procedure TtabThumbBrowser.ShowInfoText(inText : TStrings; useFont : TFont);
 begin
   //global font and background of the text fields (Appearance Options -> Media Panel)
   MainFrm.Settings.StyleMediaText(memoInfo);
-  memoInfo.ScrollBars := ssVertical;
+  SetMemoVScroll(memoInfo);  //vertical scroll bar (dark with a VCL style)
   memoInfo.WordWrap := True;
 
   if Trim(inText.Text) <> '' then
