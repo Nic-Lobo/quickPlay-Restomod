@@ -23,6 +23,9 @@ uses SysUtils, Classes, Winapi.Messages, Controls, StdCtrls, ExtCtrls, VirtualTr
   //with a VCL style the image buttons of JVCL (TJvImgBtn) lost their icons:
   //they are drawn the normal way again (light)
   procedure UnstyleImageButtons(Owner : TComponent);
+  //with a VCL style: dark scroll bars of the style for a list that isn't set
+  //up by TJVTConfig (e.g. the Find dialog); once per list
+  procedure AddStyleScrollBars(VT : TVirtualStringTree);
 
 var
   //test switch (settings.ini [Windows] StyleListScrollBars=1): the lists keep
@@ -471,6 +474,209 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+{-----------------------------------------------------------------------------}
+{ Dark scroll bar of the VCL style for a text field (memo).  The style's own
+  scroll bars of a memo are extra windows (one stayed as a black bar in the
+  media panel), the Windows ones stay light.  So the memo shows no vertical
+  scroll bar of its own; a normal TScrollBar (drawn by the style) sits inside
+  it on the right and is kept in step with the memo's first visible line. }
+type
+  TJMemoScrollBar = class(TComponent)
+  private
+    FMemo : TCustomMemo;
+    FBar : TScrollBar;
+    FTimer : TTimer;
+    FOldProc : TWndMethod;
+    FUpdating : Boolean;
+    FLastFirst, FLastCount, FLastPage : Integer;
+    function LineHeight : Integer;
+    procedure MemoProc(var Msg : TMessage);
+    procedure BarScroll(Sender : TObject; ScrollCode : TScrollCode; var ScrollPos : Integer);
+    procedure Tick(Sender : TObject);
+    procedure UpdateBar;
+  public
+    constructor CreateFor(aMemo : TCustomMemo);
+  end;
+
+  TMemoAccess = class(TCustomMemo);
+
+constructor TJMemoScrollBar.CreateFor(aMemo : TCustomMemo);
+begin
+  inherited Create(aMemo);     //freed with the memo
+  FMemo := aMemo;
+  FLastCount := -1;
+  if TMemoAccess(FMemo).ScrollBars = ssBoth then
+    TMemoAccess(FMemo).ScrollBars := ssHorizontal
+  else
+    TMemoAccess(FMemo).ScrollBars := ssNone;
+
+  FBar := TScrollBar.Create(Self);
+  FBar.Kind := sbVertical;
+  FBar.Visible := False;
+  FBar.TabStop := False;
+  FBar.Parent := FMemo;
+  FBar.Align := alRight;
+  FBar.Cursor := crArrow;
+  FBar.OnScroll := BarScroll;
+
+  FOldProc := FMemo.WindowProc;
+  FMemo.WindowProc := MemoProc;
+
+  //text, size and font change in many ways: compared a few times a second
+  FTimer := TTimer.Create(Self);
+  FTimer.Interval := 250;
+  FTimer.OnTimer := Tick;
+  FTimer.Enabled := True;
+end;
+
+function TJMemoScrollBar.LineHeight : Integer;
+var
+  DC : HDC;
+  Old : HGDIOBJ;
+  TM : TTextMetric;
+begin
+  Result := 0;
+  DC := GetDC(0);
+  try
+    Old := SelectObject(DC, FMemo.Font.Handle);
+    if GetTextMetrics(DC, TM) then
+      Result := TM.tmHeight;
+    SelectObject(DC, Old);
+  finally
+    ReleaseDC(0, DC);
+  end;
+  if Result < 1 then
+    Result := 1;
+end;
+
+procedure TJMemoScrollBar.UpdateBar;
+var
+  First, Count, Page, Need : Integer;
+  Style : NativeInt;
+begin
+  if FUpdating or not FMemo.HandleAllocated then
+    Exit;
+  //the text must not run under the bar, and the bar must not be painted
+  //over by the text (also after the memo got a new window)
+  Style := GetWindowLong(FMemo.Handle, GWL_STYLE);
+  if Style and WS_CLIPCHILDREN = 0 then
+    SetWindowLong(FMemo.Handle, GWL_STYLE, Style or WS_CLIPCHILDREN);
+  Need := FBar.Width;
+  if HiWord(SendMessage(FMemo.Handle, EM_GETMARGINS, 0, 0)) <> Need then
+    SendMessage(FMemo.Handle, EM_SETMARGINS, EC_RIGHTMARGIN, MakeLong(0, Need));
+
+  First := SendMessage(FMemo.Handle, EM_GETFIRSTVISIBLELINE, 0, 0);
+  Count := SendMessage(FMemo.Handle, EM_GETLINECOUNT, 0, 0);
+  Page := FMemo.ClientHeight div LineHeight;
+  if Page < 1 then
+    Page := 1;
+  if (First = FLastFirst) and (Count = FLastCount) and (Page = FLastPage) then
+    Exit;
+  FUpdating := True;
+  try
+    if (Count <> FLastCount) or (Page <> FLastPage) then
+    begin
+      FBar.Visible := FMemo.Visible and (Count > Page);
+      if FBar.Visible then
+      begin
+        FBar.PageSize := 0;
+        FBar.Min := 0;
+        FBar.Max := Count - 1;
+        FBar.PageSize := Page;
+        FBar.LargeChange := Page;
+        FBar.SmallChange := 1;
+      end;
+    end;
+    if FBar.Visible and (FBar.Position <> First) then
+      FBar.Position := First;
+    FLastFirst := First;
+    FLastCount := Count;
+    FLastPage := Page;
+  finally
+    FUpdating := False;
+  end;
+end;
+
+procedure TJMemoScrollBar.MemoProc(var Msg : TMessage);
+var
+  Lines : Integer;
+begin
+  //the memo has no scroll bar of its own any more: the mouse wheel scrolls
+  //it here (3 lines per notch, as Windows does)
+  if Msg.Msg = WM_MOUSEWHEEL then
+  begin
+    Lines := -SmallInt(HiWord(Msg.WParam)) div WHEEL_DELTA * 3;
+    if Lines = 0 then
+      if SmallInt(HiWord(Msg.WParam)) > 0 then Lines := -1 else Lines := 1;
+    if FMemo.HandleAllocated then
+      SendMessage(FMemo.Handle, EM_LINESCROLL, 0, Lines);
+    Msg.Result := 0;
+    UpdateBar;
+    Exit;
+  end;
+  FOldProc(Msg);
+  case Msg.Msg of
+    WM_KEYDOWN, WM_CHAR, WM_LBUTTONUP, WM_MOUSEMOVE, WM_SIZE, WM_SETTEXT,
+    WM_VSCROLL, EM_LINESCROLL, EM_SCROLLCARET, EM_SETSEL, EM_REPLACESEL :
+      if not FUpdating then
+        UpdateBar;
+  end;
+end;
+
+procedure TJMemoScrollBar.BarScroll(Sender : TObject; ScrollCode : TScrollCode;
+  var ScrollPos : Integer);
+var
+  First : Integer;
+begin
+  if FUpdating or not FMemo.HandleAllocated then
+    Exit;
+  First := SendMessage(FMemo.Handle, EM_GETFIRSTVISIBLELINE, 0, 0);
+  if ScrollPos <> First then
+  begin
+    FUpdating := True;
+    try
+      SendMessage(FMemo.Handle, EM_LINESCROLL, 0, ScrollPos - First);
+    finally
+      FUpdating := False;
+    end;
+    FLastFirst := SendMessage(FMemo.Handle, EM_GETFIRSTVISIBLELINE, 0, 0);
+  end;
+end;
+
+procedure TJMemoScrollBar.Tick(Sender : TObject);
+begin
+  if FMemo.Showing then
+    UpdateBar;
+end;
+
+procedure AddMemoScrollBar(Memo : TCustomMemo);
+var
+  i : Integer;
+begin
+  if not TStyleManager.IsCustomStyleActive then
+    Exit;
+  if not (TMemoAccess(Memo).ScrollBars in [ssVertical, ssBoth]) then
+    Exit;
+  for i := 0 to Memo.ComponentCount - 1 do
+    if Memo.Components[i] is TJMemoScrollBar then
+      Exit;
+  TJMemoScrollBar.CreateFor(Memo);
+end;
+
+procedure AddStyleScrollBars(VT : TVirtualStringTree);
+var
+  i : Integer;
+begin
+  if (VT = nil) or (VT.Parent = nil) or VTStyledScrollBars or
+     not TStyleManager.IsCustomStyleActive then
+    Exit;
+  for i := 0 to VT.ComponentCount - 1 do
+    if VT.Components[i] is TJVTScrollBars then
+      Exit;
+  VT.StyleElements := VT.StyleElements - [seClient, seFont];
+  TJVTScrollBars.CreateFor(VT);
+end;
+
 procedure KeepOwnColours(Ctrl : TControl);
 var
   i : Integer;
@@ -482,7 +688,11 @@ begin
   //windows, and one of them stayed as a dark bar in the middle of the media
   //panel (where the memo's scroll bar was before the form got its size).
   if Ctrl is TCustomMemo then
+  begin
     Ctrl.StyleElements := [];
+    //...and a dark scroll bar of the style of its own (see TJMemoScrollBar)
+    AddMemoScrollBar(TCustomMemo(Ctrl));
+  end;
   //the thumbnails: the style's scroll bars made scrolling jerk badly
   if SameText(Ctrl.ClassName, 'TJvImagesViewer') then
     Ctrl.StyleElements := [];
