@@ -2458,6 +2458,9 @@ procedure TMainFrm.AppShortCut(var Msg : TWMKey; var Handled : Boolean);
 var
   Ctrl : TControl;
   Info : String;
+  Wnd : HWND;
+  ClsName : array[0..255] of Char;
+  R : TRect;
 begin
   if (Msg.CharCode = VK_F12) and (GetKeyState(VK_CONTROL) < 0) and
      (GetKeyState(VK_SHIFT) < 0) then
@@ -2473,6 +2476,18 @@ begin
     end;
     if Info = '' then
       Info := 'No control under the mouse.';
+    //also the Windows window under the mouse: windows that are not Delphi
+    //controls (e.g. of the video player) are not in the list above
+    Info := Info + #13#10 + 'Windows: ';
+    Wnd := WindowFromPoint(Mouse.CursorPos);
+    while Wnd <> 0 do
+    begin
+      GetClassName(Wnd, ClsName, Length(ClsName));
+      GetWindowRect(Wnd, R);
+      Info := Info + #13#10 + String(ClsName) + '  (' + IntToStr(R.Right - R.Left) + ' x '
+        + IntToStr(R.Bottom - R.Top) + ')';
+      Wnd := GetParent(Wnd);
+    end;
     ShowMessage(Info);
   end;
 end;
