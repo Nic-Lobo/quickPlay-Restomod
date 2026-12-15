@@ -364,7 +364,7 @@ end;
 
 procedure TJVTScrollBars.VTProc(var Msg : TMessage);
 begin
-  if (Msg.Msg = WM_MOUSEWHEEL) or (Msg.Msg = WM_MOUSEHWHEEL) then
+  if (Msg.Msg = WM_MOUSEWHEEL) or (Msg.Msg = WM_MOUSEHWHEEL) or (Msg.Msg = CM_MOUSEWHEEL) then
   begin
     FInWheel := True;
     try
