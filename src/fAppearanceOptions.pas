@@ -630,20 +630,18 @@ end;
 // Layout page: the VCL style (dark mode) - the .vsf files in styles\
 procedure TFrmAppearanceOptions.BuildStyleControls();
 var
-  i, Bottom : Integer;
+  i : Integer;
   Ini : TMemIniFile;
   Current : String;
   Lbl : TLabel;
 begin
-  Bottom := 0;
-  for i := 0 to TabLayout.ControlCount - 1 do
-    if TabLayout.Controls[i].Top + TabLayout.Controls[i].Height > Bottom then
-      Bottom := TabLayout.Controls[i].Top + TabLayout.Controls[i].Height;
-
+  //right column, below 'Use Real Tools Icons'
   cmbStyle := MakeChoiceBox(TabLayout, 'Style (dark mode)',
     'Look of windows, menus, tabs and bars. The styles are the .vsf files in the '
     + 'folder styles of QuickPlay. Takes effect at the next start.',
-    'Windows (no style)', 8, Bottom + 12, 140, 220, 0);
+    'Windows (no style)', ChkToolRealIcons.Left,
+    ChkToolRealIcons.Top + ChkToolRealIcons.Height + 20,
+    ChkToolRealIcons.Left + 125, 200, 0);
   ListStyles(cmbStyle.Items);
   cmbStyle.Items.Insert(0, 'Windows (no style)');
 
@@ -661,8 +659,8 @@ begin
   Lbl := TLabel.Create(Self);
   Lbl.Parent := TabLayout;
   Lbl.Caption := '(takes effect at the next start)';
-  Lbl.Left := cmbStyle.Left + cmbStyle.Width + 8;
-  Lbl.Top := cmbStyle.Top + (cmbStyle.Height - Lbl.Height) div 2;
+  Lbl.Left := cmbStyle.Left;
+  Lbl.Top := cmbStyle.Top + cmbStyle.Height + 4;
 end;
 
 {-----------------------------------------------------------------------------}
