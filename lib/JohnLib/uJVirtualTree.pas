@@ -2,7 +2,7 @@ Unit uJVirtualTree;
 
 interface
 
-uses SysUtils, Controls, VirtualTrees, VirtualTrees.Types, Graphics, IniFiles;
+uses SysUtils, Classes, Controls, StdCtrls, ExtCtrls, VirtualTrees, VirtualTrees.Types, Graphics, IniFiles;
 
   procedure SetObject(Tree: TBaseVirtualTree; Node: PVirtualNode; Obj: TObject);
   function GetObject(Tree: TBaseVirtualTree; Node: PVirtualNode): TObject;
@@ -35,6 +35,25 @@ const
 type
 
   PVirtualStringTree = ^TVirtualStringTree;
+
+  //Scroll bars of the VCL style for a list, as separate controls next to it.
+  //The style's own scroll bars of the list (style hook) made dragging very
+  //slow, the Windows ones stay light.  These are normal TScrollBar controls,
+  //drawn by the style, and move the list with OffsetX / OffsetY.
+  TJVTScrollBars = class(TComponent)
+  private
+    FVT : TVirtualStringTree;
+    FV, FH : TScrollBar;
+    FTimer : TTimer;
+    FUpdating : Boolean;
+    FLast : array[0..5] of Int64;
+    procedure VTScroll(Sender : TBaseVirtualTree; DeltaX, DeltaY : Integer);
+    procedure BarScroll(Sender : TObject; ScrollCode : TScrollCode; var ScrollPos : Integer);
+    procedure Tick(Sender : TObject);
+  public
+    constructor CreateFor(aVT : TVirtualStringTree);
+    procedure UpdateBars();
+  end;
 
   TJVTConfig = class(Tobject)
   protected
@@ -87,7 +106,7 @@ type
 implementation
 
 
-uses Classes, Winapi.Windows, Winapi.UxTheme, Vcl.Themes, ujWindowsMisc;
+uses Vcl.Themes, ujWindowsMisc;
 
 var
   //ReadableText of each list (by its name): the Appearance Options make their
@@ -102,6 +121,117 @@ end;
 function RememberedReadable(const TreeName : String) : Integer;
 begin
   Result := StrToIntDef(_ReadableModes.Values[TreeName], rtBlackWhite);
+end;
+
+{-----------------------------------------------------------------------------}
+
+constructor TJVTScrollBars.CreateFor(aVT : TVirtualStringTree);
+begin
+  inherited Create(aVT);       //freed with the list
+  FVT := aVT;
+
+  FV := TScrollBar.Create(Self);
+  FV.Kind := sbVertical;
+  FV.Parent := FVT.Parent;
+  FV.Align := alRight;
+  FV.Visible := False;
+  FV.TabStop := False;
+  FV.OnScroll := BarScroll;
+
+  FH := TScrollBar.Create(Self);
+  FH.Kind := sbHorizontal;
+  FH.Parent := FVT.Parent;
+  FH.Align := alBottom;
+  FH.Visible := False;
+  FH.TabStop := False;
+  FH.OnScroll := BarScroll;
+
+  //the list itself shows no scroll bars any more
+  FVT.ScrollBarOptions.ScrollBars := ssNone;
+  FVT.OnScroll := VTScroll;
+
+  //the range changes with the content (folders, filter, row height...):
+  //compared a few times a second, only a few numbers
+  FTimer := TTimer.Create(Self);
+  FTimer.Interval := 250;
+  FTimer.OnTimer := Tick;
+  FTimer.Enabled := True;
+
+  UpdateBars();
+end;
+
+procedure TJVTScrollBars.UpdateBars();
+var
+  RangeY, RangeX, PageY, PageX : Integer;
+begin
+  if FUpdating then
+    Exit;
+  FUpdating := True;
+  try
+    RangeY := Integer(FVT.RangeY);
+    RangeX := Integer(FVT.RangeX);
+    PageY := FVT.ClientHeight;
+    PageX := FVT.ClientWidth;
+    if (FLast[0] = RangeY) and (FLast[1] = RangeX) and (FLast[2] = PageY) and
+       (FLast[3] = PageX) and (FLast[4] = -FVT.OffsetY) and (FLast[5] = -FVT.OffsetX) then
+      Exit;
+    FLast[0] := RangeY; FLast[1] := RangeX; FLast[2] := PageY; FLast[3] := PageX;
+    FLast[4] := -FVT.OffsetY; FLast[5] := -FVT.OffsetX;
+
+    FV.Visible := FVT.Visible and (RangeY > PageY) and (PageY > 0);
+    if FV.Visible then
+    begin
+      FV.PageSize := 0;
+      FV.Min := 0;
+      FV.Max := RangeY - 1;
+      FV.PageSize := PageY;
+      FV.LargeChange := PageY;
+      FV.SmallChange := FVT.DefaultNodeHeight;
+      FV.Position := -FVT.OffsetY;
+    end;
+
+    FH.Visible := FVT.Visible and (RangeX > PageX) and (PageX > 0) and
+                  (FVT.Header.Columns.Count > 0);
+    if FH.Visible then
+    begin
+      FH.PageSize := 0;
+      FH.Min := 0;
+      FH.Max := RangeX - 1;
+      FH.PageSize := PageX;
+      FH.LargeChange := PageX;
+      FH.SmallChange := 20;
+      FH.Position := -FVT.OffsetX;
+    end;
+  finally
+    FUpdating := False;
+  end;
+end;
+
+procedure TJVTScrollBars.VTScroll(Sender : TBaseVirtualTree; DeltaX, DeltaY : Integer);
+begin
+  UpdateBars();
+end;
+
+procedure TJVTScrollBars.BarScroll(Sender : TObject; ScrollCode : TScrollCode;
+  var ScrollPos : Integer);
+begin
+  if FUpdating then
+    Exit;
+  FUpdating := True;
+  try
+    if Sender = FV then
+      FVT.OffsetY := -ScrollPos
+    else
+      FVT.OffsetX := -ScrollPos;
+  finally
+    FUpdating := False;
+  end;
+end;
+
+procedure TJVTScrollBars.Tick(Sender : TObject);
+begin
+  if FVT.Showing then
+    UpdateBars();
 end;
 
 {-----------------------------------------------------------------------------}
@@ -248,6 +378,9 @@ end;
 {-----------------------------------------------------------------------------}
 
 Procedure TJVTConfig.Configure();
+var
+  i : Integer;
+  HasBars : Boolean;
 begin
   _VT^.Font.Assign(_Font);
   //the column headers are drawn by Windows (light), so their text keeps the
@@ -263,15 +396,17 @@ begin
     _VT^.StyleElements := [seBorder]
   else
     _VT^.StyleElements := [];
-  //...but dark ones when the style is dark: Windows' own dark design
-  //'DarkMode_Explorer' (documented SetWindowTheme, the name itself is not
-  //documented - should Windows ever not know it, it just stays light).
-  if TStyleManager.IsCustomStyleActive and not VTStyledScrollBars then
+  //...with a style, separate scroll bars of the style next to it (fast and
+  //dark, see TJVTScrollBars) - made once per list.
+  if TStyleManager.IsCustomStyleActive and not VTStyledScrollBars and
+     (_VT^.Parent <> nil) then
   begin
-    if ColourBrightness(StyleServices.GetSystemColor(clWindow)) < 128 then
-      SetWindowTheme(_VT^.Handle, 'DarkMode_Explorer', nil)
-    else
-      SetWindowTheme(_VT^.Handle, nil, nil);
+    HasBars := False;
+    for i := 0 to _VT^.ComponentCount - 1 do
+      if _VT^.Components[i] is TJVTScrollBars then
+        HasBars := True;
+    if not HasBars then
+      TJVTScrollBars.CreateFor(_VT^);
   end;
   _VT^.Colors.FocusedSelectionColor := _ColourFocus;
   _VT^.Colors.FocusedSelectionBorderColor := _ColourFocus;
