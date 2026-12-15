@@ -110,7 +110,7 @@ type
 implementation
 
 
-uses Forms, Vcl.Themes, ujWindowsMisc;
+uses Winapi.Windows, Winapi.Messages, Forms, Vcl.Themes, ujWindowsMisc;
 
 type
   //access to the list's protected RangeX / RangeY (size of the content)
@@ -234,6 +234,8 @@ end;
 
 procedure TJVTScrollBars.BarScroll(Sender : TObject; ScrollCode : TScrollCode;
   var ScrollPos : Integer);
+var
+  Msg : TMsg;
 begin
   if FUpdating then
     Exit;
@@ -249,7 +251,14 @@ begin
       FPendingX := ScrollPos;
       FHasPendingX := True;
     end;
-    FApply.Enabled := True;
+    //more mouse moves waiting: skip this position, the next one follows at
+    //once (the list is only drawn for the newest position)
+    if PeekMessage(Msg, 0, WM_MOUSEMOVE, WM_MOUSEMOVE, PM_NOREMOVE) then
+    begin
+      FApply.Enabled := True;     //in case no further move comes
+      Exit;
+    end;
+    ApplyPending(nil);
     Exit;
   end;
   FUpdating := True;
@@ -283,6 +292,7 @@ begin
   finally
     FUpdating := False;
   end;
+  FVT.Update;
 end;
 
 procedure TJVTScrollBars.Tick(Sender : TObject);
