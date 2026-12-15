@@ -747,14 +747,6 @@ begin
     //...and a dark scroll bar of the style of its own (see TJMemoScrollBar)
     AddMemoScrollBar(TCustomMemo(Ctrl));
   end;
-  //splitters (above the text fields): one line in the style's panel colour
-  //(dark grey) - they showed the form's colour (light or invisible); the
-  //style's splitter colour was black
-  if (Ctrl is TSplitter) and TStyleManager.IsCustomStyleActive then
-  begin
-    TSplitter(Ctrl).ParentColor := False;
-    TSplitter(Ctrl).Color := StyleServices.GetSystemColor(clBtnFace);
-  end;
   //the thumbnails: the style's scroll bars made scrolling jerk badly
   if SameText(Ctrl.ClassName, 'TJvImagesViewer') then
     Ctrl.StyleElements := [];
