@@ -632,6 +632,7 @@ type
 
     procedure ArrangeFilterBar();
     procedure ShowMediaForROM(Node : PVirtualNode);
+    procedure AppShortCut(var Msg : TWMKey; var Handled : Boolean);
     procedure MediaDelayTimerTimer(Sender : TObject);
     procedure ChangeLayout();
     procedure ClearAllDynMenus();
@@ -2443,7 +2444,37 @@ end;
 procedure TMainFrm.ActiveFormChanged(Sender: TObject);
 begin
   if Screen.ActiveForm <> nil then
+  begin
     uFolderDialog.UseModernFolderDialogs(Screen.ActiveForm);
+    UnstyleImageButtons(Screen.ActiveForm);
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// Ctrl+Shift+F12: which control is under the mouse (to find drawing errors of
+// a VCL style) - class and name of it and its parents.
+procedure TMainFrm.AppShortCut(var Msg : TWMKey; var Handled : Boolean);
+var
+  Ctrl : TControl;
+  Info : String;
+begin
+  if (Msg.CharCode = VK_F12) and (GetKeyState(VK_CONTROL) < 0) and
+     (GetKeyState(VK_SHIFT) < 0) then
+  begin
+    Handled := True;
+    Ctrl := FindDragTarget(Mouse.CursorPos, True);
+    Info := '';
+    while Ctrl <> nil do
+    begin
+      Info := Info + Ctrl.ClassName + '  ' + Ctrl.Name + '  (' + IntToStr(Ctrl.Width)
+        + ' x ' + IntToStr(Ctrl.Height) + ')' + #13#10;
+      Ctrl := Ctrl.Parent;
+    end;
+    if Info = '' then
+      Info := 'No control under the mouse.';
+    ShowMessage(Info);
+  end;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -4696,6 +4727,7 @@ begin
   //every form that comes up: its folder fields ('...') get the modern
   //folder dialog instead of the old 'Browse for Folder' tree.
   Screen.OnActiveFormChange := ActiveFormChanged;
+  Application.OnShortCut := AppShortCut;
 
   //the second status bar panel shows what Space, F3 and F4 have switched.
   UpdateModeStatus();

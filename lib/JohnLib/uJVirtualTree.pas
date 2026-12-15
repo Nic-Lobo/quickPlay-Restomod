@@ -20,6 +20,9 @@ uses SysUtils, Classes, Controls, StdCtrls, ExtCtrls, VirtualTrees, VirtualTrees
   //QuickPlay sets itself (lists, media panel): this keeps them for Ctrl and
   //everything on it.  Borders and scroll bars still follow the style.
   procedure KeepOwnColours(Ctrl : TControl);
+  //with a VCL style the image buttons of JVCL (TJvImgBtn) lost their icons:
+  //they are drawn the normal way again (light)
+  procedure UnstyleImageButtons(Owner : TComponent);
 
 var
   //test switch (settings.ini [Windows] StyleListScrollBars=1): the lists keep
@@ -303,6 +306,20 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+procedure UnstyleImageButtons(Owner : TComponent);
+var
+  i : Integer;
+begin
+  if (Owner = nil) or not TStyleManager.IsCustomStyleActive then
+    Exit;
+  for i := 0 to Owner.ComponentCount - 1 do
+    if (Owner.Components[i] is TControl) and
+       SameText(Owner.Components[i].ClassName, 'TJvImgBtn') then
+      TControl(Owner.Components[i]).StyleElements := [];
+end;
+
+{-----------------------------------------------------------------------------}
+
 procedure KeepOwnColours(Ctrl : TControl);
 var
   i : Integer;
@@ -459,7 +476,10 @@ begin
   KeepOwnColours(_VT^);
   //the lists also keep the normal Windows border and scroll bars: the style's
   //own scroll bars made dragging the scroll bar of a long list very slow.
-  if VTStyledScrollBars then
+  //with a style the list keeps its border and column headers in the style
+  //(seBorder); its own scroll bars are off then (TJVTScrollBars), so the
+  //slow style scroll bars of the list don't come back.
+  if TStyleManager.IsCustomStyleActive then
     _VT^.StyleElements := [seBorder]
   else
     _VT^.StyleElements := [];
