@@ -21,6 +21,11 @@ uses SysUtils, Controls, VirtualTrees, VirtualTrees.Types, Graphics, IniFiles;
   //everything on it.  Borders and scroll bars still follow the style.
   procedure KeepOwnColours(Ctrl : TControl);
 
+var
+  //test switch (settings.ini [Windows] StyleListScrollBars=1): the lists keep
+  //the scroll bars of the VCL style instead of the Windows ones
+  VTStyledScrollBars : Boolean = False;
+
 const
   //'ReadableText' settings: what happens to text that can hardly be read
   rtOff = 0;
@@ -254,11 +259,14 @@ begin
   KeepOwnColours(_VT^);
   //the lists also keep the normal Windows border and scroll bars: the style's
   //own scroll bars made dragging the scroll bar of a long list very slow.
-  _VT^.StyleElements := [];
+  if VTStyledScrollBars then
+    _VT^.StyleElements := [seBorder]
+  else
+    _VT^.StyleElements := [];
   //...but dark ones when the style is dark: Windows' own dark design
   //'DarkMode_Explorer' (documented SetWindowTheme, the name itself is not
   //documented - should Windows ever not know it, it just stays light).
-  if TStyleManager.IsCustomStyleActive then
+  if TStyleManager.IsCustomStyleActive and not VTStyledScrollBars then
   begin
     if ColourBrightness(StyleServices.GetSystemColor(clWindow)) < 128 then
       SetWindowTheme(_VT^.Handle, 'DarkMode_Explorer', nil)

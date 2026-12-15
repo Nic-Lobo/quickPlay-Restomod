@@ -1855,6 +1855,7 @@ begin
   Ini := TMemIniFile.Create(ExtractFilePath(ParamStr(0)) + 'dats\settings.ini');
   try
     Name := Trim(Ini.ReadString('Windows', 'VCLStyle', ''));
+    VTStyledScrollBars := Ini.ReadBool('Windows', 'StyleListScrollBars', False);
   finally
     FreeAndNil(Ini);
   end;
