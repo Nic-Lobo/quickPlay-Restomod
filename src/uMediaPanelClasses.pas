@@ -101,15 +101,21 @@ uses Windows, Messages, Controls, IniFiles, Graphics, JCLStrings, ftabImageViewe
 
 // While the tabs of the media panel are rebuilt (another system), nothing of it
 // is drawn: otherwise the new, still empty tab sheets showed white for a moment.
-// Afterwards everything is drawn once.
+// Afterwards Windows draws what changed in one go.  (WM_SETREDRAW did not help:
+// the page control handles it itself and its tab sheets still painted.)
+var
+  _PaintLocked : Boolean = False;
+
 procedure SetRedraw(Ctrl : TWinControl; OnOff : Boolean);
 begin
-  if (Ctrl = nil) or not Ctrl.HandleAllocated then
-    Exit;
-  SendMessage(Ctrl.Handle, WM_SETREDRAW, WPARAM(Ord(OnOff)), 0);
   if OnOff then
-    RedrawWindow(Ctrl.Handle, nil, 0,
-      RDW_ERASE or RDW_FRAME or RDW_INVALIDATE or RDW_ALLCHILDREN or RDW_UPDATENOW);
+  begin
+    if _PaintLocked then
+      LockWindowUpdate(0);
+    _PaintLocked := False;
+  end
+  else if (Ctrl <> nil) and Ctrl.HandleAllocated and not _PaintLocked then
+    _PaintLocked := LockWindowUpdate(Ctrl.Handle);
 end;
 
 {-----------------------------------------------------------------------------}
