@@ -94,8 +94,23 @@ type
 
 implementation
 
-uses Controls, IniFiles, Graphics, JCLStrings, ftabImageViewer, ftabTextOnly,
+uses Windows, Messages, Controls, IniFiles, Graphics, JCLStrings, ftabImageViewer, ftabTextOnly,
   ftabThumbBrowser, ftabQuickPlay, ftabSysEmu, uMediaTabClass, ujImages;
+
+{-----------------------------------------------------------------------------}
+
+// While the tabs of the media panel are rebuilt (another system), nothing of it
+// is drawn: otherwise the new, still empty tab sheets showed white for a moment.
+// Afterwards everything is drawn once.
+procedure SetRedraw(Ctrl : TWinControl; OnOff : Boolean);
+begin
+  if (Ctrl = nil) or not Ctrl.HandleAllocated then
+    Exit;
+  SendMessage(Ctrl.Handle, WM_SETREDRAW, WPARAM(Ord(OnOff)), 0);
+  if OnOff then
+    RedrawWindow(Ctrl.Handle, nil, 0,
+      RDW_ERASE or RDW_FRAME or RDW_INVALIDATE or RDW_ALLCHILDREN or RDW_UPDATENOW);
+end;
 
 {-----------------------------------------------------------------------------}
 
@@ -251,36 +266,41 @@ begin
     exit;
   end;
 
-  //first step is to erase all current tabs.
-  for i := _pgc.PageCount-1 downto 0 do
-    _pgc.Pages[i].Free;
+  SetRedraw(_pgc, False);
+  try
+    //first step is to erase all current tabs.
+    for i := _pgc.PageCount-1 downto 0 do
+      _pgc.Pages[i].Free;
 
-  _CacheLoadedSystem := '';
-  _CacheLoadedEmu := '';
-  FreeAndNil(_CacheEmu);
-  FreeAndNil(_CacheROM);
-  FreeAndNil(_CacheTool);
+    _CacheLoadedSystem := '';
+    _CacheLoadedEmu := '';
+    FreeAndNil(_CacheEmu);
+    FreeAndNil(_CacheROM);
+    FreeAndNil(_CacheTool);
 
-  SysIndex := Self.SystemIndexOf(SysOnly);
-  if SysIndex <> -1 then
-  begin
-    Sys := TJMediaSystem(_Systems[SysIndex]);
-    if FileExists(Sys.SystemImage) then
+    SysIndex := Self.SystemIndexOf(SysOnly);
+    if SysIndex <> -1 then
     begin
-      AddPanel(tTabSysEmu, TABSYS, 'System');
-      tTabSysEmu(_pgc.Pages[0].Controls[0]).Configure(Sys.SystemImage, Sys.ShowInfo, Sys.AdditionalInfo, '');
+      Sys := TJMediaSystem(_Systems[SysIndex]);
+      if FileExists(Sys.SystemImage) then
+      begin
+        AddPanel(tTabSysEmu, TABSYS, 'System');
+        tTabSysEmu(_pgc.Pages[0].Controls[0]).Configure(Sys.SystemImage, Sys.ShowInfo, Sys.AdditionalInfo, '');
+      end
+      else
+        AddPanel(TTabQuickPlay, TABQUICKPLAY, 'QuickPlay');
     end
     else
+      //this system wasnt found, use the default QuickPlay Logo
       AddPanel(TTabQuickPlay, TABQUICKPLAY, 'QuickPlay');
-  end
-  else
-    //this system wasnt found, use the default QuickPlay Logo
-    AddPanel(TTabQuickPlay, TABQUICKPLAY, 'QuickPlay');
 
-  _pgc.Pages[0].TabVisible := False;
-  //initialise the first tab.
-  PopulateTab(0, _pgc.Pages[0].Tag);
-  _pgc.ActivePageIndex := 0;
+    _pgc.Pages[0].TabVisible := False;
+    //initialise the first tab.
+    PopulateTab(0, _pgc.Pages[0].Tag);
+    _pgc.ActivePageIndex := 0;
+  finally
+    SetRedraw(_pgc, True);
+  end;
 end;
 
 {-----------------------------------------------------------------------------}
