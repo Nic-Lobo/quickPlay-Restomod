@@ -35,6 +35,7 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import traceback
 
 sys.dont_write_bytecode = True     # keep the tool folder clean
@@ -198,6 +199,7 @@ class ScrapingApp:
         self.table_dirty = False
         self.login_saved = self.login_values()
         self.sort_col, self.sort_rev = None, False
+        self.waiting_qp = False    # copy back: waiting for QuickPlay to close
 
         self.build_ui()
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -749,7 +751,7 @@ class ScrapingApp:
         return "%s-%s-%s %s:%s" % m.groups() if m else s
 
     def update_buttons(self):
-        running = self.proc is not None
+        running = self.proc is not None or getattr(self, "waiting_qp", False)
         ok = bool(self.info and not self.info.get("error"))
         prepared = bool(ok and self.state)
         _, chosen = self.chosen_history() if ok else (None, False)
@@ -757,7 +759,7 @@ class ScrapingApp:
         hdir, _ = self.chosen_history() if ok else (None, False)
         self.rename_button.configure(state="normal" if ok and chosen and not hdir and not running
                                      else "disabled")
-        self.stop_button.configure(state="normal" if running else "disabled")
+        self.stop_button.configure(state="normal" if self.proc is not None else "disabled")
         self.copy_button.configure(state="normal" if prepared and not running else "disabled")
         self.open_button.configure(state="normal" if ok and os.path.isdir(self.info["work"]) else "disabled")
         note = ""
@@ -929,20 +931,58 @@ class ScrapingApp:
             if r["hist_removed"]:
                 hist += ", %d old entries no longer in it" % r["hist_removed"]
             if not messagebox.askyesno(TITLE, "Copy back to QuickPlay?\n\nROMData.dat: %d lines changed\n%s\n\n"
-                                       "QuickPlay must be closed. The files in QuickPlay are backed up to "
-                                       "Backup_<time> in the work folder first." % (r["rom_changed"], hist),
+                                       "If QuickPlay is running, it is closed first and started again "
+                                       "afterwards. The files in QuickPlay are backed up to Backup_<time> "
+                                       "in the work folder first." % (r["rom_changed"], hist),
                                        parent=self.root):
                 return
+        # QuickPlay writes its files when it closes: close it (like ThemeSwitcher), copy, start again
+        running = sq.qp_processes(self.ctx.qp)
+        if running:
+            self.waiting_qp = True
+            self.update_buttons()
+            self.log("=== Closing QuickPlay ...")
+            sq.close_windows_of([pid for pid, _exe in running])
+            self.root.after(500, self.wait_for_qp, running[0][1], time.time() + 60)
+        else:
+            self.do_copy_back(None)
+
+    def wait_for_qp(self, restart_exe, until):
+        if sq.qp_processes(self.ctx.qp):
+            if time.time() < until:
+                self.root.after(500, self.wait_for_qp, restart_exe, until)
+                return
+            self.waiting_qp = False
+            self.update_buttons()
+            self.log("QuickPlay did not close - nothing was copied.")
+            messagebox.showwarning(TITLE, "QuickPlay did not close (maybe a question is open in it). "
+                                   "Close it yourself and copy back again.", parent=self.root)
+            return
+        self.waiting_qp = False
+        time.sleep(0.3)                  # let QuickPlay's files settle
+        self.do_copy_back(restart_exe)
+
+    def do_copy_back(self, restart_exe):
+        info, st = self.info, self.state
         try:
             lines = sq.copy_back(info["work"], st)
         except (RuntimeError, OSError) as e:
+            lines = None
             messagebox.showerror(TITLE, str(e), parent=self.root)
-            return
-        self.log("=== Copied back: %s" % info["entry"])
-        for z in lines:
-            self.log("  " + z)
+        if lines is not None:
+            self.log("=== Copied back: %s" % info["entry"])
+            for z in lines:
+                self.log("  " + z)
+        if restart_exe:
+            try:
+                subprocess.Popen([restart_exe], cwd=os.path.dirname(restart_exe))
+                self.log("QuickPlay was started again.")
+            except OSError as e:
+                self.log("QuickPlay could not be started: %s" % e)
         self.refresh_work()
-        messagebox.showinfo(TITLE, "\n".join(lines), parent=self.root)
+        self.update_buttons()
+        if lines is not None:
+            messagebox.showinfo(TITLE, "\n".join(lines), parent=self.root)
 
     def open_work(self):
         if not self.info or self.info.get("error"):
@@ -1172,6 +1212,10 @@ class ScrapingApp:
     # --- closing ---
 
     def on_close(self):
+        if self.waiting_qp:
+            if not messagebox.askyesno(TITLE, "Still waiting for QuickPlay to close. Cancel and close?",
+                                       parent=self.root):
+                return
         if self.proc is not None:
             if not messagebox.askyesno(TITLE, "Scraping is still running. Stop it and close?",
                                        parent=self.root):

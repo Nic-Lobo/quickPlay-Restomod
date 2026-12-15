@@ -43,7 +43,8 @@ FROM QUICKPLAY (Tools tab) - THE WINDOW
                              this script) when there is none yet or the history folder / the
                              History.dat mode changed - if it has results that were not copied
                              back, only after asking - and runs fill_quickplay.py there
-    2. Copy back             like copy_back.bat: QuickPlay must be closed, files that differ
+    2. Copy back             like copy_back.bat; a running QuickPlay is closed first and
+                             started again afterwards (as in ThemeSwitcher). Files that differ
                              are backed up to Backup_<time> in the work folder first
     "Changes" shows how many lines of the ROMData.dat and how many entries of the
     History.dat differ from QuickPlay - after scraping and before copying back.

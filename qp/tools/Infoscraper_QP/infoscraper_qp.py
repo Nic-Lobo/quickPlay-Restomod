@@ -1152,6 +1152,77 @@ def qp_running():
     return b"qp.exe" in out.lower()
 
 
+def qp_processes(qp_dir):
+    """[(pid, exe path)] of the programs running from the QuickPlay folder (Windows only;
+    same as in ThemeSwitcher)."""
+    if sys.platform != "win32":
+        return []
+    import ctypes
+    from ctypes import wintypes
+
+    class PROCESSENTRY32W(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
+                    ("th32ProcessID", wintypes.DWORD),
+                    ("th32DefaultHeapID", ctypes.c_size_t),
+                    ("th32ModuleID", wintypes.DWORD), ("cntThreads", wintypes.DWORD),
+                    ("th32ParentProcessID", wintypes.DWORD),
+                    ("pcPriClassBase", ctypes.c_long), ("dwFlags", wintypes.DWORD),
+                    ("szExeFile", ctypes.c_wchar * 260)]
+
+    k32 = ctypes.windll.kernel32
+    k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    k32.OpenProcess.restype = wintypes.HANDLE
+    snap = k32.CreateToolhelp32Snapshot(2, 0)        # TH32CS_SNAPPROCESS
+    if not snap or snap == wintypes.HANDLE(-1).value:
+        return []
+    found = []
+    want = os.path.normcase(os.path.abspath(qp_dir))
+    try:
+        entry = PROCESSENTRY32W()
+        entry.dwSize = ctypes.sizeof(entry)
+        ok = k32.Process32FirstW(snap, ctypes.byref(entry))
+        while ok:
+            pid = entry.th32ProcessID
+            h = k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+            if h:
+                try:
+                    buf = ctypes.create_unicode_buffer(1024)
+                    size = wintypes.DWORD(1024)
+                    if k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)):
+                        exe = buf.value
+                        if os.path.normcase(os.path.dirname(exe)) == want:
+                            found.append((pid, exe))
+                finally:
+                    k32.CloseHandle(h)
+            ok = k32.Process32NextW(snap, ctypes.byref(entry))
+    finally:
+        k32.CloseHandle(snap)
+    return found
+
+
+def close_windows_of(pids):
+    """asks the programs to close (as if their window was closed)"""
+    if sys.platform != "win32" or not pids:
+        return
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+    pids = set(pids)
+    handles = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def callback(hwnd, _lparam):
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value in pids and user32.IsWindowVisible(hwnd):
+            handles.append(hwnd)
+        return True
+
+    user32.EnumWindows(callback, 0)
+    for hwnd in handles:
+        user32.PostMessageW(hwnd, 0x0010, 0, 0)        # WM_CLOSE
+
+
 def copy_back(work, state=None):
     """Same as copy_back.bat: copies ROMData.dat and History.dat of the work folder to QuickPlay.
     Files in QuickPlay that differ are backed up to Backup_<time> in the work folder first,
