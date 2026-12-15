@@ -54,6 +54,9 @@ type
     FUpdating : Boolean;
     FLast : array[0..5] of Int64;
     FFreq, FLastApply : Int64;
+    FOldProc : TWndMethod;
+    FInWheel : Boolean;
+    procedure VTProc(var Msg : TMessage);
     function NowMs : Int64;
     procedure VTScroll(Sender : TBaseVirtualTree; DeltaX, DeltaY : Integer);
     procedure BarScroll(Sender : TObject; ScrollCode : TScrollCode; var ScrollPos : Integer);
@@ -259,6 +262,8 @@ begin
   //the list itself shows no scroll bars any more
   FVT.ScrollBarOptions.ScrollBars := ssNone;
   FVT.OnScroll := VTScroll;
+  FOldProc := FVT.WindowProc;
+  FVT.WindowProc := VTProc;
 
   //the range changes with the content (folders, filter, row height...):
   //compared a few times a second, only a few numbers
@@ -347,11 +352,29 @@ end;
 
 procedure TJVTScrollBars.VTScroll(Sender : TBaseVirtualTree; DeltaX, DeltaY : Integer);
 begin
-  //draw the list at once: with a background image it doesn't shift its content
-  //but redraws it all, and Windows would only do that when the mouse wheel
-  //stops - the list stood still while the scroll bar went on.
-  FVT.Update;
+  //mouse wheel: draw the list at once: with a background image it doesn't
+  //shift its content but redraws it all, and Windows would only do that when
+  //the mouse wheel stops - the list stood still while the scroll bar went on.
+  //Not for the cursor keys: drawing inside every key press kept the media
+  //panel from showing the images (they were skipped while a key was held).
+  if FInWheel then
+    FVT.Update;
   UpdateBars();
+end;
+
+procedure TJVTScrollBars.VTProc(var Msg : TMessage);
+begin
+  if (Msg.Msg = WM_MOUSEWHEEL) or (Msg.Msg = WM_MOUSEHWHEEL) then
+  begin
+    FInWheel := True;
+    try
+      FOldProc(Msg);
+    finally
+      FInWheel := False;
+    end;
+  end
+  else
+    FOldProc(Msg);
 end;
 
 function TJVTScrollBars.NowMs : Int64;
