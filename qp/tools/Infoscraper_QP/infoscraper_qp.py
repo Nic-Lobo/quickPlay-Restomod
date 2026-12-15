@@ -680,9 +680,16 @@ def path_set(romdir, systems, history_names=()):
     if chosen:
         padded = " %s " % words_of(" ".join(name_words(chosen)))
         for s in systems or []:
-            if " %s " % words_of(s) in padded and len(s) > len(system):
+            if contains_system(padded, s) and len(s) > len(system):
                 system = s
     return chosen, system
+
+
+def contains_system(padded, system):
+    """True if the words ' a b c ' contain the system as whole words; the words of the system may
+    also be written together ('Gameboy' = 'Game Boy')."""
+    w = words_of(system).split()
+    return bool(w) and re.search(r" %s " % " ?".join(re.escape(x) for x in w), padded) is not None
 
 
 def ends_with_system(name, system, systems):
@@ -701,8 +708,9 @@ def ends_with_system(name, system, systems):
 def find_history_by_path(found, romdir, systems, qp_system=""):
     """History folder by the set folder of the ROM path (see path_set):
     with a system name in it: the history folder starts with its first word and ends with the
-    system (the QP system of the list); without: it starts with the first word, one more word is
-    added while several fit; if still several fit, those that end with the QP system.
+    system (the QP system of the list); without: it starts with the first word (folders that end
+    with another system of systems.dat do not count), one more word is added while several fit;
+    if still several fit, those that end with the QP system.
     Returns (folders, True if a system name was in the set folder)."""
     names = [os.path.basename(f) for f in found]
     chosen, system = path_set(romdir, systems, names)
@@ -712,6 +720,12 @@ def find_history_by_path(found, romdir, systems, qp_system=""):
     cands = [f for f in found if starts_with_words(os.path.basename(f), words[0])]
     if system:
         return [f for f in cands if ends_with_system(os.path.basename(f), qp_system or system, systems)], True
+    # a folder that ends with another system of systems.dat is not one for this list,
+    # even if it is the only one ('No-Intro Nintendo DS' for 'Nintendo Game Boy')
+    if qp_system:
+        cands = [f for f in cands if ends_with_system(os.path.basename(f), qp_system, systems)
+                 or not any(ends_with_system(os.path.basename(f), o, systems)
+                            for o in systems or [] if norm(o) != norm(qp_system))]
     k = 1
     while len(cands) > 1 and k < len(words):
         k += 1
@@ -731,10 +745,9 @@ def new_history_name(romdir, systems, set_name, qp_system):
     chosen, system = path_set(romdir, systems)
     if chosen and system and (not qp_system or norm(system) == norm(qp_system)):
         words = name_words(chosen)
-        target = words_of(system).split()
         for i in range(len(words)):
-            got = words_of(" ".join(words[:i + 1])).split()
-            if got[-len(target):] == target:
+            head = " ".join(words[:i + 1])
+            if contains_system(" %s " % words_of(head), system) and norm(head).endswith(norm(system)):
                 return " ".join(words[:i + 1])
     return ("%s %s" % (set_name, qp_system)).strip()
 
