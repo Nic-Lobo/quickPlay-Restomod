@@ -1662,18 +1662,6 @@ end;
 
 {-----------------------------------------------------------------------------}
 
-//Colour between A and B: Percent of B
-function MixColour(A, B : TColor; Percent : Integer) : TColor;
-var
-  ca, cb : Longint;
-begin
-  ca := ColorToRGB(A);
-  cb := ColorToRGB(B);
-  Result := RGB((GetRValue(ca) * (100 - Percent) + GetRValue(cb) * Percent) div 100,
-                (GetGValue(ca) * (100 - Percent) + GetGValue(cb) * Percent) div 100,
-                (GetBValue(ca) * (100 - Percent) + GetBValue(cb) * Percent) div 100);
-end;
-
 // look of a text field in the media panel (info text, History, MAME Info...):
 // the colours and font from Appearance Options -> Media Panel, the text always
 // readable on the background; or white with the standard black font, as in
@@ -1698,14 +1686,14 @@ begin
                                          _iMediaReadableText);
   end;
   //with a VCL style (dark mode) the text field has no frame: the splitter
-  //above it is a line of the background mixed a little with the text colour
-  //(the form's colour was light or invisible, the style's colours black)
+  //above it is a line in the colour of the style's scroll bar track (the
+  //form's colour was light or invisible, the style's colour values black)
   if TStyleManager.IsCustomStyleActive and (Memo.Parent <> nil) then
     for i := 0 to Memo.Parent.ControlCount - 1 do
       if Memo.Parent.Controls[i] is TSplitter then
       begin
         TSplitter(Memo.Parent.Controls[i]).ParentColor := False;
-        TSplitter(Memo.Parent.Controls[i]).Color := MixColour(MediaBackColor, Memo.Font.Color, 25);
+        TSplitter(Memo.Parent.Controls[i]).Color := StyleScrollTrackColour;
       end;
 end;
 

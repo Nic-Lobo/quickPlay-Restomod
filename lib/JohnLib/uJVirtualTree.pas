@@ -29,6 +29,9 @@ uses SysUtils, Classes, Winapi.Messages, Controls, StdCtrls, ExtCtrls, VirtualTr
   //a text field that scrolls vertically: with a VCL style it gets a dark
   //scroll bar of the style (see TJMemoScrollBar), else the Windows one
   procedure SetMemoVScroll(Memo : TCustomMemo);
+  //colour of the track of a vertical scroll bar of the active VCL style
+  //(clNone without a style)
+  function StyleScrollTrackColour : TColor;
 
 var
   //test switch (settings.ini [Windows] StyleListScrollBars=1): the lists keep
@@ -694,6 +697,39 @@ begin
     Exit;
   if FindMemoScrollBar(Memo) = nil then
     TJMemoScrollBar.CreateFor(Memo);
+end;
+
+var
+  _TrackColour : TColor = clNone;
+  _TrackStyle : String = '';
+
+//The style keeps no colour value for its scroll bars, they are pictures in
+//the style file: a piece of the track is drawn once into a small bitmap and
+//the colour in its middle is taken.
+function StyleScrollTrackColour : TColor;
+var
+  Bmp : Graphics.TBitmap;
+  Details : TThemedElementDetails;
+begin
+  Result := clNone;
+  if not TStyleManager.IsCustomStyleActive then
+    Exit;
+  if (_TrackColour <> clNone) and (_TrackStyle = TStyleManager.ActiveStyle.Name) then
+    Exit(_TrackColour);
+  Bmp := Graphics.TBitmap.Create;
+  try
+    Bmp.PixelFormat := pf24bit;
+    Bmp.SetSize(17, 60);
+    Bmp.Canvas.Brush.Color := clBlack;
+    Bmp.Canvas.FillRect(Rect(0, 0, 17, 60));
+    Details := StyleServices.GetElementDetails(tsUpperTrackVertNormal);
+    StyleServices.DrawElement(Bmp.Canvas.Handle, Details, Rect(0, 0, 17, 60));
+    Result := Bmp.Canvas.Pixels[8, 30];
+  finally
+    Bmp.Free;
+  end;
+  _TrackColour := Result;
+  _TrackStyle := TStyleManager.ActiveStyle.Name;
 end;
 
 procedure SetMemoVScroll(Memo : TCustomMemo);
