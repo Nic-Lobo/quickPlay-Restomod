@@ -127,7 +127,7 @@ type
 implementation
 
 
-uses Winapi.Windows, Forms, Vcl.Themes, ujWindowsMisc, uJUtilities;
+uses Winapi.Windows, Forms, Vcl.Themes, ujWindowsMisc;
 
 type
   //access to the list's protected RangeX / RangeY (size of the content)
@@ -149,103 +149,6 @@ begin
 end;
 
 {-----------------------------------------------------------------------------}
-
-{ ---- TEST ONLY (dark mode branch): measures where the time goes while a
-  cursor key is held in a list.  One line per key hold in qp.log. ---- }
-type
-  TKeyDiag = class
-  private
-    FCtrl : array[0..1] of TWinControl;
-    FOld : array[0..1] of TWndMethod;
-    FId : array[0..1, 0..23] of Cardinal;
-    FN : array[0..1, 0..23] of Integer;
-    FT : array[0..1, 0..23] of Int64;
-    FStart, FFreq : Int64;
-    FActive : Boolean;
-    procedure Handle(Idx : Integer; var Msg : TMessage);
-    procedure Proc0(var Msg : TMessage);
-    procedure Proc1(var Msg : TMessage);
-    procedure Report;
-  public
-    constructor Create(C0, C1 : TWinControl);
-  end;
-
-constructor TKeyDiag.Create(C0, C1 : TWinControl);
-begin
-  inherited Create;
-  QueryPerformanceFrequency(FFreq);
-  FCtrl[0] := C0; FCtrl[1] := C1;
-  FOld[0] := C0.WindowProc; C0.WindowProc := Proc0;
-  if C1 <> nil then
-  begin
-    FOld[1] := C1.WindowProc;
-    C1.WindowProc := Proc1;
-  end;
-end;
-
-var
-  _KeyDiagDone : TList = nil;
-
-procedure TKeyDiag.Proc0(var Msg : TMessage); begin Handle(0, Msg); end;
-procedure TKeyDiag.Proc1(var Msg : TMessage); begin Handle(1, Msg); end;
-
-procedure TKeyDiag.Handle(Idx : Integer; var Msg : TMessage);
-var
-  T0, T1 : Int64;
-  J : Integer;
-begin
-  if (Idx = 0) and (Msg.Msg = WM_KEYDOWN) and not FActive and
-     ((Msg.WParam = VK_DOWN) or (Msg.WParam = VK_UP)) then
-  begin
-    FillChar(FN, SizeOf(FN), 0);
-    FillChar(FT, SizeOf(FT), 0);
-    QueryPerformanceCounter(FStart);
-    FActive := True;
-  end;
-  if not FActive then
-  begin
-    FOld[Idx](Msg);
-    Exit;
-  end;
-  QueryPerformanceCounter(T0);
-  FOld[Idx](Msg);
-  QueryPerformanceCounter(T1);
-  for J := 0 to 23 do
-    if (FN[Idx, J] = 0) or (FId[Idx, J] = Msg.Msg) then
-    begin
-      FId[Idx, J] := Msg.Msg;
-      Inc(FN[Idx, J]);
-      Inc(FT[Idx, J], T1 - T0);
-      Break;
-    end;
-  if (Idx = 0) and (Msg.Msg = WM_KEYUP) and ((Msg.WParam = VK_DOWN) or (Msg.WParam = VK_UP)) then
-  begin
-    Report;
-    FActive := False;
-  end;
-end;
-
-procedure TKeyDiag.Report;
-var
-  I, J : Integer;
-  TNow : Int64;
-  Line : String;
-begin
-  QueryPerformanceCounter(TNow);
-  Line := 'KeyDiag ' + FCtrl[0].Name + ' style=' + TStyleManager.ActiveStyle.Name +
-          ' total=' + IntToStr((TNow - FStart) * 1000 div FFreq) + 'ms';
-  for I := 0 to 1 do
-  begin
-    if (I = 1) and (FCtrl[1] = nil) then
-      Break;
-    if I = 0 then Line := Line + ' | List:' else Line := Line + ' | Bar:';
-    for J := 0 to 23 do
-      if (FN[I, J] > 0) and (FT[I, J] * 1000 div FFreq >= 2) then
-        Line := Line + ' $' + IntToHex(FId[I, J], 4) + '=' + IntToStr(FN[I, J]) + 'x/' +
-                IntToStr(FT[I, J] * 1000 div FFreq) + 'ms';
-  end;
-  AddToLog(Line);
-end;
 
 constructor TJVTScrollBars.CreateFor(aVT : TVirtualStringTree);
 begin
@@ -288,9 +191,6 @@ begin
   FApply.Interval := 15;
   FApply.Enabled := False;
   FApply.OnTimer := ApplyPending;
-
-  //TEST ONLY: key measurement (see TKeyDiag)
-  TKeyDiag.Create(FVT, FV);
 
   UpdateBars();
 end;
@@ -729,9 +629,6 @@ begin
     Details := StyleServices.GetElementDetails(tsThumbBtnVertNormal);
     StyleServices.DrawElement(Bmp.Canvas.Handle, Details, Rect(0, 0, 17, 60));
     Result := Bmp.Canvas.Pixels[8, 12];
-    //TEST ONLY: what was measured
-    AddToLog('TrackColour ' + TStyleManager.ActiveStyle.Name + ': thumb=$' +
-             IntToHex(ColorToRGB(Result), 6));
     if Result = clFuchsia then
       Result := StyleServices.GetSystemColor(clBtnFace);
   finally
@@ -962,12 +859,6 @@ begin
         HasBars := True;
     if not HasBars then
       TJVTScrollBars.CreateFor(_VT^);
-  end
-  else if (_VT^.Parent <> nil) and (_KeyDiagDone.IndexOf(_VT^) < 0) then
-  begin
-    //TEST ONLY: key measurement without style for comparison
-    _KeyDiagDone.Add(_VT^);
-    TKeyDiag.Create(_VT^, nil);
   end;
   _VT^.Colors.FocusedSelectionColor := _ColourFocus;
   _VT^.Colors.FocusedSelectionBorderColor := _ColourFocus;
@@ -1132,10 +1023,8 @@ end;
 
 initialization
   _ReadableModes := TStringList.Create;
-  _KeyDiagDone := TList.Create;
 
 finalization
   FreeAndNil(_ReadableModes);
-  FreeAndNil(_KeyDiagDone);
 
 end.
