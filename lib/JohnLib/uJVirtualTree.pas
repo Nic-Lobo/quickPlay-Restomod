@@ -184,6 +184,7 @@ end;
 procedure TJVTScrollBars.UpdateBars();
 var
   RangeY, RangeX, PageY, PageX : Integer;
+  SizeChanged : Boolean;
 begin
   if FUpdating then
     Exit;
@@ -196,8 +197,22 @@ begin
     if (FLast[0] = RangeY) and (FLast[1] = RangeX) and (FLast[2] = PageY) and
        (FLast[3] = PageX) and (FLast[4] = -FVT.OffsetY) and (FLast[5] = -FVT.OffsetX) then
       Exit;
+    //only the position changed (scrolling): just move the scroll boxes.  Each
+    //change of a styled scroll bar redraws it, and setting all its values on
+    //every step (cursor keys at the edge of the list) made scrolling slow.
+    SizeChanged := not ((FLast[0] = RangeY) and (FLast[1] = RangeX) and
+                        (FLast[2] = PageY) and (FLast[3] = PageX));
     FLast[0] := RangeY; FLast[1] := RangeX; FLast[2] := PageY; FLast[3] := PageX;
     FLast[4] := -FVT.OffsetY; FLast[5] := -FVT.OffsetX;
+
+    if not SizeChanged then
+    begin
+      if FV.Visible and (FV.Position <> -FVT.OffsetY) then
+        FV.Position := -FVT.OffsetY;
+      if FH.Visible and (FH.Position <> -FVT.OffsetX) then
+        FH.Position := -FVT.OffsetX;
+      Exit;
+    end;
 
     FV.Visible := FVT.Visible and (RangeY > PageY) and (PageY > 0);
     if FV.Visible then
