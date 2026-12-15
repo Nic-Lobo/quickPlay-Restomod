@@ -48,6 +48,7 @@ type
     FOld : TWndMethod;
     FTracking : Boolean;
     FPending : Boolean;
+    FLastApply : Cardinal;
     procedure Proc(var Msg : TMessage);
   public
     constructor Create(C : TWinControl);
@@ -62,11 +63,25 @@ begin
 end;
 
 procedure TThumbNCFilter.Proc(var Msg : TMessage);
+var
+  PMsg : TMsg;
 begin
   case Msg.Msg of
     WM_VSCROLL, WM_HSCROLL :
       case LoWord(Msg.WParam) of
-        SB_THUMBTRACK : FTracking := True;
+        SB_THUMBTRACK :
+          begin
+            FTracking := True;
+            //the mouse has moved on already: skip this step, the next one
+            //brings the newer position (at least every 40 ms one is shown).
+            if PeekMessage(PMsg, 0, WM_MOUSEMOVE, WM_MOUSEMOVE, PM_NOREMOVE) and
+               (GetTickCount - FLastApply < 40) then
+            begin
+              Msg.Result := 0;
+              Exit;
+            end;
+            FLastApply := GetTickCount;
+          end;
         SB_ENDSCROLL :
           if FTracking then
           begin
@@ -112,6 +127,8 @@ type
     FStart : Int64;
     FFreq : Int64;
     FActive : Boolean;
+    FOtherId : array[0..15] of Cardinal;
+    FOtherN : array[0..15] of Integer;
     procedure Handle(Idx : Integer; var Msg : TMessage);
     procedure Proc0(var Msg : TMessage);
     procedure Proc1(var Msg : TMessage);
@@ -139,11 +156,13 @@ procedure TScrollDiag.Handle(Idx : Integer; var Msg : TMessage);
 var
   K : TDiagKind;
   T0, T1 : Int64;
+  J : Integer;
 begin
   if (Idx = 0) and (Msg.Msg = WM_VSCROLL) and not FActive then
   begin
     FillChar(FTicks, SizeOf(FTicks), 0);
     FillChar(FCount, SizeOf(FCount), 0);
+    FillChar(FOtherN, SizeOf(FOtherN), 0);
     QueryPerformanceCounter(FStart);
     FActive := True;
   end;
@@ -165,6 +184,14 @@ begin
   QueryPerformanceCounter(T1);
   Inc(FTicks[Idx, K], T1 - T0);
   Inc(FCount[Idx, K]);
+  if (Idx = 0) and (K = dkOther) then
+    for J := 0 to 15 do
+      if (FOtherN[J] = 0) or (FOtherId[J] = Msg.Msg) then
+      begin
+        FOtherId[J] := Msg.Msg;
+        Inc(FOtherN[J]);
+        Break;
+      end;
   if (Idx = 0) and (Msg.Msg = WM_VSCROLL) and (LoWord(Msg.WParam) = SB_ENDSCROLL) then
   begin
     Report;
@@ -195,6 +222,10 @@ begin
       if FCount[I, K] > 0 then
         Line := Line + ' ' + KName[K] + ' ' + IntToStr(FCount[I, K]) + 'x/' + Ms(FTicks[I, K]) + 'ms';
   end;
+  Line := Line + ' | Other msgs:';
+  for I := 0 to 15 do
+    if FOtherN[I] > 0 then
+      Line := Line + ' $' + IntToHex(FOtherId[I], 4) + '=' + IntToStr(FOtherN[I]);
   AddToLog(Line);
 end;
 
