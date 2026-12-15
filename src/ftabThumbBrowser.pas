@@ -32,9 +32,108 @@ type
 
 implementation
 
-uses ShellAPI, Vcl.Themes, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha;
+uses ShellAPI, Vcl.Themes, uJUtilities, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha;
 
 {$R *.dfm}
+
+{ ---- TEST ONLY (dark mode branch): measures where the time goes while the
+  thumbnails are scrolled.  Writes one line per scroll drag to qp.log. ---- }
+type
+  TDiagKind = (dkPaint, dkErase, dkNCPaint, dkVScroll, dkOther);
+  TScrollDiag = class
+  private
+    FCtrl : array[0..2] of TWinControl;
+    FOld  : array[0..2] of TWndMethod;
+    FTicks : array[0..2, TDiagKind] of Int64;
+    FCount : array[0..2, TDiagKind] of Integer;
+    FStart : Int64;
+    FFreq : Int64;
+    FActive : Boolean;
+    procedure Handle(Idx : Integer; var Msg : TMessage);
+    procedure Proc0(var Msg : TMessage);
+    procedure Proc1(var Msg : TMessage);
+    procedure Proc2(var Msg : TMessage);
+    procedure Report;
+  public
+    constructor Create(C0, C1, C2 : TWinControl);
+  end;
+
+constructor TScrollDiag.Create(C0, C1, C2 : TWinControl);
+begin
+  inherited Create;
+  QueryPerformanceFrequency(FFreq);
+  FCtrl[0] := C0; FCtrl[1] := C1; FCtrl[2] := C2;
+  FOld[0] := C0.WindowProc; C0.WindowProc := Proc0;
+  FOld[1] := C1.WindowProc; C1.WindowProc := Proc1;
+  FOld[2] := C2.WindowProc; C2.WindowProc := Proc2;
+end;
+
+procedure TScrollDiag.Proc0(var Msg : TMessage); begin Handle(0, Msg); end;
+procedure TScrollDiag.Proc1(var Msg : TMessage); begin Handle(1, Msg); end;
+procedure TScrollDiag.Proc2(var Msg : TMessage); begin Handle(2, Msg); end;
+
+procedure TScrollDiag.Handle(Idx : Integer; var Msg : TMessage);
+var
+  K : TDiagKind;
+  T0, T1 : Int64;
+begin
+  if (Idx = 0) and (Msg.Msg = WM_VSCROLL) and not FActive then
+  begin
+    FillChar(FTicks, SizeOf(FTicks), 0);
+    FillChar(FCount, SizeOf(FCount), 0);
+    QueryPerformanceCounter(FStart);
+    FActive := True;
+  end;
+  if not FActive then
+  begin
+    FOld[Idx](Msg);
+    Exit;
+  end;
+  case Msg.Msg of
+    WM_PAINT      : K := dkPaint;
+    WM_ERASEBKGND : K := dkErase;
+    WM_NCPAINT    : K := dkNCPaint;
+    WM_VSCROLL    : K := dkVScroll;
+  else
+    K := dkOther;
+  end;
+  QueryPerformanceCounter(T0);
+  FOld[Idx](Msg);
+  QueryPerformanceCounter(T1);
+  Inc(FTicks[Idx, K], T1 - T0);
+  Inc(FCount[Idx, K]);
+  if (Idx = 0) and (Msg.Msg = WM_VSCROLL) and (LoWord(Msg.WParam) = SB_ENDSCROLL) then
+  begin
+    Report;
+    FActive := False;
+  end;
+end;
+
+procedure TScrollDiag.Report;
+const
+  KName : array[TDiagKind] of String = ('Paint', 'Erase', 'NCPaint', 'VScroll', 'Other');
+  CName : array[0..2] of String = ('Thumbs', 'Panel', 'Tab');
+var
+  I : Integer;
+  K : TDiagKind;
+  TNow : Int64;
+  Line : String;
+  function Ms(T : Int64) : String;
+  begin
+    Result := IntToStr(T * 1000 div FFreq);
+  end;
+begin
+  QueryPerformanceCounter(TNow);
+  Line := 'ScrollDiag style=' + TStyleManager.ActiveStyle.Name + ' total=' + Ms(TNow - FStart) + 'ms';
+  for I := 0 to 2 do
+  begin
+    Line := Line + ' | ' + CName[I] + ':';
+    for K := Low(TDiagKind) to High(TDiagKind) do
+      if FCount[I, K] > 0 then
+        Line := Line + ' ' + KName[K] + ' ' + IntToStr(FCount[I, K]) + 'x/' + Ms(FTicks[I, K]) + 'ms';
+  end;
+  AddToLog(Line);
+end;
 
 Procedure TtabThumbBrowser.AddFilesToThumbnails(FileList : TStrings; Opt : TJTabThumbNailOpt);
 var
@@ -267,6 +366,9 @@ begin
 
   //remember the height of the info text for all media tabs.
   SplitInfo.OnMoved := SplitInfoMoved;
+
+  //TEST ONLY: scroll measurement (see TScrollDiag)
+  TScrollDiag.Create(jvThumb, PanImageArea, Self);  //lives as long as the program
 end;
 
 procedure TtabThumbBrowser.jvThumbDblClick(Sender: TObject);
