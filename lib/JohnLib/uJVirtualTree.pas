@@ -106,7 +106,11 @@ type
 implementation
 
 
-uses Vcl.Themes, ujWindowsMisc;
+uses Forms, Vcl.Themes, ujWindowsMisc;
+
+type
+  //access to the list's protected RangeX / RangeY (size of the content)
+  TVTAccess = class(TVirtualStringTree);
 
 var
   //ReadableText of each list (by its name): the Appearance Options make their
@@ -168,8 +172,8 @@ begin
     Exit;
   FUpdating := True;
   try
-    RangeY := Integer(FVT.RangeY);
-    RangeX := Integer(FVT.RangeX);
+    RangeY := Integer(TVTAccess(FVT).RangeY);
+    RangeX := Integer(TVTAccess(FVT).RangeX);
     PageY := FVT.ClientHeight;
     PageX := FVT.ClientWidth;
     if (FLast[0] = RangeY) and (FLast[1] = RangeX) and (FLast[2] = PageY) and
