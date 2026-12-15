@@ -538,7 +538,7 @@ begin
   Result := 0;
   DC := GetDC(0);
   try
-    Old := SelectObject(DC, FMemo.Font.Handle);
+    Old := SelectObject(DC, TMemoAccess(FMemo).Font.Handle);
     if GetTextMetrics(DC, TM) then
       Result := TM.tmHeight;
     SelectObject(DC, Old);
