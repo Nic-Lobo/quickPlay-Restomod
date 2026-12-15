@@ -225,6 +225,10 @@ end;
 
 procedure TJVTScrollBars.VTScroll(Sender : TBaseVirtualTree; DeltaX, DeltaY : Integer);
 begin
+  //draw the list at once: with a background image it doesn't shift its content
+  //but redraws it all, and Windows would only do that when the mouse wheel
+  //stops - the list stood still while the scroll bar went on.
+  FVT.Update;
   UpdateBars();
 end;
 
