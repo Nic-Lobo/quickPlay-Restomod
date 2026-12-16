@@ -13,6 +13,14 @@ const
 
 type
 
+  //a page of the media panel: form on it, Tag and caption of the tab sheet
+  TMediaPage = record
+    FormClass : TFormClass;
+    Tag : Integer;
+    Caption : String;
+  end;
+  TMediaPages = array of TMediaPage;
+
   TJMediaSearch = class(TObject)
   protected
     _pgc : TPageControl;
@@ -40,7 +48,12 @@ type
     _LastLoadMs : Cardinal;    //how long the last ROM took to show (ms) in tabs that were there
     _LastRebuildMs : Cardinal; //...and the last one that needed new tabs, see ExpectedLoadTime
 
+    _ForceRebuild : Boolean; //options changed: new tabs, even if the old ones would fit
+
     procedure AddPanel(fclass : TFormClass; NewTag : Integer; Caption : String);
+    procedure PutForm(Sheet : TTabSheet; fclass : TFormClass);
+    function WantedPages(Sys : TJMediaSystem; Emu : TQPEmu; Tool : TQPTool) : TMediaPages;
+    function PagesFit(const Wanted : TMediaPages) : Boolean;
     procedure PopulateInfoText(Sys : TJMediaSystem; TabIndex : Integer; useTab : TTabSheet);
 
     //Functions for properties
@@ -271,11 +284,28 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+// puts a new form on a page of the media panel
+procedure TJMediaSearch.PutForm(Sheet : TTabSheet; fclass : TFormClass);
+var
+  NewPanel: TForm;
+begin
+  NewPanel := fclass.Create(Sheet);
+  NewPanel.Hide;
+  NewPanel.BorderStyle := bsNone;
+  PresetColours(NewPanel);
+  NewPanel.Parent := Sheet;
+  NewPanel.Align := alClient;
+  //its colours come from Appearance Options -> Media Panel, not a VCL style
+  KeepOwnColours(NewPanel);
+  NewPanel.Show;
+end;
+
+{-----------------------------------------------------------------------------}
+
 // Adds a tab to the page control
 procedure TJMediaSearch.AddPanel(fclass : TFormClass; NewTag : Integer; Caption : String);
 var
   NewTab : TTabSheet;
-  NewPanel: TForm;
 begin
     if Assigned(fclass) then
     begin
@@ -285,17 +315,67 @@ begin
       NewTab.Tag := NewTag;
       NewTab.Caption := Caption;
       NewTab.BorderWidth := 0;
-      NewTab.TabVisible := True;   
-      NewPanel := fclass.Create(NewTab);
-      NewPanel.Hide;
-      NewPanel.BorderStyle := bsNone;
-      PresetColours(NewPanel);
-      NewPanel.Parent := NewTab;
-      NewPanel.Align := alClient;
-      //its colours come from Appearance Options -> Media Panel, not a VCL style
-      KeepOwnColours(NewPanel);
-      NewPanel.Show;
+      NewTab.TabVisible := True;
+      PutForm(NewTab, fclass);
     end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// the pages of the media panel for a ROM of this system and emulator
+function TJMediaSearch.WantedPages(Sys : TJMediaSystem; Emu : TQPEmu; Tool : TQPTool) : TMediaPages;
+var
+  i : Integer;
+  Pages : TMediaPages;
+
+  procedure Add(fclass : TFormClass; aTag : Integer; const aCaption : String);
+  begin
+    SetLength(Pages, Length(Pages) + 1);
+    Pages[High(Pages)].FormClass := fclass;
+    Pages[High(Pages)].Tag := aTag;
+    Pages[High(Pages)].Caption := aCaption;
+  end;
+
+begin
+  Pages := nil;
+  if Emu.ShowExeTab then
+    Add(TTabSysEmu, TABEMU, Emu.Name);
+
+  if (Tool <> nil) and Tool.ShowExeTab then
+    Add(TTabSysEmu, TABTOOL, Tool.Name);
+
+  for i := 0 to Sys.TabCount-1 do
+    if Sys.Tabs[i].Enabled then
+      case Sys.Tabs[i].TabType of
+        jtabImages : Add(TtabImageViewer, i, Sys.Tabs[i].Caption);
+        jtabThumbnail : Add(TtabThumbBrowser, i, Sys.Tabs[i].Caption);
+        jtabSystem : Add(TTabSysEmu, TABSYS, 'System');
+        jtabMameInfo, jtabMameHistory, jtabMameCommand, jtabMameGameInit,
+        jtabMameMessInfo, jtabMameStory, jtabMameSysinfo :
+          Add(TtabTextOnly, i, Sys.Tabs[i].Caption);
+      end;
+
+  //SOME tab is needed
+  if Length(Pages) = 0 then
+    Add(TTabQuickPlay, TABQUICKPLAY, 'QuickPlay');
+  Result := Pages;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// True if the pages that are there can be used: same kinds in the same order
+function TJMediaSearch.PagesFit(const Wanted : TMediaPages) : Boolean;
+var
+  i : Integer;
+begin
+  Result := False;
+  if _ForceRebuild or (_pgc.PageCount <> Length(Wanted)) then
+    Exit;
+  for i := 0 to _pgc.PageCount-1 do
+    if (_pgc.Pages[i].ControlCount = 0) or
+       (_pgc.Pages[i].Controls[0].ClassType <> Wanted[i].FormClass) then
+      Exit;
+  Result := True;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -360,6 +440,7 @@ var
   Moveto : Integer;
   StartTime : Cardinal;
   Rebuilt : Boolean;
+  Wanted : TMediaPages;
 begin
   if _pgc = nil then
   begin
@@ -412,42 +493,47 @@ begin
         if (JCLStrings.StrCompare(_CacheLoadedSystem, Sys.Caption) <> 0) or
            (JCLStrings.StrCompare(_CacheLoadedEmu, Emu^.Name) <> 0) then
         begin
-          //erase all current tabs.
-          Rebuilt := True;
-          SetRedraw(_pgc, False);
-          for i := _pgc.PageCount-1 downto 0 do
-            _pgc.Pages[i].Free;
+          if (Tool <> nil) and (Tool^ <> nil) then
+            Wanted := WantedPages(Sys, Emu^, Tool^)
+          else
+            Wanted := WantedPages(Sys, Emu^, nil);
+          UseQPTab := False;
 
-          if Emu^.ShowExeTab then
-            AddPanel(tTabSysEmu, TABEMU, Emu^.Name);
-
-          if (tool <> nil) and (tool^.ShowExeTab) then
-            AddPanel(tTabSysEmu, TABTOOL, Tool^.Name);
-
-          for i := 0 to Sys.TabCount-1 do
-            if Sys.Tabs[i].Enabled then
+          if PagesFit(Wanted) then
+          begin
+            //Most systems have the same kinds of tabs: they stay and are only
+            //filled with the new ROM.  Building them anew for every ROM made
+            //scrolling uneven in folders with ROMs of several systems.
+            for i := 0 to High(Wanted) do
             begin
-              UseQPTab := False;
-              Case Sys.Tabs[i].TabType of
-                jtabImages: AddPanel(tTabImageViewer, i, Sys.Tabs[i].Caption);
-                jtabMameInfo: AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-                jtabMameHistory: AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-                jtabThumbnail: AddPanel(TtabThumbBrowser, i, Sys.Tabs[i].Caption);
-                jtabSystem :
-                begin
-                  AddPanel(tTabSysEmu, TABSYS, 'System');
-                  tTabSysEmu(_pgc.Pages[_PGC.PageCount-1].Controls[0]).Configure(Sys.SystemImage, Sys.ShowInfo, Sys.AdditionalInfo, '');
-                end;
-                jtabMameCommand : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-                jtabMameGameInit : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-                jtabMameMessInfo : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-                jtabMameStory : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-                jtabMameSysinfo : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-
-
-              end;//end of CASE statment
-
+              _pgc.Pages[i].Tag := Wanted[i].Tag;
+              if _pgc.Pages[i].Caption <> Wanted[i].Caption then
+                _pgc.Pages[i].Caption := Wanted[i].Caption;
+              //system / emulator info: a fresh form (it only hides what isn't
+              //needed and would keep the image of the last system)
+              if Wanted[i].FormClass = TTabSysEmu then
+              begin
+                SetRedraw(_pgc, False);
+                _pgc.Pages[i].Controls[0].Free;
+                PutForm(_pgc.Pages[i], TTabSysEmu);
+              end;
             end;
+          end
+          else
+          begin
+            //erase all current tabs.
+            Rebuilt := True;
+            _ForceRebuild := False;
+            SetRedraw(_pgc, False);
+            for i := _pgc.PageCount-1 downto 0 do
+              _pgc.Pages[i].Free;
+            for i := 0 to High(Wanted) do
+              AddPanel(Wanted[i].FormClass, Wanted[i].Tag, Wanted[i].Caption);
+          end;
+
+          for i := 0 to High(Wanted) do
+            if Wanted[i].Tag = TABSYS then
+              TTabSysEmu(_pgc.Pages[i].Controls[0]).Configure(Sys.SystemImage, Sys.ShowInfo, Sys.AdditionalInfo, '');
 
         end  //end of if emu has changed check
         else
@@ -533,6 +619,7 @@ end;
 function TJMediaSearch.ExpectedLoadTime(Emu : TQPEmu) : Cardinal;
 var
   SameTabs : Boolean;
+  SysIndex : Integer;
 begin
   //the same check as in BuildPageControl: do the tabs stay?
   if Emu = nil then
@@ -540,6 +627,11 @@ begin
   else
     SameTabs := (JCLStrings.StrCompare(_CacheLoadedSystem, Emu.System) = 0) and
                 (JCLStrings.StrCompare(_CacheLoadedEmu, Emu.Name) = 0);
+  if not SameTabs and (Emu <> nil) then
+  begin
+    SysIndex := SystemIndexOf(Emu.System);
+    SameTabs := (SysIndex = -1) or PagesFit(WantedPages(GetSystem(SysIndex), Emu, nil));
+  end;
   if SameTabs then
     Result := _LastLoadMs
   else
@@ -963,6 +1055,7 @@ begin
 
     _CacheLoadedEmu := '';
     _CacheLoadedSystem := '';
+    _ForceRebuild := True;
 
   finally
     FreeAndNil(Ini);
