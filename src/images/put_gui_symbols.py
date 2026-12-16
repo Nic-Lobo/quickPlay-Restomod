@@ -13,7 +13,7 @@ can be edited with any pixel editor that keeps transparency. They are the
 symbols of the original QuickPlay without their white fringe.
 Needs Python 3 with Pillow, and only after the picture was changed."""
 import os, re, struct, sys
-from PIL import Image
+from PIL import Image, ImageChops
 
 
 def image_list(images):
@@ -22,6 +22,10 @@ def image_list(images):
     sheet = Image.new("RGBA", (cols * 16, rows * 16))
     for i, im in enumerate(images):
         sheet.paste(im, (i % cols * 16, i // cols * 16))
+    # Windows expects the colours in the stored list already multiplied with their
+    # transparency.  Without that, half transparent pixels got wrong colours.
+    r, g, b, a = sheet.split()
+    sheet = Image.merge("RGBA", [ImageChops.multiply(c, a) for c in (r, g, b)] + [a])
     w, h = sheet.size
     head = struct.pack("<7HIH4H", 0x4C49, 0x0101, len(images), 35, 4, 16, 16,
                        0xFFFFFFFF, 0x1021, *[0xFFFF] * 4)
