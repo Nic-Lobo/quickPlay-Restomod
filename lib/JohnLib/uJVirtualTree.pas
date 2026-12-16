@@ -754,6 +754,9 @@ begin
   //(without a style nothing is changed)
   if (Ctrl = nil) or not TStyleManager.IsCustomStyleActive then
     Exit;
+  //scroll bars on their own are there to be drawn by the style
+  if Ctrl is TScrollBar then
+    Exit;
   Ctrl.StyleElements := Ctrl.StyleElements - [seClient, seFont];
   //text fields: no style at all.  The style's scroll bars of a memo are extra
   //windows, and one of them stayed as a dark bar in the middle of the media
