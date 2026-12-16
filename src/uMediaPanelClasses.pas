@@ -98,15 +98,15 @@ type
 
 implementation
 
-uses Windows, Messages, Controls, uJVirtualTree, IniFiles, Graphics, JCLStrings, ftabImageViewer, ftabTextOnly,
+uses fMain, Windows, Messages, Controls, StdCtrls, ExtCtrls, Vcl.Themes, uJVirtualTree, IniFiles, Graphics, JCLStrings, ftabImageViewer, ftabTextOnly,
   ftabThumbBrowser, ftabQuickPlay, ftabSysEmu, uMediaTabClass, ujImages;
 
 {-----------------------------------------------------------------------------}
 
 // While the tabs of the media panel are rebuilt (another system), nothing of it
 // is drawn: otherwise the new, still empty tab sheets showed white for a moment.
-// Afterwards Windows draws what changed in one go.  (WM_SETREDRAW did not help:
-// the page control handles it itself and its tab sheets still painted.)
+// Afterwards what changed is drawn in one go, at once.  (WM_SETREDRAW did not
+// help: the page control handles it itself and its tab sheets still painted.)
 var
   _PaintLocked : Boolean = False;
 
@@ -114,12 +114,41 @@ procedure SetRedraw(Ctrl : TWinControl; OnOff : Boolean);
 begin
   if OnOff then
   begin
-    if _PaintLocked then
-      LockWindowUpdate(0);
+    if not _PaintLocked then
+      Exit;
+    LockWindowUpdate(0);
     _PaintLocked := False;
+    if (Ctrl <> nil) and Ctrl.HandleAllocated then
+      RedrawWindow(Ctrl.Handle, nil, 0, RDW_UPDATENOW or RDW_ALLCHILDREN);
   end
   else if (Ctrl <> nil) and Ctrl.HandleAllocated and not _PaintLocked then
     _PaintLocked := LockWindowUpdate(Ctrl.Handle);
+end;
+
+{-----------------------------------------------------------------------------}
+
+// With a VCL style (dark mode) a new tab gets the colours of the media panel
+// before it is shown.  Otherwise it has the light Windows colours until it is
+// filled, and flashed white (also when another tab is selected).
+procedure PresetColours(Panel : TForm);
+var
+  i : Integer;
+  Area : TComponent;
+begin
+  if not TStyleManager.IsCustomStyleActive then
+    Exit;
+  //(the QuickPlay tab sets its colours itself when it is created)
+  if not (Panel is TTabQuickPlay) then
+    Panel.Color := MainFrm.Settings.MediaBackColor;
+  Area := Panel.FindComponent('PanImageArea');
+  if Area is TPanel then
+  begin
+    TPanel(Area).ParentBackground := False;
+    TPanel(Area).Color := MainFrm.Settings.MediaBackColor;
+  end;
+  for i := 0 to Panel.ComponentCount - 1 do
+    if Panel.Components[i] is TMemo then
+      MainFrm.Settings.StyleMediaText(TMemo(Panel.Components[i]));
 end;
 
 {-----------------------------------------------------------------------------}
@@ -256,6 +285,7 @@ begin
       NewPanel := fclass.Create(NewTab);
       NewPanel.Hide;
       NewPanel.BorderStyle := bsNone;
+      PresetColours(NewPanel);
       NewPanel.Parent := NewTab;
       NewPanel.Align := alClient;
       //its colours come from Appearance Options -> Media Panel, not a VCL style
@@ -341,132 +371,139 @@ begin
 
   CurrentTab := _pgc.ActivePage.Caption;
 
-  if (Emu = nil) or (Emu^ = nil) then
-  begin
-
-    //if the 'QP' tab is currently loaded, no need to carry on.
-    if (_CacheLoadedSystem = '') and (_CacheLoadedEmu = '') then
-      Exit;
-
-    _CacheLoadedSystem := '';
-    _CacheLoadedEmu := '';
-    FreeAndNil(_CacheEmu);
-    FreeAndNil(_CacheROM);
-    FreeAndNil(_CacheTool);
-
-    //first step is to erase all current tabs.
-    for i := _pgc.PageCount-1 downto 0 do
-      _pgc.Pages[i].Free;
-
-  end
-  else
-  begin
-
-    //first of all get the system for this emulator.
-    SysIndex := Self.SystemIndexOf(Emu^.System);
-
-    if SysIndex > -1 then
+  try
+    if (Emu = nil) or (Emu^ = nil) then
     begin
-      Sys := TJMediaSystem(_Systems[SysIndex]);
 
-      if (JCLStrings.StrCompare(_CacheLoadedSystem, Sys.Caption) <> 0) or
-         (JCLStrings.StrCompare(_CacheLoadedEmu, Emu^.Name) <> 0) then
-      begin
-        //erase all current tabs.
-        for i := _pgc.PageCount-1 downto 0 do
-          _pgc.Pages[i].Free;
+      //if the 'QP' tab is currently loaded, no need to carry on.
+      if (_CacheLoadedSystem = '') and (_CacheLoadedEmu = '') then
+        Exit;
 
-        if Emu^.ShowExeTab then
-          AddPanel(tTabSysEmu, TABEMU, Emu^.Name);
+      _CacheLoadedSystem := '';
+      _CacheLoadedEmu := '';
+      FreeAndNil(_CacheEmu);
+      FreeAndNil(_CacheROM);
+      FreeAndNil(_CacheTool);
 
-        if (tool <> nil) and (tool^.ShowExeTab) then
-          AddPanel(tTabSysEmu, TABTOOL, Tool^.Name);
+      //first step is to erase all current tabs.  (nothing is drawn until the new
+      //ones are filled, see SetRedraw)
+      SetRedraw(_pgc, False);
+      for i := _pgc.PageCount-1 downto 0 do
+        _pgc.Pages[i].Free;
 
-        for i := 0 to Sys.TabCount-1 do
-          if Sys.Tabs[i].Enabled then
-          begin
-            UseQPTab := False;
-            Case Sys.Tabs[i].TabType of
-              jtabImages: AddPanel(tTabImageViewer, i, Sys.Tabs[i].Caption);
-              jtabMameInfo: AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabMameHistory: AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabThumbnail: AddPanel(TtabThumbBrowser, i, Sys.Tabs[i].Caption);
-              jtabSystem :
-              begin
-                AddPanel(tTabSysEmu, TABSYS, 'System');
-                tTabSysEmu(_pgc.Pages[_PGC.PageCount-1].Controls[0]).Configure(Sys.SystemImage, Sys.ShowInfo, Sys.AdditionalInfo, '');
-              end;
-              jtabMameCommand : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabMameGameInit : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabMameMessInfo : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabMameStory : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabMameSysinfo : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-
-
-            end;//end of CASE statment
-
-          end;
-
-      end  //end of if emu has changed check
-      else
-        UseQPTab := False; //we arent changing the tabs, so it should already be there
-
-      //populate the cache variables.
-
-      _CacheLoadedSystem := Sys.Caption;
-      _CacheLoadedEmu := Emu^.Name;
-
-      if (Rom <> nil) and (ROM^ <> nil) then
-      begin
-        if _CacheROM = nil then
-          _CacheROM := TQPROM.Create;
-        _CacheROM.Assign(ROM^);
-      end
-      else
-        FreeAndNil(_cacheROM);
-
-      if _CacheEmu = nil then
-        _CacheEmu := TQPEmu.Create;
-
-      _CacheEmu.Assign(Emu^);
-
-      if (Tool <> nil) and (Tool^ <> nil) then
-      begin
-        if _CacheTool = nil then
-          _CacheTool := TQPTool.Create;
-        _CacheTool.Assign(Tool^);
-      end
-      else
-        FreeAndNil(_cacheTool);
-
-    end; //end of valid sysindex found.
-
-  end;  //end of if Emu^ = nil ELSE!
-
-  //after checking for above tabs, check that SOME tab is added
-  if (UseQPTab) and (_pgc.PageCount = 0) then
-    AddPanel(TTabQuickPlay, TABQUICKPLAY, 'QuickPlay');
-
-  if _pgc.PageCount = 1 then
-  begin
-    //no need for the tabs, or control bar
-    _pgc.Pages[0].TabVisible := False;
-  end;
-
-  //initialise the first tab.
-  Moveto := 0;
-  for i := 0 to _pgc.PageCount - 1 do
-  begin
-    if JCLStrings.StrCompare(_pgc.Pages[i].Caption, CurrentTab)=0 then
+    end
+    else
     begin
-      Moveto := i;
-      Break;
+
+      //first of all get the system for this emulator.
+      SysIndex := Self.SystemIndexOf(Emu^.System);
+
+      if SysIndex > -1 then
+      begin
+        Sys := TJMediaSystem(_Systems[SysIndex]);
+
+        if (JCLStrings.StrCompare(_CacheLoadedSystem, Sys.Caption) <> 0) or
+           (JCLStrings.StrCompare(_CacheLoadedEmu, Emu^.Name) <> 0) then
+        begin
+          //erase all current tabs.
+          SetRedraw(_pgc, False);
+          for i := _pgc.PageCount-1 downto 0 do
+            _pgc.Pages[i].Free;
+
+          if Emu^.ShowExeTab then
+            AddPanel(tTabSysEmu, TABEMU, Emu^.Name);
+
+          if (tool <> nil) and (tool^.ShowExeTab) then
+            AddPanel(tTabSysEmu, TABTOOL, Tool^.Name);
+
+          for i := 0 to Sys.TabCount-1 do
+            if Sys.Tabs[i].Enabled then
+            begin
+              UseQPTab := False;
+              Case Sys.Tabs[i].TabType of
+                jtabImages: AddPanel(tTabImageViewer, i, Sys.Tabs[i].Caption);
+                jtabMameInfo: AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
+                jtabMameHistory: AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
+                jtabThumbnail: AddPanel(TtabThumbBrowser, i, Sys.Tabs[i].Caption);
+                jtabSystem :
+                begin
+                  AddPanel(tTabSysEmu, TABSYS, 'System');
+                  tTabSysEmu(_pgc.Pages[_PGC.PageCount-1].Controls[0]).Configure(Sys.SystemImage, Sys.ShowInfo, Sys.AdditionalInfo, '');
+                end;
+                jtabMameCommand : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
+                jtabMameGameInit : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
+                jtabMameMessInfo : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
+                jtabMameStory : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
+                jtabMameSysinfo : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
+
+
+              end;//end of CASE statment
+
+            end;
+
+        end  //end of if emu has changed check
+        else
+          UseQPTab := False; //we arent changing the tabs, so it should already be there
+
+        //populate the cache variables.
+
+        _CacheLoadedSystem := Sys.Caption;
+        _CacheLoadedEmu := Emu^.Name;
+
+        if (Rom <> nil) and (ROM^ <> nil) then
+        begin
+          if _CacheROM = nil then
+            _CacheROM := TQPROM.Create;
+          _CacheROM.Assign(ROM^);
+        end
+        else
+          FreeAndNil(_cacheROM);
+
+        if _CacheEmu = nil then
+          _CacheEmu := TQPEmu.Create;
+
+        _CacheEmu.Assign(Emu^);
+
+        if (Tool <> nil) and (Tool^ <> nil) then
+        begin
+          if _CacheTool = nil then
+            _CacheTool := TQPTool.Create;
+          _CacheTool.Assign(Tool^);
+        end
+        else
+          FreeAndNil(_cacheTool);
+
+      end; //end of valid sysindex found.
+
+    end;  //end of if Emu^ = nil ELSE!
+
+    //after checking for above tabs, check that SOME tab is added
+    if (UseQPTab) and (_pgc.PageCount = 0) then
+      AddPanel(TTabQuickPlay, TABQUICKPLAY, 'QuickPlay');
+
+    if _pgc.PageCount = 1 then
+    begin
+      //no need for the tabs, or control bar
+      _pgc.Pages[0].TabVisible := False;
     end;
+
+    //initialise the first tab.
+    Moveto := 0;
+    for i := 0 to _pgc.PageCount - 1 do
+    begin
+      if JCLStrings.StrCompare(_pgc.Pages[i].Caption, CurrentTab)=0 then
+      begin
+        Moveto := i;
+        Break;
+      end;
+    end;
+
+    PopulateTab(Moveto, _pgc.Pages[Moveto].Tag);
+
+    _pgc.ActivePageIndex := Moveto;
+  finally
+    SetRedraw(_pgc, True);  //does nothing if the tabs stayed
   end;
-
-  PopulateTab(Moveto, _pgc.Pages[Moveto].Tag);
-
-  _pgc.ActivePageIndex := Moveto;
 
   //draw it now: while a key is held, Windows would otherwise only draw when the
   //key is let go (it draws when no input is waiting), so a slow image stayed.
