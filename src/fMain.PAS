@@ -5933,6 +5933,10 @@ begin
 
     If CurFol <> nil then
     begin
+      //the media panel is drawn at once (see SetRedraw in uMediaPanelClasses),
+      //while Windows only draws the lists when nothing is waiting: with a held
+      //cursor key the image changed but the selected row stood still.
+      VTdir.Update;
 
       If Settings.ClearFilter then
       begin
@@ -5947,6 +5951,7 @@ begin
         //disable the media panel slideshow
         TimerAutoMove.Enabled := False;
         SetupROMSFolder(CurFol, Node);
+        VTRoms.Update;  //the ROM list of the folder too, see above
 
         if _MediaSearch.DefaultFolderImg = jfiQPLogo then
           _MediaSearch.BuildPageControl(nil, nil, nil)
