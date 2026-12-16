@@ -7129,7 +7129,7 @@ procedure TMainFrm.SetupToolSidebar();
   function AddGlyph(Kind : Integer) : Integer;
   const
     BACK = clFuchsia;
-    INK = $00505050;
+    INK = $0094877D;  //grey that can be seen on light and dark
   var
     Bmp : TBitmap;
     x, y : Integer;
