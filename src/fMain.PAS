@@ -68,7 +68,7 @@ uses Windows, Classes, SysUtils, Graphics, Controls, Forms,
      activeX, ExtCtrls, StdCtrls,  Contnrs, GraphicEX,
      VirtualTrees, VirtualTrees.Types, uVTHeaderFix, uSettings, JvComponent, Messages,
      JvTrayIcon, JvDragDrop, JvAppInst, ToolWin,
-     uQPDir, uRomList, uEmuList, uRom, uEmu, uJCompression, ujprocesses,
+     uQPDir, uRomList, uEmuList, uRom, uEmu, uJCompression, ujprocesses, uCardView,
      uToolList, uTools, uMediaPanelClasses,uMediaTabClass, uQPMiscTypes, JvComponentBase,
      fjWinFontForm, uVersionCheckThread, uXInputPad;
 
@@ -724,6 +724,12 @@ type
     _LastPadTick : Cardinal;     //last gamepad button (not seen by GetLastInputInfo)
     _LastRandomTick : Cardinal;  //last random selection (or return to QuickPlay)
     _LastContentW, _LastContentH : Integer;
+    //Card View (uCardView): the games as cards instead of the ROM list
+    _CardView : TQPCardView;
+    //focus the ROM list, or the cards if the Card View is on
+    procedure FocusROMList();
+    procedure CardViewRun(Sender : TObject);
+    procedure CardViewPopup(Sender : TObject; Node : PVirtualNode; const ScreenPos : TPoint);
     procedure WMKeepListSize(var Msg : TMessage); message WM_QP_KEEPLISTSIZE;
     //is the ROM folder linked into the ES-DE ROM folder (Softlinks QP - ES-DE)?
     function IsLinkedToES(const RomDir : String) : Boolean;
@@ -1035,6 +1041,10 @@ Begin
   end; //end of filter in folder.
 
   VTRoms.EndUpdate;
+
+  //the Card View shows only the games that are left
+  if _CardView <> nil then
+    _CardView.ListChanged;
 
 End;
 
@@ -1757,7 +1767,7 @@ begin
 
   JumpToROM(DirPath, ROMPath, SType);
 
-  VTRoms.SetFocus;
+  FocusROMList();
 end;
 
 {-----------------------------------------------------------------------------}
@@ -4742,6 +4752,12 @@ begin
   vtTools.NodeDataSize := SizeOf(Pointer);
   SetupToolSidebar();
 
+  //Card View: the games as cards (View -> Card View, Ctrl+K), see uCardView
+  _CardView := TQPCardView.CreateFor(VTRoms, Settings.Paths.SettingsFile, Settings.AllowWrite);
+  _CardView.OnRun := CardViewRun;
+  _CardView.OnPopup := CardViewPopup;
+  _CardView.AddToMenu(View1, View1.IndexOf(N18));
+
   //only with a style (dark mode): what is disabled gets grey pictures, made
   //here from ImageList1 (the ones Delphi draws can't be seen on dark).
   if StyleActive then
@@ -5430,6 +5446,8 @@ begin
 
         SortTree(SortColumn, SortDirection, False);
     end;
+    if _CardView <> nil then
+      _CardView.ListChanged;
   end;
 end;
 
@@ -7577,5 +7595,38 @@ begin
   end;
 end;
 
+
+{-----------------------------------------------------------------------------}
+{ Card View (uCardView) }
+
+procedure TMainFrm.FocusROMList();
+begin
+  if _CardView <> nil then
+    _CardView.FocusList
+  else if VTRoms.CanFocus then
+    VTRoms.SetFocus;
+end;
+
+procedure TMainFrm.CardViewRun(Sender : TObject);
+begin
+  //start the focused game, as Enter does in the ROM list
+  if VTRoms.FocusedNode = nil then
+    Exit;
+  _KeyPress := True;
+  ActRunROM.Execute;
+end;
+
+procedure TMainFrm.CardViewPopup(Sender : TObject; Node : PVirtualNode; const ScreenPos : TPoint);
+var
+  Menu : TPopupMenu;
+  AskParent : Boolean;
+begin
+  //the same menus as the ROM list (game, no game)
+  Menu := nil;
+  AskParent := False;
+  VTRomsGetPopupMenu(VTRoms, Node, 0, ScreenPos, AskParent, Menu);
+  if Menu <> nil then
+    Menu.Popup(ScreenPos.X, ScreenPos.Y);
+end;
 
 end.

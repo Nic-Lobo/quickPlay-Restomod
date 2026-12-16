@@ -33,6 +33,9 @@ type
   procedure KeepOwnColours(Ctrl : TControl);
   //a list: own colours, border and headers of the style, fast scroll bars
   procedure StyleList(VT : TVirtualStringTree);
+  //the list was shown or hidden (e.g. Card View): its separate scroll bars
+  //(see StyleList) follow at once.  Without a style nothing happens.
+  procedure UpdateListScrollBars(VT : TVirtualStringTree);
   //a text field that scrolls vertically: with a style it gets a scroll bar of
   //the style, else the Windows one
   procedure SetMemoVScroll(Memo : TCustomMemo);
@@ -138,6 +141,7 @@ type
     FHasPendingX, FHasPendingY : Boolean;
     FUpdating : Boolean;
     FLast : array[0..5] of Int64;
+    FLastShown : Boolean;   //the list was visible at the last update
     FFreq, FLastApply : Int64;
     FOldProc : TWndMethod;
     FInWheel : Boolean;
@@ -214,7 +218,8 @@ begin
     PageY := FVT.ClientHeight;
     PageX := FVT.ClientWidth;
     if (FLast[0] = RangeY) and (FLast[1] = RangeX) and (FLast[2] = PageY) and
-       (FLast[3] = PageX) and (FLast[4] = -FVT.OffsetY) and (FLast[5] = -FVT.OffsetX) then
+       (FLast[3] = PageX) and (FLast[4] = -FVT.OffsetY) and (FLast[5] = -FVT.OffsetX) and
+       (FLastShown = FVT.Visible) then
       Exit;
     //only the position changed (scrolling): just move the scroll boxes.  Each
     //change of a styled scroll bar redraws it, and setting all its values on
@@ -223,6 +228,10 @@ begin
                         (FLast[2] = PageY) and (FLast[3] = PageX));
     if not FVT.Visible and (FV.Visible or FH.Visible) then
       SizeChanged := True;
+    //shown again (e.g. after the Card View): the bars come back
+    if FVT.Visible <> FLastShown then
+      SizeChanged := True;
+    FLastShown := FVT.Visible;
     FLast[0] := RangeY; FLast[1] := RangeX; FLast[2] := PageY; FLast[3] := PageX;
     FLast[4] := -FVT.OffsetY; FLast[5] := -FVT.OffsetX;
 
@@ -388,6 +397,19 @@ begin
     if VT.Components[i] is TJVTScrollBars then
       Exit;
   TJVTScrollBars.CreateFor(VT);
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure UpdateListScrollBars(VT : TVirtualStringTree);
+var
+  i : Integer;
+begin
+  if VT = nil then
+    Exit;
+  for i := 0 to VT.ComponentCount - 1 do
+    if VT.Components[i] is TJVTScrollBars then
+      TJVTScrollBars(VT.Components[i]).UpdateBars();
 end;
 
 {-----------------------------------------------------------------------------}

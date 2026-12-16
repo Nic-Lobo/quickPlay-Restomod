@@ -449,14 +449,14 @@ begin
     If DirFound then
     begin
       ModalResult := MrYes;
-      MainFrm.VTRoms.SetFocus;
+      MainFrm.FocusROMList();
     end
     else
     Begin
       MainFrm.VTDir.FocusedNode := MainFrm.VTDir.GetFirst;
       MainFrm.VTDir.Selected[MainFrm.VTDir.GetFirst] := True;
       ModalResult := MrYes;
-      MainFrm.VTRoms.SetFocus;
+      MainFrm.FocusROMList();
     end;
       
   End; 
