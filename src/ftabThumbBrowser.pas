@@ -42,7 +42,7 @@ uses ShellAPI, Vcl.Themes, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngA
   box is dragged the frame is not repainted; Windows draws the moving scroll
   box itself.  When the drag ends the frame is repainted once. }
 type
-  TThumbNCFilter = class
+  TThumbNCFilter = class(TComponent)
   private
     FCtrl : TWinControl;
     FOld : TWndMethod;
@@ -58,15 +58,15 @@ type
     procedure TimerTick(Sender : TObject);
     procedure Proc(var Msg : TMessage);
   public
-    constructor Create(C : TWinControl);
+    constructor CreateFor(C : TWinControl);
   end;
 
-constructor TThumbNCFilter.Create(C : TWinControl);
+constructor TThumbNCFilter.CreateFor(C : TWinControl);
 begin
-  inherited Create;
+  inherited Create(C);  //freed with the thumbnails
   FCtrl := C;
   QueryPerformanceFrequency(FFreq);
-  FTimer := TTimer.Create(nil);
+  FTimer := TTimer.Create(Self);
   FTimer.Enabled := False;
   FTimer.Interval := 15;
   FTimer.OnTimer := TimerTick;
@@ -390,7 +390,7 @@ begin
 
   //dark mode: no frame repaints while the scroll box is dragged
   if TStyleManager.IsCustomStyleActive then
-    TThumbNCFilter.Create(jvThumb);  //lives as long as the program
+    TThumbNCFilter.CreateFor(jvThumb);
 end;
 
 procedure TtabThumbBrowser.jvThumbDblClick(Sender: TObject);
