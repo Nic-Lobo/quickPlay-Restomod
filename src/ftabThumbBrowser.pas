@@ -134,7 +134,12 @@ begin
     R := Rect(FView.Left + FView.Width - Border - BarWidth, FView.Top + Border,
               FView.Left + FView.Width - Border, FView.Top + FView.Height - Border);
     if not EqualRect(FBar.BoundsRect, R) then
+    begin
       FBar.BoundsRect := R;
+      //(Windows may have drawn the light one over it while the size changed)
+      FBar.BringToFront;
+      FBar.Invalidate;
+    end;
 
     Page := FView.ClientHeight;
     Range := FView.VertScrollBar.Range;
