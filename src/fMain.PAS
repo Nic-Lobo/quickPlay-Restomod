@@ -4753,7 +4753,7 @@ begin
   SetupToolSidebar();
 
   //Card View: the games as cards (View -> Card View, Ctrl+K), see uCardView
-  _CardView := TQPCardView.CreateFor(VTRoms, Settings.Paths.SettingsFile, Settings.AllowWrite);
+  _CardView := TQPCardView.CreateFor(VTRoms, Settings.Paths.CfgDir, Settings.AllowWrite);
   _CardView.OnRun := CardViewRun;
   _CardView.OnPopup := CardViewPopup;
   _CardView.AddToMenu(View1, View1.IndexOf(N18));

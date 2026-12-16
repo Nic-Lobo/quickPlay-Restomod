@@ -15,7 +15,8 @@ unit uCardView;
 
   Step 1: cards without pictures (the place for the picture is kept free).
 
-  Settings: settings.ini [CardView] Enabled, CardWidth. }
+  Settings: its own file dats\CardView.ini ([CardView] Enabled, CardWidth),
+  so the rest of QuickPlay's settings stay untouched. }
 
 interface
 
@@ -90,8 +91,9 @@ type
     procedure DoEnter; override;
     procedure DoExit; override;
   public
-    //lies over the ROM list (same parent); reads [CardView] from aSettingsFile
-    constructor CreateFor(aVT : TVirtualStringTree; const aSettingsFile : String;
+    //lies over the ROM list (same parent); settings in CardView.ini in aCfgDir
+    //(the folder of settings.ini)
+    constructor CreateFor(aVT : TVirtualStringTree; const aCfgDir : String;
                           aAllowWrite : Boolean);
     destructor Destroy; override;
     //the menu item 'Card View' (Ctrl+K), inserted into Menu at Index
@@ -112,6 +114,7 @@ implementation
 uses System.IniFiles, uRom, uJVirtualTree, uStyle;
 
 const
+  SETTINGS_FILE = 'CardView.ini';
   SECTION = 'CardView';
   DEF_CARD_WIDTH = 200;
   MIN_CARD_WIDTH = 120;
@@ -140,7 +143,7 @@ end;
 
 {-----------------------------------------------------------------------------}
 
-constructor TQPCardView.CreateFor(aVT : TVirtualStringTree; const aSettingsFile : String;
+constructor TQPCardView.CreateFor(aVT : TVirtualStringTree; const aCfgDir : String;
   aAllowWrite : Boolean);
 var
   Ini : TMemIniFile;
@@ -148,7 +151,7 @@ begin
   inherited Create(aVT.Owner);    //freed with the form
   FVT := aVT;
   FVT.FreeNotification(Self);
-  FSettingsFile := aSettingsFile;
+  FSettingsFile := IncludeTrailingPathDelimiter(aCfgDir) + SETTINGS_FILE;
   FAllowWrite := aAllowWrite;
   FSel := -1;
   FDirty := True;
