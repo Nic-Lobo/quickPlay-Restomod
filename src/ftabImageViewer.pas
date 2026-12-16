@@ -334,8 +334,8 @@ begin
   _IconES.Hint := 'Linked to ES-DE - start ES-DE in this system';
   _IconES.OnClick := IconESClick;
 
-  ImgBack.Picture.LoadFromFile(MainFrm.Settings.Paths.AppDir + 'back.jpg');
-  ImgNext.Picture.LoadFromFile(MainFrm.Settings.Paths.AppDir + 'next.jpg');
+  ImgBack.Picture.LoadFromFile(AppImageFile(MainFrm.Settings.Paths.AppDir, 'back'));
+  ImgNext.Picture.LoadFromFile(AppImageFile(MainFrm.Settings.Paths.AppDir, 'next'));
 end;
 
 {-----------------------------------------------------------------------------}

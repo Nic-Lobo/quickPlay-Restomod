@@ -19,8 +19,11 @@ uses Classes;
 //is left unchanged.
 function IsPngStream(Stream : TStream) : Boolean;
 
-//The image shown when a media tab finds nothing: noimagefound.png in the
-//QuickPlay folder if there is one (may be transparent), else noimagefound.jpg.
+//A picture in the QuickPlay folder: Name.png if there is one (may be
+//transparent), else Name.jpg.
+function AppImageFile(const AppDir, Name : String) : String;
+
+//The image shown when a media tab finds nothing: noimagefound.png or .jpg.
 function NoImageFile(const AppDir : String) : String;
 
 implementation
@@ -56,11 +59,18 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+function AppImageFile(const AppDir, Name : String) : String;
+begin
+  Result := IncludeTrailingPathDelimiter(AppDir) + Name + '.png';
+  if not FileExists(Result) then
+    Result := IncludeTrailingPathDelimiter(AppDir) + Name + '.jpg';
+end;
+
+{-----------------------------------------------------------------------------}
+
 function NoImageFile(const AppDir : String) : String;
 begin
-  Result := IncludeTrailingPathDelimiter(AppDir) + 'noimagefound.png';
-  if not FileExists(Result) then
-    Result := IncludeTrailingPathDelimiter(AppDir) + 'noimagefound.jpg';
+  Result := AppImageFile(AppDir, 'noimagefound');
 end;
 
 {-----------------------------------------------------------------------------}
