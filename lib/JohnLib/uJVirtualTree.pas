@@ -130,7 +130,7 @@ type
 implementation
 
 
-uses Winapi.Windows, Winapi.CommCtrl, Vcl.ImgList, Forms, Vcl.Themes, ujWindowsMisc;
+uses Winapi.Windows, Vcl.ImgList, Forms, Vcl.Themes, ujWindowsMisc;
 
 type
   //access to the list's protected RangeX / RangeY (size of the content)
@@ -643,53 +643,71 @@ end;
 
 function MakeGreyImages(Owner : TComponent; Source : TImageList) : TImageList;
 var
-  Bmp : Graphics.TBitmap;
-  Info : TImageInfo;
-  DC : HDC;
-  Old : HGDIOBJ;
-  Px : PRGBQuad;
-  i, x, y, Grey : Integer;
+  OnBlack, OnWhite, Bmp : Graphics.TBitmap;
+  B, W, Px : PRGBQuad;
+  i, x, y, Alpha, Light : Integer;
+
+  function NewBitmap : Graphics.TBitmap;
+  begin
+    Result := Graphics.TBitmap.Create;
+    Result.PixelFormat := pf32bit;
+    Result.SetSize(Source.Width, Source.Height);
+  end;
+
+  procedure DrawOn(Dest : Graphics.TBitmap; Back : TColor);
+  begin
+    Dest.Canvas.Brush.Color := Back;
+    Dest.Canvas.FillRect(Rect(0, 0, Dest.Width, Dest.Height));
+    Source.Draw(Dest.Canvas, 0, 0, i);
+  end;
+
 begin
   Result := TImageList.Create(Owner);
   Result.ColorDepth := cd32Bit;
   Result.Width := Source.Width;
   Result.Height := Source.Height;
-  Bmp := Graphics.TBitmap.Create;
-  DC := CreateCompatibleDC(0);
+  OnBlack := NewBitmap;
+  OnWhite := NewBitmap;
+  Bmp := NewBitmap;
   try
-    Bmp.PixelFormat := pf32bit;
-    Bmp.SetSize(Source.Width, Source.Height);
     for i := 0 to Source.Count - 1 do
     begin
-      if not ImageList_GetImageInfo(Source.Handle, i, Info) then
-        Break;
-      //(copies the transparency too)
-      Old := SelectObject(DC, Info.hbmImage);
-      BitBlt(Bmp.Canvas.Handle, 0, 0, Bmp.Width, Bmp.Height, DC,
-             Info.rcImage.Left, Info.rcImage.Top, SRCCOPY);
-      SelectObject(DC, Old);
-      GdiFlush;
+      //each picture is drawn on black and on white: where both look the same it
+      //is solid, where they differ the background shines through.
+      DrawOn(OnBlack, clBlack);
+      DrawOn(OnWhite, clWhite);
       for y := 0 to Bmp.Height - 1 do
       begin
+        B := OnBlack.ScanLine[y];
+        W := OnWhite.ScanLine[y];
         Px := Bmp.ScanLine[y];
         for x := 0 to Bmp.Width - 1 do
         begin
-          if Px^.rgbReserved = 0 then
-            Grey := 0
-          else
+          Alpha := 255 - (Integer(W^.rgbGreen) - Integer(B^.rgbGreen));
+          if Alpha < 0 then Alpha := 0;
+          if Alpha > 255 then Alpha := 255;
+          Light := 0;
+          if Alpha > 0 then
+          begin
+            Light := (B^.rgbRed * 30 + B^.rgbGreen * 59 + B^.rgbBlue * 11) * 255 div (Alpha * 100);
+            if Light > 255 then Light := 255;
             //medium grey, that can be seen on light and dark
-            Grey := 95 + (Px^.rgbRed * 30 + Px^.rgbGreen * 59 + Px^.rgbBlue * 11) * 80 div 25500;
-          Px^.rgbRed := Grey;
-          Px^.rgbGreen := Grey;
-          Px^.rgbBlue := Grey;
-          Px^.rgbReserved := Px^.rgbReserved * 60 div 100;
+            Light := 95 + Light * 80 div 255;
+          end;
+          Px^.rgbRed := Light;
+          Px^.rgbGreen := Light;
+          Px^.rgbBlue := Light;
+          Px^.rgbReserved := Alpha * 60 div 100;
+          Inc(B);
+          Inc(W);
           Inc(Px);
         end;
       end;
       Result.Add(Bmp, nil);
     end;
   finally
-    DeleteDC(DC);
+    OnBlack.Free;
+    OnWhite.Free;
     Bmp.Free;
   end;
 end;
