@@ -130,7 +130,7 @@ type
 implementation
 
 
-uses Winapi.Windows, Winapi.CommCtrl, Forms, Vcl.Themes, ujWindowsMisc;
+uses Winapi.Windows, Winapi.CommCtrl, Vcl.ImgList, Forms, Vcl.Themes, ujWindowsMisc;
 
 type
   //access to the list's protected RangeX / RangeY (size of the content)
