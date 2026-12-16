@@ -61,7 +61,10 @@ begin
     memoInfo.WordWrap := True;
   end
   else
+  begin
     MemoInfo.Hide;
+    Splitter1.Hide;  //else a line stayed below the image (dark mode: clearly visible)
+  end;
 
   if URL <> '' then
     LblHomePage.Caption := URL

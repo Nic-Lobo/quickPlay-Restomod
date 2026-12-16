@@ -148,6 +148,8 @@ begin
     TPanel(Area).ParentBackground := False;
     TPanel(Area).Color := MainFrm.Settings.MediaBackColor;
   end;
+  if Panel is TtabThumbBrowser then
+    TtabThumbBrowser(Panel).jvThumb.Color := MainFrm.Settings.MediaBackColor;
   for i := 0 to Panel.ComponentCount - 1 do
     if Panel.Components[i] is TMemo then
       MainFrm.Settings.StyleMediaText(TMemo(Panel.Components[i]));
