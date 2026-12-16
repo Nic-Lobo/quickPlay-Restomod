@@ -62,11 +62,15 @@ type
     constructor CreateFor(View : TJvImagesViewer);
   end;
 
+  //access to the protected BorderStyle
+  TViewAccess = class(TJvImagesViewer);
+
 constructor TThumbScrollBar.CreateFor(View : TJvImagesViewer);
 begin
   inherited Create(View);  //freed with the thumbnails
   FView := View;
   FPending := -1;
+  TViewAccess(View).BorderStyle := bsNone;  //its frame stayed light
 
   FBar := TScrollBar.Create(Self);
   FBar.Kind := sbVertical;
@@ -194,6 +198,13 @@ end;
 
 procedure TThumbScrollBar.Proc(var Msg : TMessage);
 begin
+  //the edge of the window: without a frame that is only the light scroll bar,
+  //which is covered.  Not drawn at all, else it flashed up now and then.
+  if Msg.Msg = WM_NCPAINT then
+  begin
+    Msg.Result := 0;
+    Exit;
+  end;
   FOld(Msg);
   case Msg.Msg of
     WM_VSCROLL, WM_MOUSEWHEEL, CM_MOUSEWHEEL, WM_KEYDOWN, WM_SIZE,
