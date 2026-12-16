@@ -229,7 +229,7 @@ type
 implementation
 
 uses JCLStrings, IniFiles, fMain, fMediaAddDefaultTab, ujImages,
-     uFolderDialog;
+     uFolderDialog, uStyle;
 
 {$R *.dfm}
 
@@ -1610,16 +1610,16 @@ begin
   LB.Canvas.Brush.Style := bsSolid;
   if odSelected in State then
   begin
-    LB.Canvas.Brush.Color := clHighlight;
-    LB.Canvas.Font.Color := clHighlightText;
+    LB.Canvas.Brush.Color := StyleColour(clHighlight);
+    LB.Canvas.Font.Color := StyleColour(clHighlightText);
   end
   else
   begin
-    LB.Canvas.Brush.Color := LB.Color;
+    LB.Canvas.Brush.Color := StyleColour(LB.Color);
     if PathMissing(S) then
       LB.Canvas.Font.Color := clRed
     else
-      LB.Canvas.Font.Color := LB.Font.Color;
+      LB.Canvas.Font.Color := StyleColour(LB.Font.Color);
   end;
   LB.Canvas.FillRect(Rect);
   SetBkMode(LB.Canvas.Handle, OPAQUE);

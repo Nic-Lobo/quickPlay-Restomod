@@ -22,6 +22,9 @@ type
   //styles\<name>.vsf in the QuickPlay folder.  Called once at the start, before
   //the windows are made (QP.dpr); empty = normal Windows look.
   procedure ApplyStyleFromSettings();
+  //a system colour (clWindow...) as the style has it, for things that QuickPlay
+  //draws itself.  Without a style the colour stays as it is.
+  function StyleColour(Colour : TColor) : TColor;
   //names of the styles in styles\ (file names without .vsf)
   procedure ListStyles(List : TStrings);
 
@@ -877,6 +880,15 @@ end;
 {-----------------------------------------------------------------------------}
 { Colours and symbols }
 
+function StyleColour(Colour : TColor) : TColor;
+begin
+  Result := Colour;
+  if StyleActive then
+    Result := StyleServices.GetSystemColor(Colour);
+end;
+
+{-----------------------------------------------------------------------------}
+
 procedure KeepOwnColours(Ctrl : TControl);
 var
   i : Integer;
@@ -925,6 +937,14 @@ begin
   begin
     TPanel(Area).ParentBackground := False;
     TPanel(Area).Color := Back;
+  end;
+  //the bar with the arrows: text in the grey of the arrows (back.png, next.png)
+  Area := Panel.FindComponent('PanImgControls');
+  if Area is TPanel then
+  begin
+    TPanel(Area).ParentBackground := False;
+    TPanel(Area).Color := Back;
+    TPanel(Area).Font.Color := $0094877D;
   end;
   for i := 0 to Panel.ComponentCount - 1 do
     if Panel.Components[i] is TMemo then
