@@ -602,6 +602,7 @@ type
     _ESLinkCache : TStringList;
     //shows the media of the ROM list's current ROM a moment later (slow images)
     _MediaDelayTimer : TTimer;
+    _MediaSkipStart : Cardinal;  //since when images are skipped (see VTRomsChange)
 
     //goodmerge variables
     _GoodMergeCompat : Boolean;
@@ -5333,6 +5334,8 @@ end;
 
 procedure TMainFrm.VTRomsChange(Sender: TBaseVirtualTree;
   Node: PVirtualNode);
+var
+  Expected : Cardinal;
 begin
 
   //center view ( fix )
@@ -5350,11 +5353,24 @@ begin
     //was slow to load (e.g. a big PNG), it is loaded a moment later - by the
     //timer, which only runs when no key is waiting.  So the list keeps up with
     //a held key, and the image shows every few entries instead of hanging.
-    if (Settings.MediaScrollImages = 1) and (_MediaSearch.LastLoadTime > SlowMediaMs) then
+    if Settings.MediaScrollImages = 1 then
     begin
-      _MediaDelayTimer.Enabled := False;
-      _MediaDelayTimer.Enabled := True;
-      Exit;
+      Expected := _MediaSearch.ExpectedLoadTime(EmuList.GetEmuForROM(TQPRom(GetObject(VTRoms, Node))));
+      if Expected > SlowMediaMs then
+      begin
+        if not _MediaDelayTimer.Enabled then
+          _MediaSkipStart := GetTickCount;
+        //At the edge of the list every key press scrolls and draws the whole
+        //list, and the timer never gets its turn: after a single slow image all
+        //others were skipped until the key was let go.  So after skipping for
+        //as long as an image takes, the current one is shown here.
+        if GetTickCount - _MediaSkipStart < Expected then
+        begin
+          _MediaDelayTimer.Enabled := False;
+          _MediaDelayTimer.Enabled := True;
+          Exit;
+        end;
+      end;
     end;
 
     _MediaDelayTimer.Enabled := False;

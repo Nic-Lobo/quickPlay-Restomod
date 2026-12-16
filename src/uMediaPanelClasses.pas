@@ -37,7 +37,8 @@ type
     _TimePerTab : Integer;
     _DefaultFolderImg : TJMediaFolderImg;
     _ShowInfoText : Boolean; //show the info text below images (session only)
-    _LastLoadMs : Cardinal;  //how long the last ROM took to show (ms), see LastLoadTime
+    _LastLoadMs : Cardinal;    //how long the last ROM took to show (ms) in tabs that were there
+    _LastRebuildMs : Cardinal; //...and the last one that needed new tabs, see ExpectedLoadTime
 
     procedure AddPanel(fclass : TFormClass; NewTag : Integer; Caption : String);
     procedure PopulateInfoText(Sys : TJMediaSystem; TabIndex : Integer; useTab : TTabSheet);
@@ -57,9 +58,10 @@ type
     procedure AddDefaultTab(Caption : String; DefaultType : TJTabType);
     procedure BuildPageControl(SysOnly : String);overload;
     procedure BuildPageControl(ROM : PQPROM; EMU : PQPEmu; Tool : pQPtool);overload;
-    //milliseconds the media of the last ROM took to load and draw - the ROM list
-    //skips slow images (e.g. big PNGs) while it is scrolled fast.
-    property LastLoadTime : Cardinal read _LastLoadMs;
+    //milliseconds the media of a ROM of this emulator will probably take to load
+    //and draw (as the last one did) - the ROM list skips slow images (e.g. big
+    //PNGs) while it is scrolled fast.
+    function ExpectedLoadTime(Emu : TQPEmu) : Cardinal;
     procedure DoTabChange(Sender : TObject);
     //stops the videos of all image tabs (eg when a game or a tool is started)
     procedure StopAllVideos();
@@ -355,6 +357,7 @@ var
   CurrentTab : String;
   Moveto : Integer;
   StartTime : Cardinal;
+  Rebuilt : Boolean;
 begin
   if _pgc = nil then
   begin
@@ -368,6 +371,7 @@ begin
   StartTime := GetTickCount;
 
   UseQPTab := True;
+  Rebuilt := False;
 
   CurrentTab := _pgc.ActivePage.Caption;
 
@@ -387,6 +391,7 @@ begin
 
       //first step is to erase all current tabs.  (nothing is drawn until the new
       //ones are filled, see SetRedraw)
+      Rebuilt := True;
       SetRedraw(_pgc, False);
       for i := _pgc.PageCount-1 downto 0 do
         _pgc.Pages[i].Free;
@@ -406,6 +411,7 @@ begin
            (JCLStrings.StrCompare(_CacheLoadedEmu, Emu^.Name) <> 0) then
         begin
           //erase all current tabs.
+          Rebuilt := True;
           SetRedraw(_pgc, False);
           for i := _pgc.PageCount-1 downto 0 do
             _pgc.Pages[i].Free;
@@ -508,8 +514,34 @@ begin
   //draw it now: while a key is held, Windows would otherwise only draw when the
   //key is let go (it draws when no input is waiting), so a slow image stayed.
   _pgc.Update;
-  _LastLoadMs := GetTickCount - StartTime;
+  //building new tabs is slow, the next ROM in the same tabs usually isn't: kept
+  //apart, else the images after a change of the folder counted as slow too.
+  if Rebuilt then
+  begin
+    _LastRebuildMs := GetTickCount - StartTime;
+    _LastLoadMs := 0;
+  end
+  else
+    _LastLoadMs := GetTickCount - StartTime;
 
+end;
+
+{-----------------------------------------------------------------------------}
+
+function TJMediaSearch.ExpectedLoadTime(Emu : TQPEmu) : Cardinal;
+var
+  SameTabs : Boolean;
+begin
+  //the same check as in BuildPageControl: do the tabs stay?
+  if Emu = nil then
+    SameTabs := (_CacheLoadedSystem = '') and (_CacheLoadedEmu = '')
+  else
+    SameTabs := (JCLStrings.StrCompare(_CacheLoadedSystem, Emu.System) = 0) and
+                (JCLStrings.StrCompare(_CacheLoadedEmu, Emu.Name) = 0);
+  if SameTabs then
+    Result := _LastLoadMs
+  else
+    Result := _LastRebuildMs;
 end;
 
 {-----------------------------------------------------------------------------}
