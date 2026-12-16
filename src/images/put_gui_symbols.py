@@ -3,7 +3,10 @@
 gui_symbols.png into the main form (ImageList1), and a grey version of each
 for disabled buttons and menu items (ImageListOff).
 
-    python put_gui_symbols.py <src/fMain.dfm>
+    Double click put_gui_symbols.bat, or:
+    python put_gui_symbols.py [form file, default: ..\\fMain.dfm]
+
+Close the form in Delphi first, else Delphi may write the old pictures back.
 
 gui_symbols.png: 33 symbols side by side, in the order of their ImageIndex. It
 can be edited with any pixel editor that keeps transparency. They are the
@@ -53,7 +56,12 @@ def write_dfm(path, name, data):
 
 
 if __name__ == "__main__":
-    strip = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gui_symbols.png")).convert("RGBA")
+    here = os.path.dirname(os.path.abspath(__file__))
+    form = sys.argv[1] if len(sys.argv) > 1 else os.path.normpath(os.path.join(here, "..", "fMain.dfm"))
+    strip = Image.open(os.path.join(here, "gui_symbols.png")).convert("RGBA")
+    if strip.size != (33 * 16, 16):
+        sys.exit(f"gui_symbols.png must be {33 * 16} x 16 pixels, it is {strip.width} x {strip.height}.")
     symbols = [strip.crop((x, 0, x + 16, 16)) for x in range(0, strip.width, 16)]
-    write_dfm(sys.argv[1], "ImageList1", image_list(symbols))
-    write_dfm(sys.argv[1], "ImageListOff", image_list([greyed(im) for im in symbols]))
+    write_dfm(form, "ImageList1", image_list(symbols))
+    write_dfm(form, "ImageListOff", image_list([greyed(im) for im in symbols]))
+    print(f"{len(symbols)} symbols written to {form}")
