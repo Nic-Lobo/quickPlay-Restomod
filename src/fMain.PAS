@@ -85,8 +85,20 @@ type
     property OnMouseUp;
   end;
 
+  //disabled menu items and buttons take their picture from another list: the
+  //faded one that Delphi makes itself can't be seen on a dark background.
+  //(tool bars have their own property for it, set in the form)
+  TImageList = class(Controls.TImageList)
+  protected
+    procedure DoDraw(Index: Integer; Canvas: TCanvas; X, Y: Integer;
+      Style: Cardinal; Enabled: Boolean = True); override;
+  public
+    DisabledList : TCustomImageList;
+  end;
+
   TMainFrm = class(TJWinFontForm)
     ImageList1: TImageList;
+    ImageListOff: TImageList;
     ActionList: TActionList;
     ActNewFol: TAction;
     ActDelFol: TAction;
@@ -863,6 +875,17 @@ Begin
   IPSMenu.Clear;
   MnuFav.Clear;
 End;
+
+{-----------------------------------------------------------------------------}
+
+procedure TImageList.DoDraw(Index: Integer; Canvas: TCanvas; X, Y: Integer;
+  Style: Cardinal; Enabled: Boolean);
+begin
+  if not Enabled and (DisabledList <> nil) and (Index < DisabledList.Count) then
+    DisabledList.Draw(Canvas, X, Y, Index)
+  else
+    inherited;
+end;
 
 {-----------------------------------------------------------------------------}
 
@@ -4657,6 +4680,7 @@ begin
 //    JoyCntrl.Joy2ButtonDown := JoyCntrlJoyButtonDown;
 //  end;
 
+  ImageList1.DisabledList := ImageListOff;
   SlideBar.OnMouseUp := SlideBarMouseUp;
   SlideBarDir.OnMouseUp := SlideBarDirMouseUp;
 

@@ -366,6 +366,11 @@ BUILTIN_LIST = [
         "MediaPanel.IconColor": "#e2f0e0", "MediaPanel.ClassicTextFields": "0",
     }),
 ]
+# the dark ones (Dark and all after it) also switch the window to the dark style
+# that comes with QuickPlay
+DARK_STYLE = "Carbon"
+for _name, _values in BUILTIN_LIST[3:]:
+    _values["Windows.VCLStyle"] = DARK_STYLE
 BUILTIN_PRESETS = {i: p for i, p in enumerate(BUILTIN_LIST, 1)}
 
 

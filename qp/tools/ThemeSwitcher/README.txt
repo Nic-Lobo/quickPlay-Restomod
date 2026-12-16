@@ -51,9 +51,9 @@ Using it
 * "Take current look": fills the preset with the current settings of
   QuickPlay - e.g. to keep your own look in one of the empty presets.
 * "Rename..." (or double click) gives the preset another name.
-* Style: tick it on the page "Window" and choose one, e.g. to switch to a dark
-  window together with the colours of "Dark". Only "Default" sets it from the
-  start (no style); the other predefined presets leave the style as it is.
+* Style: tick it on the page "Window" and choose one. "Dark" and all presets
+  after it set the dark style "Carbon" that comes with QuickPlay, "Default"
+  sets no style; "Big Fonts" and "Normal Fonts" leave the style as it is.
 * Background image: a path like tools\ThemeSwitcher\backgrounds\wood.png is
   taken from the QuickPlay folder; the preview shows the image repeated as
   in QuickPlay.

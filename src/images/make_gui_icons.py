@@ -1,5 +1,6 @@
 """Draws the 16x16 symbols of QuickPlay's tool bars and menus (ImageList1 in
 src/fMain.dfm) as SVG and writes them into the form, 32 bit with transparency.
+ImageListOff gets a grey version of each for disabled buttons and menu items.
 
     python make_gui_icons.py <src/fMain.dfm> [preview.png]
 
@@ -172,29 +173,38 @@ def image_list(images):
     return head + bmp + mbmp + bytes(22)
 
 
-def write_dfm(path, data):
+def greyed(im):
+    """for disabled buttons: a medium grey that can be seen on light and dark"""
+    grey = im.convert("L").point(lambda v: 95 + v * 80 // 255)
+    return Image.merge("RGBA", (grey, grey, grey, im.getchannel("A").point(lambda a: a * 60 // 100)))
+
+
+def write_dfm(path, name, data):
     raw = open(path, encoding="latin-1", newline="").read()
     nl = "\r\n" if "\r\n" in raw else "\n"
     hexa = data.hex().upper()
     lines = [hexa[i:i + 64] for i in range(0, len(hexa), 64)]
     block = nl.join("      " + x for x in lines) + "}"
     new, n = re.subn(
-        r"(  object ImageList1: TImageList\r?\n)(?:    ColorDepth = cd32Bit\r?\n)?((?:    \w+ = \d+\r?\n)*    Bitmap = \{\r?\n)[^}]*\}",
+        r"(  object " + name + r": TImageList\r?\n)(?:    ColorDepth = cd32Bit\r?\n)?((?:    \w+ = \d+\r?\n)*    Bitmap = \{\r?\n)[^}]*\}",
         lambda m: m.group(1) + "    ColorDepth = cd32Bit" + nl + m.group(2) + block, raw)
-    assert n == 1, "ImageList1 not found"
+    assert n == 1, name + " not found"
     open(path, "w", encoding="latin-1", newline="").write(new)
 
 
 if __name__ == "__main__":
     images = [render(b) for b in ICONS]
+    off = [greyed(im) for im in images]
     if len(sys.argv) > 2:
         zoom, cell = 5, 92
-        prev = Image.new("RGB", (11 * cell, 6 * cell))
-        for part, bg in enumerate(((32, 32, 32), (240, 240, 240))):
+        prev = Image.new("RGB", (11 * cell, 12 * cell))
+        for part, (bg, icons) in enumerate((((51, 51, 51), images), ((51, 51, 51), off),
+                                            ((240, 240, 240), images), ((240, 240, 240), off))):
             prev.paste(bg, (0, part * 3 * cell, prev.width, (part + 1) * 3 * cell))
-            for i, im in enumerate(images):
+            for i, im in enumerate(icons):
                 big = im.resize((16 * zoom, 16 * zoom), Image.NEAREST)
                 prev.paste(big, (i % 11 * cell + 6, (part * 3 + i // 11) * cell + 6), big)
         prev.save(sys.argv[2])
     if sys.argv[1] != "-":
-        write_dfm(sys.argv[1], image_list(images))
+        write_dfm(sys.argv[1], "ImageList1", image_list(images))
+        write_dfm(sys.argv[1], "ImageListOff", image_list(off))
