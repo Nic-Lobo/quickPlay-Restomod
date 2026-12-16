@@ -780,8 +780,10 @@ const
   //the original project is no longer maintained, so don't check its website
   //for updates (it would offer the older original version as an 'update').
   QPUpdateCheck = False;
-  //an image that takes longer to show (ms) counts as slow (see VTRomsChange)
-  SlowMediaMs = 40;
+  //an image that takes longer to show (ms) counts as slow (see VTRomsChange).
+  //Up to here each image is shown, also while a cursor key is held: about the
+  //speed of a held gamepad button (a step every 90-120 ms).
+  SlowMediaMs = 100;
   DefaultFileName = 'ROMData.dat';
   LBreak = Chr(13) + Chr(10);
 
@@ -5353,25 +5355,28 @@ begin
     //was slow to load (e.g. a big PNG), it is loaded a moment later - by the
     //timer, which only runs when no key is waiting.  So the list keeps up with
     //a held key, and the image shows every few entries instead of hanging.
-    if Settings.MediaScrollImages = 1 then
+    Expected := _MediaSearch.ExpectedLoadTime(EmuList.GetEmuForROM(TQPRom(GetObject(VTRoms, Node))));
+    if (Settings.MediaScrollImages = 1) and (Expected > SlowMediaMs) then
     begin
-      Expected := _MediaSearch.ExpectedLoadTime(EmuList.GetEmuForROM(TQPRom(GetObject(VTRoms, Node))));
-      if Expected > SlowMediaMs then
+      if not _MediaDelayTimer.Enabled then
+        _MediaSkipStart := GetTickCount;
+      //At the edge of the list every key press scrolls and draws the whole
+      //list, and the timer never gets its turn: after a single slow image all
+      //others were skipped until the key was let go.  So after skipping for
+      //as long as an image takes, the current one is shown here.
+      if GetTickCount - _MediaSkipStart < Expected then
       begin
-        if not _MediaDelayTimer.Enabled then
-          _MediaSkipStart := GetTickCount;
-        //At the edge of the list every key press scrolls and draws the whole
-        //list, and the timer never gets its turn: after a single slow image all
-        //others were skipped until the key was let go.  So after skipping for
-        //as long as an image takes, the current one is shown here.
-        if GetTickCount - _MediaSkipStart < Expected then
-        begin
-          _MediaDelayTimer.Enabled := False;
-          _MediaDelayTimer.Enabled := True;
-          Exit;
-        end;
+        _MediaDelayTimer.Enabled := False;
+        _MediaDelayTimer.Enabled := True;
+        Exit;
       end;
     end;
+
+    //the next key press of a held key is waiting before the image is ready, and
+    //Windows only draws when nothing is waiting: draw the list first, so it
+    //doesn't stand still.
+    if Expected >= 15 then
+      VTRoms.Update;
 
     _MediaDelayTimer.Enabled := False;
     ShowMediaForROM(Node);
