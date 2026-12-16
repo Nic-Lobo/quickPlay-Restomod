@@ -26,7 +26,7 @@ type
 
 implementation
 
-uses Vcl.Themes, ujImages, uJUtilities, fMain, uSettings, uJVirtualTree;
+uses ujImages, uJUtilities, fMain, uSettings, uStyle;
 
 {$R *.dfm}
 
@@ -57,13 +57,13 @@ begin
     Splitter1.OnMoved := Splitter1Moved;
 
     MemoInfo.Lines.Assign(Text);
-    SetMemoVScroll(memoInfo);  //vertical scroll bar (dark with a VCL style)  //feature request #25 - word wrap history and info....
+    SetMemoVScroll(memoInfo);  //vertical scroll bar (of the style, if there is one)  //feature request #25 - word wrap history and info....
     memoInfo.WordWrap := True;
   end
   else
   begin
     MemoInfo.Hide;
-    if TStyleManager.IsCustomStyleActive then
+    if StyleActive then
       Splitter1.Hide;  //dark mode: else a line stayed below the image
   end;
 

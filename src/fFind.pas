@@ -97,7 +97,7 @@ type
 
 implementation
 
-uses fMain, fFav, uJUtilities, uJVirtualTree, JCLStrings, FindFile, uSettings,
+uses fMain, fFav, uJUtilities, uJVirtualTree, uStyle, JCLStrings, FindFile, uSettings,
   uRomUtils, uQuery, uQPVTQueryEditor, uQPVTEditor, uQPConst, uQPMiscTypes;
 
 {$R *.DFM}
@@ -388,8 +388,7 @@ begin
 
   //look of the ROM list (theme), with the magnifier of find.png as a faint
   //watermark in the text colour (see MakeSearchBackground)
-  KeepOwnColours(vtFind);
-  AddStyleScrollBars(vtFind);   //dark scroll bars with a VCL style
+  StyleList(vtFind);
   vtFind.Color := MainFrm.VTRoms.Color;
   vtFind.Font.Color := MainFrm.VTRoms.Font.Color;
   if MainFrm.Settings.Backgrounds.DefaultROMBG then

@@ -122,7 +122,7 @@ type
 
 implementation
 
-uses fMain, Windows, Messages, Controls, StdCtrls, Vcl.Themes, uJVirtualTree, IniFiles, Graphics, JCLStrings, ftabImageViewer, ftabTextOnly,
+uses fMain, Windows, Messages, Controls, uStyle, IniFiles, Graphics, JCLStrings, ftabImageViewer, ftabTextOnly,
   ftabThumbBrowser, ftabQuickPlay, ftabSysEmu, uMediaTabClass, ujImages;
 
 {-----------------------------------------------------------------------------}
@@ -147,34 +147,6 @@ begin
   end
   else if (Ctrl <> nil) and Ctrl.HandleAllocated and not _PaintLocked then
     _PaintLocked := LockWindowUpdate(Ctrl.Handle);
-end;
-
-{-----------------------------------------------------------------------------}
-
-// With a VCL style (dark mode) a new tab gets the colours of the media panel
-// before it is shown.  Otherwise it has the light Windows colours until it is
-// filled, and flashed white (also when another tab is selected).
-procedure PresetColours(Panel : TForm);
-var
-  i : Integer;
-  Area : TComponent;
-begin
-  if not TStyleManager.IsCustomStyleActive then
-    Exit;
-  //(the QuickPlay tab sets its colours itself when it is created)
-  if not (Panel is TTabQuickPlay) then
-    Panel.Color := MainFrm.Settings.MediaBackColor;
-  Area := Panel.FindComponent('PanImageArea');
-  if Area is TPanel then
-  begin
-    TPanel(Area).ParentBackground := False;
-    TPanel(Area).Color := MainFrm.Settings.MediaBackColor;
-  end;
-  if Panel is TtabThumbBrowser then
-    TtabThumbBrowser(Panel).jvThumb.Color := MainFrm.Settings.MediaBackColor;
-  for i := 0 to Panel.ComponentCount - 1 do
-    if Panel.Components[i] is TMemo then
-      MainFrm.Settings.StyleMediaText(TMemo(Panel.Components[i]));
 end;
 
 {-----------------------------------------------------------------------------}
@@ -307,7 +279,7 @@ begin
   NewPanel := fclass.Create(Sheet);
   NewPanel.Hide;
   NewPanel.BorderStyle := bsNone;
-  PresetColours(NewPanel);
+  PresetColours(NewPanel, MainFrm.Settings.MediaBackColor, MainFrm.Settings.StyleMediaText);
   NewPanel.Parent := Sheet;
   NewPanel.Align := alClient;
   //its colours come from Appearance Options -> Media Panel, not a VCL style

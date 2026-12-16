@@ -123,7 +123,7 @@ type
 
 implementation
 
-uses JCLStrings, fMain, IniFiles, uJVirtualTree, uQPMiscTypes, uSettings;
+uses JCLStrings, fMain, IniFiles, uJVirtualTree, uQPMiscTypes, uSettings, uStyle;
 
 {$R *.dfm}
 

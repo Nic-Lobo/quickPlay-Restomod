@@ -37,6 +37,7 @@ uses
   uRomUtils in 'uRomUtils.pas',
   uRomList in 'uRomList.pas',
   uSettings in 'uSettings.pas',
+  uStyle in 'uStyle.pas',
   uEmu in 'uEmu.pas',
   uEmuList in 'uEmuList.pas',
   uQPDir in 'uQPDir.pas',

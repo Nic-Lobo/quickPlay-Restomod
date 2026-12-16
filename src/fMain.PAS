@@ -644,7 +644,6 @@ type
 
     procedure ArrangeFilterBar();
     procedure ShowMediaForROM(Node : PVirtualNode);
-    procedure AppShortCut(var Msg : TWMKey; var Handled : Boolean);
     procedure MediaDelayTimerTimer(Sender : TObject);
     procedure ChangeLayout();
     procedure ClearAllDynMenus();
@@ -808,9 +807,9 @@ var
 
 implementation
 
-uses Vcl.Themes, StrUtils, FindFile, ShellAPI, IniFiles,
+uses StrUtils, FindFile, ShellAPI, IniFiles,
      JCLstrings, JCLFileUtils,
-     uJVirtualTree, uJFile, uJUtilities, ujWindowsMisc, Math, TlHelp32,
+     uJVirtualTree, uStyle, uJFile, uJUtilities, ujWindowsMisc, Math, TlHelp32,
 
      fScan, fAddaRom, fMameRename, fMameHolding, fFind, fFav, fOptions, fEmuFind,
      fExport, fZip, fAbout, fFolderOpt, fRomProperties,
@@ -2472,48 +2471,6 @@ begin
   begin
     uFolderDialog.UseModernFolderDialogs(Screen.ActiveForm);
     UnstyleImageButtons(Screen.ActiveForm);
-  end;
-end;
-
-{-----------------------------------------------------------------------------}
-
-// Ctrl+Shift+F12: which control is under the mouse (to find drawing errors of
-// a VCL style) - class and name of it and its parents.
-procedure TMainFrm.AppShortCut(var Msg : TWMKey; var Handled : Boolean);
-var
-  Ctrl : TControl;
-  Info : String;
-  Wnd : HWND;
-  ClsName : array[0..255] of Char;
-  R : TRect;
-begin
-  if (Msg.CharCode = VK_F12) and (GetKeyState(VK_CONTROL) < 0) and
-     (GetKeyState(VK_SHIFT) < 0) then
-  begin
-    Handled := True;
-    Ctrl := FindDragTarget(Mouse.CursorPos, True);
-    Info := '';
-    while Ctrl <> nil do
-    begin
-      Info := Info + Ctrl.ClassName + '  ' + Ctrl.Name + '  (' + IntToStr(Ctrl.Width)
-        + ' x ' + IntToStr(Ctrl.Height) + ')' + #13#10;
-      Ctrl := Ctrl.Parent;
-    end;
-    if Info = '' then
-      Info := 'No control under the mouse.';
-    //also the Windows window under the mouse: windows that are not Delphi
-    //controls (e.g. of the video player) are not in the list above
-    Info := Info + #13#10 + 'Windows: ';
-    Wnd := WindowFromPoint(Mouse.CursorPos);
-    while Wnd <> 0 do
-    begin
-      GetClassName(Wnd, ClsName, Length(ClsName));
-      GetWindowRect(Wnd, R);
-      Info := Info + #13#10 + String(ClsName) + '  (' + IntToStr(R.Right - R.Left) + ' x '
-        + IntToStr(R.Bottom - R.Top) + ')';
-      Wnd := GetParent(Wnd);
-    end;
-    ShowMessage(Info);
   end;
 end;
 
@@ -4767,8 +4724,6 @@ begin
   //every form that comes up: its folder fields ('...') get the modern
   //folder dialog instead of the old 'Browse for Folder' tree.
   Screen.OnActiveFormChange := ActiveFormChanged;
-  if TStyleManager.IsCustomStyleActive then
-    Application.OnShortCut := AppShortCut;
 
   //the second status bar panel shows what Space, F3 and F4 have switched.
   UpdateModeStatus();
@@ -4789,7 +4744,7 @@ begin
 
   //only with a style (dark mode): what is disabled gets grey pictures, made
   //here from ImageList1 (the ones Delphi draws can't be seen on dark).
-  if TStyleManager.IsCustomStyleActive then
+  if StyleActive then
   begin
     ImageList1.DisabledList := MakeGreyImages(Self, ImageList1);
     TBDir.DisabledImages := ImageList1.DisabledList;

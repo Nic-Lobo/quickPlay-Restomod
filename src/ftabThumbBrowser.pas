@@ -32,191 +32,9 @@ type
 
 implementation
 
-uses ShellAPI, Vcl.Themes, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha, uJVirtualTree;
+uses ShellAPI, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha, uStyle;
 
 {$R *.dfm}
-
-{ With a VCL style (dark mode): a dark scroll bar for the thumbnails.  They switch
-  their own Windows scroll bar on by themselves and it stays light, so a normal
-  TScrollBar (drawn by the style) lies exactly over it.  The thumbnails keep
-  their size, so their columns don't change. }
-type
-  TThumbScrollBar = class(TComponent)
-  private
-    FView : TJvImagesViewer;
-    FOld : TWndMethod;
-    FBar : TScrollBar;
-    FTimer : TTimer;       //range and position change in many ways: compared
-    FApply : TTimer;       //dragging: shows the newest position
-    FPending : Integer;    //position to show, -1: none
-    FLastApply : Cardinal;
-    FTracking : Boolean;
-    FUpdating : Boolean;
-    procedure ScrollTo(Pos : Integer);
-    procedure UpdateBar;
-    procedure BarScroll(Sender : TObject; ScrollCode : TScrollCode; var ScrollPos : Integer);
-    procedure TimerTick(Sender : TObject);
-    procedure ApplyTick(Sender : TObject);
-    procedure Proc(var Msg : TMessage);
-  public
-    constructor CreateFor(View : TJvImagesViewer);
-  end;
-
-  //access to the protected BorderStyle
-  TViewAccess = class(TJvImagesViewer);
-
-constructor TThumbScrollBar.CreateFor(View : TJvImagesViewer);
-begin
-  inherited Create(View);  //freed with the thumbnails
-  FView := View;
-  FPending := -1;
-  TViewAccess(View).BorderStyle := bsNone;  //its frame stayed light
-
-  FBar := TScrollBar.Create(Self);
-  FBar.Kind := sbVertical;
-  FBar.Visible := False;
-  FBar.TabStop := False;
-  FBar.Parent := View.Parent;
-  FBar.OnScroll := BarScroll;
-
-  FApply := TTimer.Create(Self);
-  FApply.Enabled := False;
-  FApply.Interval := 15;
-  FApply.OnTimer := ApplyTick;
-
-  FTimer := TTimer.Create(Self);
-  FTimer.Interval := 250;
-  FTimer.OnTimer := TimerTick;
-
-  FOld := View.WindowProc;
-  View.WindowProc := Proc;
-end;
-
-procedure TThumbScrollBar.ScrollTo(Pos : Integer);
-begin
-  FApply.Enabled := False;
-  FPending := -1;
-  FLastApply := GetTickCount;
-  if Pos = FView.VertScrollBar.Position then
-    Exit;
-  FUpdating := True;
-  try
-    FView.ScrollBy(0, Pos - FView.VertScrollBar.Position);
-    FView.Invalidate;
-    FView.Update;
-  finally
-    FUpdating := False;
-  end;
-end;
-
-procedure TThumbScrollBar.UpdateBar;
-var
-  R : TRect;
-  BarWidth, Border, Page, Range : Integer;
-begin
-  if FUpdating or FTracking or (csDestroying in FView.ComponentState) or
-     not FView.HandleAllocated then
-    Exit;
-  FUpdating := True;
-  try
-    //only where the thumbnails show their own one
-    if not FView.Visible or
-       (GetWindowLong(FView.Handle, GWL_STYLE) and WS_VSCROLL = 0) then
-    begin
-      FBar.Visible := False;
-      Exit;
-    end;
-
-    BarWidth := GetSystemMetrics(SM_CXVSCROLL);
-    Border := (FView.Width - FView.ClientWidth - BarWidth) div 2;
-    if Border < 0 then
-      Border := 0;
-    R := Rect(FView.Left + FView.Width - Border - BarWidth, FView.Top + Border,
-              FView.Left + FView.Width - Border, FView.Top + FView.Height - Border);
-    if not EqualRect(FBar.BoundsRect, R) then
-    begin
-      FBar.BoundsRect := R;
-      //(Windows may have drawn the light one over it while the size changed)
-      FBar.BringToFront;
-      FBar.Invalidate;
-    end;
-
-    Page := FView.ClientHeight;
-    Range := FView.VertScrollBar.Range;
-    if (Page > 0) and (Range > Page) and
-       ((FBar.Max <> Range - 1) or (FBar.PageSize <> Page)) then
-    begin
-      FBar.PageSize := 0;
-      FBar.Max := Range - 1;
-      FBar.PageSize := Page;
-      FBar.LargeChange := Page;
-      FBar.SmallChange := FView.VertScrollBar.Increment;
-    end;
-    if FBar.Position <> FView.VertScrollBar.Position then
-      FBar.Position := FView.VertScrollBar.Position;
-
-    if not FBar.Visible then
-    begin
-      FBar.Visible := True;
-      FBar.BringToFront;
-    end;
-  finally
-    FUpdating := False;
-  end;
-end;
-
-procedure TThumbScrollBar.BarScroll(Sender : TObject; ScrollCode : TScrollCode;
-  var ScrollPos : Integer);
-begin
-  if FUpdating then
-    Exit;
-  if ScrollCode = scTrack then
-  begin
-    //at most one step every 15 ms; a position that comes sooner is kept and
-    //shown by the timer (the newest one wins).
-    FTracking := True;
-    if GetTickCount - FLastApply < 15 then
-    begin
-      FPending := ScrollPos;
-      FApply.Enabled := True;
-    end
-    else
-      ScrollTo(ScrollPos);
-    Exit;
-  end;
-  FTracking := False;
-  ScrollTo(ScrollPos);
-end;
-
-procedure TThumbScrollBar.ApplyTick(Sender : TObject);
-begin
-  FApply.Enabled := False;
-  if FPending >= 0 then
-    ScrollTo(FPending);
-end;
-
-procedure TThumbScrollBar.TimerTick(Sender : TObject);
-begin
-  if (FView.Parent <> nil) and FView.Parent.Showing then
-    UpdateBar;
-end;
-
-procedure TThumbScrollBar.Proc(var Msg : TMessage);
-begin
-  //the edge of the window: without a frame that is only the light scroll bar,
-  //which is covered.  Not drawn at all, else it flashed up now and then.
-  if Msg.Msg = WM_NCPAINT then
-  begin
-    Msg.Result := 0;
-    Exit;
-  end;
-  FOld(Msg);
-  case Msg.Msg of
-    WM_VSCROLL, WM_MOUSEWHEEL, CM_MOUSEWHEEL, WM_KEYDOWN, WM_SIZE,
-    WM_WINDOWPOSCHANGED, WM_SHOWWINDOW, CM_VISIBLECHANGED :
-      UpdateBar;
-  end;
-end;
 
 Procedure TtabThumbBrowser.AddFilesToThumbnails(FileList : TStrings; Opt : TJTabThumbNailOpt);
 var
@@ -394,7 +212,7 @@ procedure TtabThumbBrowser.ShowInfoText(inText : TStrings; useFont : TFont);
 begin
   //global font and background of the text fields (Appearance Options -> Media Panel)
   MainFrm.Settings.StyleMediaText(memoInfo);
-  SetMemoVScroll(memoInfo);  //vertical scroll bar (dark with a VCL style)
+  SetMemoVScroll(memoInfo);  //vertical scroll bar (of the style, if there is one)
   memoInfo.WordWrap := True;
 
   if Trim(inText.Text) <> '' then
@@ -450,9 +268,7 @@ begin
   //remember the height of the info text for all media tabs.
   SplitInfo.OnMoved := SplitInfoMoved;
 
-  //dark mode: dark scroll bar
-  if TStyleManager.IsCustomStyleActive then
-    TThumbScrollBar.CreateFor(jvThumb);
+  StyleThumbnails(jvThumb);
 end;
 
 procedure TtabThumbBrowser.jvThumbDblClick(Sender: TObject);
@@ -500,11 +316,5 @@ begin
     inherited;
 end;
 
-
-initialization
-  //with a VCL style (dark mode) the thumbnails get no style hook: the style's
-  //scroll bars made dragging the scroll bar jerk badly.  The plain TStyleHook
-  //does nothing, so they keep the Windows scroll bar (TThumbScrollBar covers it).
-  TStyleManager.Engine.RegisterStyleHook(TJvImagesViewer, TStyleHook);
 
 end.
