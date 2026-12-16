@@ -5,8 +5,8 @@ theme_switcher.py - colour and font presets for QuickPlay
 
 25 presets (17 of them predefined). A preset can set every
 appearance setting that QuickPlay keeps in dats\\settings.ini: colours, fonts,
-row heights and background images of the five lists, and the colours and text
-font of the media panel. Settings that a preset does not set ("Set" not ticked)
+row heights and background images of the five lists, the colours and text font
+of the media panel, and the style (dark mode) of the window. Settings that a preset does not set ("Set" not ticked)
 stay as they are, so "Big" only makes the fonts and rows bigger.
 
 QuickPlay writes all its settings when it closes, so it has to be closed while
@@ -56,6 +56,7 @@ LISTS = [
 # kind:  tcolor_s = colour written as Delphi colour string ($00BBGGRR or clName)
 #        tcolor_i = colour written as number (TColor as signed integer)
 #        font, int, bool, file
+#        style = VCL style: name of a styles\*.vsf file without extension, '' = none
 LIST_FIELDS = [
     ("ColourBackground", "Background", "tcolor_s"),
     ("FontColour", "Text", "tcolor_s"),
@@ -89,6 +90,12 @@ MEDIA_FIELDS = [
 ]
 
 
+# the rest of the window (title bar, menus, tabs, bars, dialogs)
+WINDOW_FIELDS = [
+    ("Windows", "VCLStyle", "Style (dark mode)", "style"),
+]
+
+
 def all_fields():
     """[(section, key, title, kind)] of every setting, in page order."""
     result = []
@@ -97,6 +104,7 @@ def all_fields():
             result.append((section, key, title, kind))
         result.extend(LIST_EXTRAS.get(section, []))
     result.extend(MEDIA_FIELDS)
+    result.extend(WINDOW_FIELDS)
     return result
 
 
@@ -112,6 +120,9 @@ MEDIA_COPY = {
 }
 TAB_TITLES = dict(LISTS)
 TAB_TITLES[MEDIA_TAB] = "Media Panel"
+WINDOW_TAB = "Windows"
+PAGE_TITLES = dict(TAB_TITLES)          # TAB_TITLES: the pages that share settings
+PAGE_TITLES[WINDOW_TAB] = "Window"
 
 
 def copy_page(values, source, target):
@@ -168,11 +179,30 @@ QP_DEFAULTS = {
     "BackColor": "clBtnFace", "TextBackColor": "clBtnFace",
     "IconBackColor": "clBtnFace", "IconColor": "#303030",
     "TextFontName": "Tahoma", "TextFontSize": "8", "TextFontColor": "clWindowText",
-    "ClassicTextFields": "0", "ReadableText": "1",
+    "ClassicTextFields": "0", "ReadableText": "1", "VCLStyle": "",
 }
 
 # 'ReadableText' (QuickPlay): what happens to text that can hardly be read
 READABLE_CHOICES = ["Leave as set", "Black / white", "Grey"]
+
+# 'VCLStyle' (QuickPlay): '' or the name of a .vsf file in the folder styles
+NO_STYLE = "Windows (no style)"
+STYLE_MISSING = "  (not in the folder styles)"
+
+
+def list_styles(qp_dir):
+    """names of the VCL styles of this QuickPlay (styles\\*.vsf), as QuickPlay
+    lists them in Appearance Options -> Layout"""
+    try:
+        files = os.listdir(os.path.join(qp_dir, "styles"))
+    except OSError:
+        return []
+    return sorted((os.path.splitext(f)[0] for f in files if f.lower().endswith(".vsf")),
+                  key=str.lower)
+
+
+def style_available(qp_dir, name):
+    return not name or name.lower() in (s.lower() for s in list_styles(qp_dir))
 
 
 def _lists(values):
@@ -197,7 +227,7 @@ BUILTIN_LIST = [
         "MediaPanel.TextFontColor": "clWindowText", "MediaPanel.TextFontName": "Tahoma",
         "MediaPanel.TextFontSize": "8", "MediaPanel.IconBackColor": "clBtnFace",
         "MediaPanel.IconColor": "#303030", "MediaPanel.ClassicTextFields": "0",
-        "MediaPanel.ReadableText": "1",
+        "MediaPanel.ReadableText": "1", "Windows.VCLStyle": "",
     }),
     ("Big Fonts", {
         **_lists({"FontSize": "12"}),
@@ -513,6 +543,8 @@ def from_ini_value(kind, text):
             return str(int(text.strip()))
         except ValueError:
             return None
+    if kind == "style":
+        return text.strip()
     return text
 
 
@@ -784,6 +816,14 @@ def apply_values(settings_path, values, store):
     if store.backup is None:
         store.backup = {fid: ini.get(s, k) for fid, (s, k, _t, _kind) in FIELD_BY_ID.items()}
         store.save()
+    else:
+        # settings that are newer than the backup (e.g. the style): keep their
+        # value from before the first preset that changes them
+        new = [fid for fid in values if fid not in store.backup]
+        for fid in new:
+            store.backup[fid] = ini.get(*FIELD_BY_ID[fid][:2])
+        if new:
+            store.save()
     shutil.copy2(settings_path, settings_path + ".themebak")
     qp_dir = os.path.dirname(os.path.dirname(os.path.abspath(settings_path)))
     for fid, value in values.items():
@@ -954,6 +994,15 @@ class FieldRow:
             combo.bind("<<ComboboxSelected>>", lambda e: self.value_var.set(
                 str(READABLE_CHOICES.index(self.choice_var.get()))))
             self.widgets.append(combo)
+        elif kind == "style":
+            self.choice_var = tk.StringVar()
+            combo = ttk.Combobox(box, textvariable=self.choice_var, state="readonly", width=34,
+                                 postcommand=lambda: combo.configure(
+                                     values=[NO_STYLE] + list_styles(app.qp_dir)))
+            combo.grid(row=0, column=0, sticky="w")
+            combo.bind("<<ComboboxSelected>>", lambda e: self.value_var.set(
+                "" if self.choice_var.get() == NO_STYLE else self.choice_var.get()))
+            self.widgets.append(combo)
         elif kind == "file":
             entry = ttk.Entry(box, textvariable=self.value_var, width=30)
             entry.grid(row=0, column=1, sticky="ew")
@@ -979,7 +1028,8 @@ class FieldRow:
         state = "normal" if self.set_var.get() else "disabled"
         for w in self.widgets:
             try:
-                if state == "normal" and isinstance(w, ttk.Combobox) and self.kind == "readable":
+                if state == "normal" and isinstance(w, ttk.Combobox) and \
+                        self.kind in ("readable", "style"):
                     w.configure(state="readonly")
                 else:
                     w.configure(state=state)
@@ -988,6 +1038,10 @@ class FieldRow:
         if self.kind == "readable":
             v = self.value_var.get()
             self.choice_var.set(READABLE_CHOICES[int(v)] if v in ("0", "1", "2") else "")
+        if self.kind == "style":
+            v = self.value_var.get()
+            self.choice_var.set((v or NO_STYLE) + (
+                "" if style_available(self.app.qp_dir, v) else STYLE_MISSING))
         if hasattr(self, "swatch"):
             value = self.value_var.get()
             self.swatch.configure(background=color_to_rgb_hex(value)
@@ -1132,6 +1186,19 @@ class SwitcherApp:
         for r, (s, key, _t, _kind) in enumerate(MEDIA_FIELDS, 1):
             self.rows.append(FieldRow(self, page, r, f"{s}.{key}"))
         self.add_copy_row(page, len(MEDIA_FIELDS) + 1, MEDIA_TAB)
+        page = ttk.Frame(self.notebook, padding=8)
+        page.columnconfigure(2, weight=1)
+        self.notebook.add(page, text=PAGE_TITLES[WINDOW_TAB])
+        ttk.Label(page, text="Set", foreground="#555555").grid(row=0, column=0, sticky="w")
+        for r, (s, key, _t, _kind) in enumerate(WINDOW_FIELDS, 1):
+            self.rows.append(FieldRow(self, page, r, f"{s}.{key}"))
+        ttk.Label(page, foreground="#555555", justify="left", wraplength=460, text=(
+            "The style changes the window, menus, tabs, bars and dialogs of QuickPlay. The "
+            "lists and the media panel keep the colours of the other pages. Not shown in "
+            "the preview.\n\nThe styles are the .vsf files in the folder styles of QuickPlay "
+            "(see readme.txt there).")).grid(
+            row=len(WINDOW_FIELDS) + 1, column=1, columnspan=2, sticky="w", pady=(10, 0))
+        self.add_copy_row(page, len(WINDOW_FIELDS) + 2, WINDOW_TAB)
 
         right = ttk.LabelFrame(self.root, text="Preview", padding=6)
         right.grid(row=0, column=2, sticky="n", padx=(4, 8), pady=8)
@@ -1153,9 +1220,10 @@ class SwitcherApp:
         """'Copy to all tabs' on the left, 'Copy to' with a list of the other
         presets on the right (copies this page into that preset)."""
         page.rowconfigure(row, weight=1)
-        ttk.Button(page, text="Copy to all tabs",
-                   command=lambda: self.copy_to_tabs(tab, None)).grid(
-            row=row, column=0, columnspan=2, sticky="sw", pady=(10, 0))
+        if tab in TAB_TITLES:
+            ttk.Button(page, text="Copy to all tabs",
+                       command=lambda: self.copy_to_tabs(tab, None)).grid(
+                row=row, column=0, columnspan=2, sticky="sw", pady=(10, 0))
         box = ttk.Frame(page)
         box.grid(row=row, column=2, sticky="se", pady=(10, 0))
         var = tk.StringVar()
@@ -1179,6 +1247,8 @@ class SwitcherApp:
         """the settings shown on a page"""
         if tab == MEDIA_TAB:
             return [f"{s}.{k}" for s, k, _t, _kind in MEDIA_FIELDS]
+        if tab == WINDOW_TAB:
+            return [f"{s}.{k}" for s, k, _t, _kind in WINDOW_FIELDS]
         return ([f"{tab}.{k}" for k, _t, _kind in LIST_FIELDS] +
                 [f"{s}.{k}" for s, k, _t, _kind in LIST_EXTRAS.get(tab, [])])
 
@@ -1189,7 +1259,7 @@ class SwitcherApp:
         target = int(choice.split()[0]) - 1
         tname = self.store.presets[target][0]
         if not messagebox.askyesno(
-                TITLE, f"Copy the page \"{TAB_TITLES[tab]}\" of \"{self.store.presets[self.index][0]}\" "
+                TITLE, f"Copy the page \"{PAGE_TITLES[tab]}\" of \"{self.store.presets[self.index][0]}\" "
                 f"to preset {target + 1} \"{tname}\"?\n\nThe settings of this page in "
                 f"\"{tname}\" are replaced.", parent=self.root):
             return
@@ -1202,7 +1272,7 @@ class SwitcherApp:
                 dest.pop(fid, None)
         self.mark_changed(target)
         self.save_presets()
-        self.set_info(f"\"{TAB_TITLES[tab]}\" copied to preset {target + 1} \"{tname}\".")
+        self.set_info(f"\"{PAGE_TITLES[tab]}\" copied to preset {target + 1} \"{tname}\".")
 
     def set_info(self, text):
         self.info_var.set(text)
@@ -1293,7 +1363,7 @@ class SwitcherApp:
             v = effective_value(fid, {}, self.current)
             if v is not None and v != "":
                 values[fid] = v
-            elif FIELD_BY_ID[fid][3] == "file":
+            elif FIELD_BY_ID[fid][3] in ("file", "style"):
                 values[fid] = ""
         self.store.presets[self.index] = (name, values)
         self.mark_changed()
@@ -1431,12 +1501,19 @@ class SwitcherApp:
             messagebox.showerror(TITLE, "Please correct:\n\n" + "\n".join(errors[:12]),
                                  parent=self.root)
             return
+        style = values.get("Windows.VCLStyle", "")
+        if not style_available(self.qp_dir, style):
+            if not messagebox.askyesno(
+                    TITLE, f"The style \"{style}\" is not in the folder styles of QuickPlay, so "
+                    "the window will have the normal Windows look.\n\nApply the preset anyway?",
+                    parent=self.root):
+                return
         self.start_job(("apply", values))
 
     def restore(self):
         if self.store.backup is None:
             return
-        if not messagebox.askyesno(TITLE, "Set the colours and fonts back to how they were "
+        if not messagebox.askyesno(TITLE, "Set the colours, fonts and style back to how they were "
                                    "before the first preset was applied?", parent=self.root):
             return
         self.start_job(("restore", None))

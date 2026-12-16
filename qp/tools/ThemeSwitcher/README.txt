@@ -18,6 +18,8 @@ QuickPlay keeps in dats\settings.ini:
   and the row heights of the ROM and folder list
 * the media panel: background of images and videos and of the text fields,
   text colour and font, corner icons, the original white text fields
+* the style (dark mode) of the rest of the window: page "Window", a .vsf file
+  from the folder styles of QuickPlay or "Windows (no style)"
 * "hard to read" text (lists: text of selected rows; media panel: text and
   thumbnail names): leave as set, or black / white, or grey
 
@@ -49,11 +51,14 @@ Using it
 * "Take current look": fills the preset with the current settings of
   QuickPlay - e.g. to keep your own look in one of the empty presets.
 * "Rename..." (or double click) gives the preset another name.
+* Style: tick it on the page "Window" and choose one, e.g. to switch to a dark
+  window together with the colours of "Dark". Only "Default" sets it from the
+  start (no style); the other predefined presets leave the style as it is.
 * Background image: a path like tools\ThemeSwitcher\backgrounds\wood.png is
   taken from the QuickPlay folder; the preview shows the image repeated as
   in QuickPlay.
 * "Restore original look": the settings as they were before the first preset
-  was applied (only the colours, fonts etc. this switcher changes).
+  was applied (only the colours, fonts, style etc. this switcher changes).
 * "Apply preset" writes the settings. QuickPlay saves its settings when it
   closes, so it must not run while this happens: if it does, the switcher
   asks, closes it, writes the settings and starts it again.
@@ -68,8 +73,8 @@ Before each change settings.ini is copied to dats\settings.ini.themebak.
 Not covered
 -----------
 * Window background, menu bar, tabs, toolbars, the filter bar, column
-  headers, the status bar and dialogs use the Windows colours and a fixed
-  font - QuickPlay has no settings for them.
+  headers, the status bar and dialogs have no colours of their own in
+  QuickPlay: they use the Windows colours, or those of the style.
 * A ROM folder can have its own background image (Folder Options, saved in
   its folders.ini). It wins over the one of the ROM list, so turn it off there
   if it doesn't fit a dark preset.
