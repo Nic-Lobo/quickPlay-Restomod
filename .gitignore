@@ -24,6 +24,10 @@ src/_history/
 #QuickPlay puts its binary and resources in the qps directory when run up. But we want to publish QP versions without these files in. Quick solution: commit then replace working dir with commit
 qp/QP.exe
 qp/QP384.exe
+
+#VCL styles belong into the release, but not into the (BSD licensed) source: they are redistributables of Delphi
+qp/styles/*.vsf
+
 qp/data
 qp/data_PREV
 qp/data_PREV.7z

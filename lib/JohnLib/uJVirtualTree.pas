@@ -77,7 +77,7 @@ type
 implementation
 
 
-uses Classes, ujWindowsMisc;
+uses Classes, ujWindowsMisc, uStyle;
 
 var
   //ReadableText of each list (by its name): the Appearance Options make their
@@ -229,7 +229,10 @@ begin
   //the column headers are drawn by Windows (light), so their text keeps the
   //normal dark colour - with the list's text colour (e.g. light on a dark
   //list) it could not be read.
-  _VT^.Header.Font.Color := clWindowText;
+  //(with a VCL style the style draws the headers, then their text follows it)
+  if not StyleActive then
+    _VT^.Header.Font.Color := clWindowText;
+  StyleList(_VT^);
   _VT^.Colors.FocusedSelectionColor := _ColourFocus;
   _VT^.Colors.FocusedSelectionBorderColor := _ColourFocus;
   _VT^.Colors.UnfocusedSelectionColor := _ColourUnfocus;

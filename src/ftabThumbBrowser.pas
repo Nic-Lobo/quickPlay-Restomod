@@ -32,7 +32,7 @@ type
 
 implementation
 
-uses ShellAPI, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha;
+uses ShellAPI, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha, uStyle;
 
 {$R *.dfm}
 
@@ -212,7 +212,7 @@ procedure TtabThumbBrowser.ShowInfoText(inText : TStrings; useFont : TFont);
 begin
   //global font and background of the text fields (Appearance Options -> Media Panel)
   MainFrm.Settings.StyleMediaText(memoInfo);
-  memoInfo.ScrollBars := ssVertical;
+  SetMemoVScroll(memoInfo);  //vertical scroll bar (of the style, if there is one)
   memoInfo.WordWrap := True;
 
   if Trim(inText.Text) <> '' then
@@ -267,6 +267,8 @@ begin
 
   //remember the height of the info text for all media tabs.
   SplitInfo.OnMoved := SplitInfoMoved;
+
+  StyleThumbnails(jvThumb);
 end;
 
 procedure TtabThumbBrowser.jvThumbDblClick(Sender: TObject);

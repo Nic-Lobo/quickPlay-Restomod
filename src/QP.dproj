@@ -169,6 +169,7 @@
         <DCCReference Include="uRomUtils.pas"/>
         <DCCReference Include="uRomList.pas"/>
         <DCCReference Include="uSettings.pas"/>
+        <DCCReference Include="uStyle.pas"/>
         <DCCReference Include="uEmu.pas"/>
         <DCCReference Include="uEmuList.pas"/>
         <DCCReference Include="uQPDir.pas"/>

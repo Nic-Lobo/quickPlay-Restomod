@@ -26,7 +26,7 @@ type
 
 implementation
 
-uses ujImages, uJUtilities, fMain, uSettings;
+uses ujImages, uJUtilities, fMain, uSettings, uStyle;
 
 {$R *.dfm}
 
@@ -57,11 +57,15 @@ begin
     Splitter1.OnMoved := Splitter1Moved;
 
     MemoInfo.Lines.Assign(Text);
-    memoInfo.ScrollBars := ssVertical;  //feature request #25 - word wrap history and info....
+    SetMemoVScroll(memoInfo);  //vertical scroll bar (of the style, if there is one)  //feature request #25 - word wrap history and info....
     memoInfo.WordWrap := True;
   end
   else
+  begin
     MemoInfo.Hide;
+    if StyleActive then
+      Splitter1.Hide;  //dark mode: else a line stayed below the image
+  end;
 
   if URL <> '' then
     LblHomePage.Caption := URL

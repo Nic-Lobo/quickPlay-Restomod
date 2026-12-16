@@ -2,7 +2,7 @@ unit uMediaPanelClasses;
 
 interface
 
-uses Forms, SysUtils, Classes, ComCtrls, Contnrs, uMediaMiscTypes, uMediaSystemClass,
+uses Forms, SysUtils, Classes, ComCtrls, ExtCtrls, Contnrs, uMediaMiscTypes, uMediaSystemClass,
      uROM, uEmu, uTools;
 
 const
@@ -12,6 +12,14 @@ const
   TABQUICKPLAY = 9000;
 
 type
+
+  //a page of the media panel: form on it, Tag and caption of the tab sheet
+  TMediaPage = record
+    FormClass : TFormClass;
+    Tag : Integer;
+    Caption : String;
+  end;
+  TMediaPages = array of TMediaPage;
 
   TJMediaSearch = class(TObject)
   protected
@@ -37,9 +45,24 @@ type
     _TimePerTab : Integer;
     _DefaultFolderImg : TJMediaFolderImg;
     _ShowInfoText : Boolean; //show the info text below images (session only)
-    _LastLoadMs : Cardinal;  //how long the last ROM took to show (ms), see LastLoadTime
+    _LastLoadMs : Cardinal;    //how long the last ROM took to show (ms) in tabs that were there
+    _LastRebuildMs : Cardinal; //...and the last one that needed new tabs, see ExpectedLoadTime
+
+    //scrolling through ROMs of several systems: only the tab that is shown is
+    //filled, the other tabs follow when the scrolling stops (see FinishTabs)
+    _TabsPending : Boolean;
+    _TabsTimer : TTimer;
+
+    _ForceRebuild : Boolean; //options changed: new tabs, even if the old ones would fit
 
     procedure AddPanel(fclass : TFormClass; NewTag : Integer; Caption : String);
+    procedure PutForm(Sheet : TTabSheet; fclass : TFormClass);
+    function WantedPages(Sys : TJMediaSystem; Emu : TQPEmu; Tool : TQPTool) : TMediaPages;
+    function PagesFit(const Wanted : TMediaPages) : Boolean;
+    function FindKeptPage(const Wanted : TMediaPages; out PageIndex, WantedIndex : Integer) : Boolean;
+    procedure RebuildPages(Sys : TJMediaSystem; const Wanted : TMediaPages; Keep : TTabSheet; KeepIndex : Integer);
+    procedure FinishTabs();
+    procedure TabsTimerTimer(Sender : TObject);
     procedure PopulateInfoText(Sys : TJMediaSystem; TabIndex : Integer; useTab : TTabSheet);
 
     //Functions for properties
@@ -57,9 +80,10 @@ type
     procedure AddDefaultTab(Caption : String; DefaultType : TJTabType);
     procedure BuildPageControl(SysOnly : String);overload;
     procedure BuildPageControl(ROM : PQPROM; EMU : PQPEmu; Tool : pQPtool);overload;
-    //milliseconds the media of the last ROM took to load and draw - the ROM list
-    //skips slow images (e.g. big PNGs) while it is scrolled fast.
-    property LastLoadTime : Cardinal read _LastLoadMs;
+    //milliseconds the media of a ROM of this emulator will probably take to load
+    //and draw (as the last one did) - the ROM list skips slow images (e.g. big
+    //PNGs) while it is scrolled fast.
+    function ExpectedLoadTime(Emu : TQPEmu) : Cardinal;
     procedure DoTabChange(Sender : TObject);
     //stops the videos of all image tabs (eg when a game or a tool is started)
     procedure StopAllVideos();
@@ -98,15 +122,15 @@ type
 
 implementation
 
-uses Windows, Messages, Controls, IniFiles, Graphics, JCLStrings, ftabImageViewer, ftabTextOnly,
+uses fMain, Windows, Messages, Controls, uStyle, IniFiles, Graphics, JCLStrings, ftabImageViewer, ftabTextOnly,
   ftabThumbBrowser, ftabQuickPlay, ftabSysEmu, uMediaTabClass, ujImages;
 
 {-----------------------------------------------------------------------------}
 
 // While the tabs of the media panel are rebuilt (another system), nothing of it
 // is drawn: otherwise the new, still empty tab sheets showed white for a moment.
-// Afterwards Windows draws what changed in one go.  (WM_SETREDRAW did not help:
-// the page control handles it itself and its tab sheets still painted.)
+// Afterwards what changed is drawn in one go, at once.  (WM_SETREDRAW did not
+// help: the page control handles it itself and its tab sheets still painted.)
 var
   _PaintLocked : Boolean = False;
 
@@ -114,9 +138,12 @@ procedure SetRedraw(Ctrl : TWinControl; OnOff : Boolean);
 begin
   if OnOff then
   begin
-    if _PaintLocked then
-      LockWindowUpdate(0);
+    if not _PaintLocked then
+      Exit;
+    LockWindowUpdate(0);
     _PaintLocked := False;
+    if (Ctrl <> nil) and Ctrl.HandleAllocated then
+      RedrawWindow(Ctrl.Handle, nil, 0, RDW_UPDATENOW or RDW_ALLCHILDREN);
   end
   else if (Ctrl <> nil) and Ctrl.HandleAllocated and not _PaintLocked then
     _PaintLocked := LockWindowUpdate(Ctrl.Handle);
@@ -142,6 +169,11 @@ begin
 
   _Systems := TObjectList.Create(True);
 
+  _TabsTimer := TTimer.Create(nil);
+  _TabsTimer.Enabled := False;
+  _TabsTimer.Interval := 250;   //longer than a step of a held key or pad button
+  _TabsTimer.OnTimer := TabsTimerTimer;
+
   LoadConfig();
   LoadTabs();
   LoadSystems();
@@ -153,6 +185,7 @@ end;
 
 destructor TJMediaSearch.Destroy();
 begin
+  FreeAndNil(_TabsTimer);
   FreeAndNil(_CacheROM);
   FreeAndNil(_CacheEmu);
   FreeAndNil(_CacheTool);
@@ -238,11 +271,28 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+// puts a new form on a page of the media panel
+procedure TJMediaSearch.PutForm(Sheet : TTabSheet; fclass : TFormClass);
+var
+  NewPanel: TForm;
+begin
+  NewPanel := fclass.Create(Sheet);
+  NewPanel.Hide;
+  NewPanel.BorderStyle := bsNone;
+  PresetColours(NewPanel, MainFrm.Settings.MediaBackColor, MainFrm.Settings.StyleMediaText);
+  NewPanel.Parent := Sheet;
+  NewPanel.Align := alClient;
+  //its colours come from Appearance Options -> Media Panel, not a VCL style
+  KeepOwnColours(NewPanel);
+  NewPanel.Show;
+end;
+
+{-----------------------------------------------------------------------------}
+
 // Adds a tab to the page control
 procedure TJMediaSearch.AddPanel(fclass : TFormClass; NewTag : Integer; Caption : String);
 var
   NewTab : TTabSheet;
-  NewPanel: TForm;
 begin
     if Assigned(fclass) then
     begin
@@ -252,14 +302,188 @@ begin
       NewTab.Tag := NewTag;
       NewTab.Caption := Caption;
       NewTab.BorderWidth := 0;
-      NewTab.TabVisible := True;   
-      NewPanel := fclass.Create(NewTab);
-      NewPanel.Hide;
-      NewPanel.BorderStyle := bsNone;
-      NewPanel.Parent := NewTab;
-      NewPanel.Align := alClient;
-      NewPanel.Show;
+      NewTab.TabVisible := True;
+      PutForm(NewTab, fclass);
     end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// the pages of the media panel for a ROM of this system and emulator
+function TJMediaSearch.WantedPages(Sys : TJMediaSystem; Emu : TQPEmu; Tool : TQPTool) : TMediaPages;
+var
+  i : Integer;
+  Pages : TMediaPages;
+
+  procedure Add(fclass : TFormClass; aTag : Integer; const aCaption : String);
+  begin
+    SetLength(Pages, Length(Pages) + 1);
+    Pages[High(Pages)].FormClass := fclass;
+    Pages[High(Pages)].Tag := aTag;
+    Pages[High(Pages)].Caption := aCaption;
+  end;
+
+begin
+  Pages := nil;
+  if Emu.ShowExeTab then
+    Add(TTabSysEmu, TABEMU, Emu.Name);
+
+  if (Tool <> nil) and Tool.ShowExeTab then
+    Add(TTabSysEmu, TABTOOL, Tool.Name);
+
+  for i := 0 to Sys.TabCount-1 do
+    if Sys.Tabs[i].Enabled then
+      case Sys.Tabs[i].TabType of
+        jtabImages : Add(TtabImageViewer, i, Sys.Tabs[i].Caption);
+        jtabThumbnail : Add(TtabThumbBrowser, i, Sys.Tabs[i].Caption);
+        jtabSystem : Add(TTabSysEmu, TABSYS, 'System');
+        jtabMameInfo, jtabMameHistory, jtabMameCommand, jtabMameGameInit,
+        jtabMameMessInfo, jtabMameStory, jtabMameSysinfo :
+          Add(TtabTextOnly, i, Sys.Tabs[i].Caption);
+      end;
+
+  //SOME tab is needed
+  if Length(Pages) = 0 then
+    Add(TTabQuickPlay, TABQUICKPLAY, 'QuickPlay');
+  Result := Pages;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// True if the pages that are there can be used: same kinds in the same order
+function TJMediaSearch.PagesFit(const Wanted : TMediaPages) : Boolean;
+var
+  i : Integer;
+begin
+  Result := False;
+  if _ForceRebuild or (_pgc.PageCount <> Length(Wanted)) then
+    Exit;
+  for i := 0 to _pgc.PageCount-1 do
+    if (_pgc.Pages[i].ControlCount = 0) or
+       (_pgc.Pages[i].Controls[0].ClassType <> Wanted[i].FormClass) then
+      Exit;
+  Result := True;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// While scrolling: can the tab that is shown also show the next ROM (same
+// caption and kind)?  If its system doesn't have this tab: can its first tab be
+// shown in a page that is there?
+function TJMediaSearch.FindKeptPage(const Wanted : TMediaPages; out PageIndex, WantedIndex : Integer) : Boolean;
+var
+  i : Integer;
+
+  function Fits(aPage, aWanted : Integer) : Boolean;
+  begin
+    Result := (JCLStrings.StrCompare(_pgc.Pages[aPage].Caption, Wanted[aWanted].Caption) = 0) and
+              (_pgc.Pages[aPage].ControlCount > 0) and
+              (_pgc.Pages[aPage].Controls[0].ClassType = Wanted[aWanted].FormClass) and
+              //the system / emulator info is made anew for every system
+              (Wanted[aWanted].FormClass <> TTabSysEmu) and
+              (Wanted[aWanted].FormClass <> TTabQuickPlay);
+  end;
+
+begin
+  Result := False;
+  PageIndex := _pgc.ActivePageIndex;
+  WantedIndex := 0;
+  if _ForceRebuild or (PageIndex < 0) then
+    Exit;
+  for i := 0 to High(Wanted) do
+    if JCLStrings.StrCompare(_pgc.Pages[PageIndex].Caption, Wanted[i].Caption) = 0 then
+    begin
+      WantedIndex := i;
+      Result := Fits(PageIndex, i);
+      Exit;
+    end;
+
+  for i := 0 to _pgc.PageCount-1 do
+    if Fits(i, 0) then
+    begin
+      PageIndex := i;
+      Result := True;
+      Exit;
+    end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// makes the pages anew.  Keep (may be nil) stays with what it shows, as page
+// KeepIndex.  Nothing is drawn until the caller calls SetRedraw(_pgc, True).
+procedure TJMediaSearch.RebuildPages(Sys : TJMediaSystem; const Wanted : TMediaPages;
+  Keep : TTabSheet; KeepIndex : Integer);
+var
+  i : Integer;
+begin
+  _TabsPending := False;
+  _ForceRebuild := False;
+  SetRedraw(_pgc, False);
+  //erase all current tabs.
+  for i := _pgc.PageCount-1 downto 0 do
+    if _pgc.Pages[i] <> Keep then
+      _pgc.Pages[i].Free;
+
+  for i := 0 to High(Wanted) do
+    if (Keep <> nil) and (i = KeepIndex) then
+      Keep.Tag := Wanted[i].Tag
+    else
+    begin
+      AddPanel(Wanted[i].FormClass, Wanted[i].Tag, Wanted[i].Caption); //at the end
+      if _pgc.PageCount-1 <> i then
+        _pgc.Pages[_pgc.PageCount-1].PageIndex := i;
+      if Wanted[i].Tag = TABSYS then
+        TTabSysEmu(_pgc.Pages[i].Controls[0]).Configure(Sys.SystemImage, Sys.ShowInfo, Sys.AdditionalInfo, '');
+    end;
+
+  if Keep <> nil then
+  begin
+    Keep.TabVisible := Length(Wanted) > 1;
+    _pgc.ActivePage := Keep;
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// the scrolling has stopped: the tabs of the ROM that is shown now
+procedure TJMediaSearch.FinishTabs();
+var
+  SysIndex, PageIndex, WantedIndex : Integer;
+  Sys : TJMediaSystem;
+  Wanted : TMediaPages;
+begin
+  _TabsTimer.Enabled := False;
+  if not _TabsPending then
+    Exit;
+  _TabsPending := False;
+  if (_pgc = nil) or (_CacheEmu = nil) then
+    Exit;
+  SysIndex := SystemIndexOf(_CacheEmu.System);
+  if SysIndex = -1 then
+    Exit;
+  Sys := GetSystem(SysIndex);
+  Wanted := WantedPages(Sys, _CacheEmu, _CacheTool);
+  try
+    if FindKeptPage(Wanted, PageIndex, WantedIndex) and (PageIndex = _pgc.ActivePageIndex) then
+      RebuildPages(Sys, Wanted, _pgc.Pages[PageIndex], WantedIndex)
+    else
+    begin
+      RebuildPages(Sys, Wanted, nil, 0);
+      if _pgc.PageCount = 1 then
+        _pgc.Pages[0].TabVisible := False;
+      PopulateTab(0, _pgc.Pages[0].Tag);
+      _pgc.ActivePageIndex := 0;
+    end;
+  finally
+    SetRedraw(_pgc, True);
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure TJMediaSearch.TabsTimerTimer(Sender : TObject);
+begin
+  FinishTabs();
 end;
 
 {-----------------------------------------------------------------------------}
@@ -276,6 +500,8 @@ begin
     exit;
   end;
 
+  _TabsTimer.Enabled := False;
+  _TabsPending := False;
   SetRedraw(_pgc, False);
   try
     //first step is to erase all current tabs.
@@ -323,6 +549,9 @@ var
   CurrentTab : String;
   Moveto : Integer;
   StartTime : Cardinal;
+  Rebuilt : Boolean;
+  Wanted : TMediaPages;
+  KeptPage, KeptWanted : Integer;
 begin
   if _pgc = nil then
   begin
@@ -336,141 +565,208 @@ begin
   StartTime := GetTickCount;
 
   UseQPTab := True;
+  Rebuilt := False;
+  KeptPage := -1;
+  _TabsTimer.Enabled := False;
 
   CurrentTab := _pgc.ActivePage.Caption;
 
-  if (Emu = nil) or (Emu^ = nil) then
-  begin
-
-    //if the 'QP' tab is currently loaded, no need to carry on.
-    if (_CacheLoadedSystem = '') and (_CacheLoadedEmu = '') then
-      Exit;
-
-    _CacheLoadedSystem := '';
-    _CacheLoadedEmu := '';
-    FreeAndNil(_CacheEmu);
-    FreeAndNil(_CacheROM);
-    FreeAndNil(_CacheTool);
-
-    //first step is to erase all current tabs.
-    for i := _pgc.PageCount-1 downto 0 do
-      _pgc.Pages[i].Free;
-
-  end
-  else
-  begin
-
-    //first of all get the system for this emulator.
-    SysIndex := Self.SystemIndexOf(Emu^.System);
-
-    if SysIndex > -1 then
+  try
+    if (Emu = nil) or (Emu^ = nil) then
     begin
-      Sys := TJMediaSystem(_Systems[SysIndex]);
 
-      if (JCLStrings.StrCompare(_CacheLoadedSystem, Sys.Caption) <> 0) or
-         (JCLStrings.StrCompare(_CacheLoadedEmu, Emu^.Name) <> 0) then
+      //if the 'QP' tab is currently loaded, no need to carry on.
+      if (_CacheLoadedSystem = '') and (_CacheLoadedEmu = '') then
+        Exit;
+
+      _CacheLoadedSystem := '';
+      _CacheLoadedEmu := '';
+      FreeAndNil(_CacheEmu);
+      FreeAndNil(_CacheROM);
+      FreeAndNil(_CacheTool);
+
+      //first step is to erase all current tabs.  (nothing is drawn until the new
+      //ones are filled, see SetRedraw)
+      Rebuilt := True;
+      _TabsPending := False;
+      SetRedraw(_pgc, False);
+      for i := _pgc.PageCount-1 downto 0 do
+        _pgc.Pages[i].Free;
+
+    end
+    else
+    begin
+
+      //first of all get the system for this emulator.
+      SysIndex := Self.SystemIndexOf(Emu^.System);
+
+      if SysIndex > -1 then
       begin
-        //erase all current tabs.
-        for i := _pgc.PageCount-1 downto 0 do
-          _pgc.Pages[i].Free;
+        Sys := TJMediaSystem(_Systems[SysIndex]);
 
-        if Emu^.ShowExeTab then
-          AddPanel(tTabSysEmu, TABEMU, Emu^.Name);
+        if (JCLStrings.StrCompare(_CacheLoadedSystem, Sys.Caption) <> 0) or
+           (JCLStrings.StrCompare(_CacheLoadedEmu, Emu^.Name) <> 0) then
+        begin
+          if (Tool <> nil) and (Tool^ <> nil) then
+            Wanted := WantedPages(Sys, Emu^, Tool^)
+          else
+            Wanted := WantedPages(Sys, Emu^, nil);
+          UseQPTab := False;
 
-        if (tool <> nil) and (tool^.ShowExeTab) then
-          AddPanel(tTabSysEmu, TABTOOL, Tool^.Name);
-
-        for i := 0 to Sys.TabCount-1 do
-          if Sys.Tabs[i].Enabled then
+          if PagesFit(Wanted) then
           begin
-            UseQPTab := False;
-            Case Sys.Tabs[i].TabType of
-              jtabImages: AddPanel(tTabImageViewer, i, Sys.Tabs[i].Caption);
-              jtabMameInfo: AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabMameHistory: AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabThumbnail: AddPanel(TtabThumbBrowser, i, Sys.Tabs[i].Caption);
-              jtabSystem :
+            //Most systems have the same kinds of tabs: they stay and are only
+            //filled with the new ROM.  Building them anew for every ROM made
+            //scrolling uneven in folders with ROMs of several systems.
+            _TabsPending := False;
+            for i := 0 to High(Wanted) do
+            begin
+              _pgc.Pages[i].Tag := Wanted[i].Tag;
+              if _pgc.Pages[i].Caption <> Wanted[i].Caption then
+                _pgc.Pages[i].Caption := Wanted[i].Caption;
+              //system / emulator info: a fresh form (it only hides what isn't
+              //needed and would keep the image of the last system)
+              if Wanted[i].FormClass = TTabSysEmu then
               begin
-                AddPanel(tTabSysEmu, TABSYS, 'System');
-                tTabSysEmu(_pgc.Pages[_PGC.PageCount-1].Controls[0]).Configure(Sys.SystemImage, Sys.ShowInfo, Sys.AdditionalInfo, '');
+                SetRedraw(_pgc, False);
+                _pgc.Pages[i].Controls[0].Free;
+                PutForm(_pgc.Pages[i], TTabSysEmu);
+                if Wanted[i].Tag = TABSYS then
+                  TTabSysEmu(_pgc.Pages[i].Controls[0]).Configure(Sys.SystemImage, Sys.ShowInfo, Sys.AdditionalInfo, '');
               end;
-              jtabMameCommand : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabMameGameInit : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabMameMessInfo : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabMameStory : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-              jtabMameSysinfo : AddPanel(tTabTextOnly, i, Sys.Tabs[i].Caption);
-
-
-            end;//end of CASE statment
-
+            end;
+          end
+          else if FindKeptPage(Wanted, KeptPage, KeptWanted) then
+          begin
+            //other tabs, but this ROM can be shown in a tab that is there: only
+            //that one is filled now, the tabs follow when the scrolling stops.
+            _TabsPending := True;
+            _pgc.Pages[KeptPage].Tag := Wanted[KeptWanted].Tag;
+          end
+          else
+          begin
+            Rebuilt := True;
+            KeptPage := -1;
+            RebuildPages(Sys, Wanted, nil, 0);
           end;
 
-      end  //end of if emu has changed check
-      else
-        UseQPTab := False; //we arent changing the tabs, so it should already be there
+        end  //end of if emu has changed check
+        else
+          UseQPTab := False; //we arent changing the tabs, so it should already be there
 
-      //populate the cache variables.
+        //populate the cache variables.
 
-      _CacheLoadedSystem := Sys.Caption;
-      _CacheLoadedEmu := Emu^.Name;
+        _CacheLoadedSystem := Sys.Caption;
+        _CacheLoadedEmu := Emu^.Name;
 
-      if (Rom <> nil) and (ROM^ <> nil) then
-      begin
-        if _CacheROM = nil then
-          _CacheROM := TQPROM.Create;
-        _CacheROM.Assign(ROM^);
-      end
-      else
-        FreeAndNil(_cacheROM);
+        if (Rom <> nil) and (ROM^ <> nil) then
+        begin
+          if _CacheROM = nil then
+            _CacheROM := TQPROM.Create;
+          _CacheROM.Assign(ROM^);
+        end
+        else
+          FreeAndNil(_cacheROM);
 
-      if _CacheEmu = nil then
-        _CacheEmu := TQPEmu.Create;
+        if _CacheEmu = nil then
+          _CacheEmu := TQPEmu.Create;
 
-      _CacheEmu.Assign(Emu^);
+        _CacheEmu.Assign(Emu^);
 
-      if (Tool <> nil) and (Tool^ <> nil) then
-      begin
-        if _CacheTool = nil then
-          _CacheTool := TQPTool.Create;
-        _CacheTool.Assign(Tool^);
-      end
-      else
-        FreeAndNil(_cacheTool);
+        if (Tool <> nil) and (Tool^ <> nil) then
+        begin
+          if _CacheTool = nil then
+            _CacheTool := TQPTool.Create;
+          _CacheTool.Assign(Tool^);
+        end
+        else
+          FreeAndNil(_cacheTool);
 
-    end; //end of valid sysindex found.
+      end; //end of valid sysindex found.
 
-  end;  //end of if Emu^ = nil ELSE!
+    end;  //end of if Emu^ = nil ELSE!
 
-  //after checking for above tabs, check that SOME tab is added
-  if (UseQPTab) and (_pgc.PageCount = 0) then
-    AddPanel(TTabQuickPlay, TABQUICKPLAY, 'QuickPlay');
+    //after checking for above tabs, check that SOME tab is added
+    if (UseQPTab) and (_pgc.PageCount = 0) then
+      AddPanel(TTabQuickPlay, TABQUICKPLAY, 'QuickPlay');
 
-  if _pgc.PageCount = 1 then
-  begin
-    //no need for the tabs, or control bar
-    _pgc.Pages[0].TabVisible := False;
-  end;
-
-  //initialise the first tab.
-  Moveto := 0;
-  for i := 0 to _pgc.PageCount - 1 do
-  begin
-    if JCLStrings.StrCompare(_pgc.Pages[i].Caption, CurrentTab)=0 then
+    if _pgc.PageCount = 1 then
     begin
-      Moveto := i;
-      Break;
+      //no need for the tabs, or control bar
+      _pgc.Pages[0].TabVisible := False;
     end;
+
+    //initialise the first tab.
+    Moveto := 0;
+    for i := 0 to _pgc.PageCount - 1 do
+    begin
+      if JCLStrings.StrCompare(_pgc.Pages[i].Caption, CurrentTab)=0 then
+      begin
+        Moveto := i;
+        Break;
+      end;
+    end;
+
+    if _TabsPending then
+    begin
+      //only this page has the Tag of the new system
+      if KeptPage >= 0 then
+        Moveto := KeptPage
+      else
+        Moveto := _pgc.ActivePageIndex;
+    end;
+
+    PopulateTab(Moveto, _pgc.Pages[Moveto].Tag);
+
+    _pgc.ActivePageIndex := Moveto;
+  finally
+    SetRedraw(_pgc, True);  //does nothing if the tabs stayed
   end;
-
-  PopulateTab(Moveto, _pgc.Pages[Moveto].Tag);
-
-  _pgc.ActivePageIndex := Moveto;
+  _TabsTimer.Enabled := _TabsPending;
 
   //draw it now: while a key is held, Windows would otherwise only draw when the
   //key is let go (it draws when no input is waiting), so a slow image stayed.
   _pgc.Update;
-  _LastLoadMs := GetTickCount - StartTime;
+  //building new tabs is slow, the next ROM in the same tabs usually isn't: kept
+  //apart, else the images after a change of the folder counted as slow too.
+  if Rebuilt then
+  begin
+    _LastRebuildMs := GetTickCount - StartTime;
+    _LastLoadMs := 0;
+  end
+  else
+    _LastLoadMs := GetTickCount - StartTime;
 
+end;
+
+{-----------------------------------------------------------------------------}
+
+function TJMediaSearch.ExpectedLoadTime(Emu : TQPEmu) : Cardinal;
+var
+  SameTabs : Boolean;
+  SysIndex, PageIndex, WantedIndex : Integer;
+  Wanted : TMediaPages;
+begin
+  //the same check as in BuildPageControl: do the tabs stay?
+  if Emu = nil then
+    SameTabs := (_CacheLoadedSystem = '') and (_CacheLoadedEmu = '')
+  else
+    SameTabs := (JCLStrings.StrCompare(_CacheLoadedSystem, Emu.System) = 0) and
+                (JCLStrings.StrCompare(_CacheLoadedEmu, Emu.Name) = 0);
+  if not SameTabs and (Emu <> nil) then
+  begin
+    SysIndex := SystemIndexOf(Emu.System);
+    SameTabs := SysIndex = -1;
+    if not SameTabs then
+    begin
+      Wanted := WantedPages(GetSystem(SysIndex), Emu, nil);
+      SameTabs := PagesFit(Wanted) or FindKeptPage(Wanted, PageIndex, WantedIndex);
+    end;
+  end;
+  if SameTabs then
+    Result := _LastLoadMs
+  else
+    Result := _LastRebuildMs;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -571,6 +867,9 @@ procedure TJMediaSearch.DoTabChange(Sender : TObject);
 var
   i : Integer;
 begin
+  //another tab was chosen before the tabs of the current ROM are there
+  FinishTabs();
+
   //a video in a tab that isn't shown any more stops (coming back shows the
   //screenshot and starts the video again after the delay)
   for i := 0 to _Pgc.PageCount-1 do
@@ -890,6 +1189,7 @@ begin
 
     _CacheLoadedEmu := '';
     _CacheLoadedSystem := '';
+    _ForceRebuild := True;
 
   finally
     FreeAndNil(Ini);

@@ -297,7 +297,7 @@ implementation
 
 uses Windows, JCLFileUtils, JCLStrings, fMain, uJFile, uRom,
      JclSysInfo, uJUtilities, uQPConst, uJCompression, uJVirtualTree,
-     uQPCompObj, ujMiscResourceStrs;
+     uQPCompObj, ujMiscResourceStrs, uStyle;
 
 const
   // Restomod defaults for a new installation (no settings.ini values yet):
@@ -1677,6 +1677,7 @@ begin
     Memo.Font.Color := ReadableTextColor(_MediaTextFont.Color, _MediaTextBackColor,
                                          _iMediaReadableText);
   end;
+  StyleSplitters(Memo);
 end;
 
 {-----------------------------------------------------------------------------}

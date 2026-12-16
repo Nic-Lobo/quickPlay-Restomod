@@ -85,6 +85,17 @@ type
     property OnMouseUp;
   end;
 
+  //disabled menu items and buttons can take their picture from another list: the
+  //faded one that Delphi makes itself can't be seen on a dark background.
+  //(tool bars have their own property for it, see FormCreate)
+  TImageList = class(Controls.TImageList)
+  protected
+    procedure DoDraw(Index: Integer; Canvas: TCanvas; X, Y: Integer;
+      Style: Cardinal; Enabled: Boolean = True); override;
+  public
+    DisabledList : TCustomImageList;
+  end;
+
   TMainFrm = class(TJWinFontForm)
     ImageList1: TImageList;
     ActionList: TActionList;
@@ -602,6 +613,7 @@ type
     _ESLinkCache : TStringList;
     //shows the media of the ROM list's current ROM a moment later (slow images)
     _MediaDelayTimer : TTimer;
+    _MediaSkipStart : Cardinal;  //since when images are skipped (see VTRomsChange)
 
     //goodmerge variables
     _GoodMergeCompat : Boolean;
@@ -778,8 +790,10 @@ const
   //the original project is no longer maintained, so don't check its website
   //for updates (it would offer the older original version as an 'update').
   QPUpdateCheck = False;
-  //an image that takes longer to show (ms) counts as slow (see VTRomsChange)
-  SlowMediaMs = 40;
+  //an image that takes longer to show (ms) counts as slow (see VTRomsChange).
+  //Up to here each image is shown, also while a cursor key is held: about the
+  //speed of a held gamepad button (a step every 90-120 ms).
+  SlowMediaMs = 100;
   DefaultFileName = 'ROMData.dat';
   LBreak = Chr(13) + Chr(10);
 
@@ -795,7 +809,7 @@ implementation
 
 uses StrUtils, FindFile, ShellAPI, IniFiles,
      JCLstrings, JCLFileUtils,
-     uJVirtualTree, uJFile, uJUtilities, ujWindowsMisc, Math, TlHelp32,
+     uJVirtualTree, uStyle, uJFile, uJUtilities, ujWindowsMisc, Math, TlHelp32,
 
      fScan, fAddaRom, fMameRename, fMameHolding, fFind, fFav, fOptions, fEmuFind,
      fExport, fZip, fAbout, fFolderOpt, fRomProperties,
@@ -859,6 +873,17 @@ Begin
   IPSMenu.Clear;
   MnuFav.Clear;
 End;
+
+{-----------------------------------------------------------------------------}
+
+procedure TImageList.DoDraw(Index: Integer; Canvas: TCanvas; X, Y: Integer;
+  Style: Cardinal; Enabled: Boolean);
+begin
+  if not Enabled and (DisabledList <> nil) and (Index < DisabledList.Count) then
+    DisabledList.Draw(Canvas, X, Y, Index)
+  else
+    inherited;
+end;
 
 {-----------------------------------------------------------------------------}
 
@@ -2443,7 +2468,10 @@ end;
 procedure TMainFrm.ActiveFormChanged(Sender: TObject);
 begin
   if Screen.ActiveForm <> nil then
+  begin
     uFolderDialog.UseModernFolderDialogs(Screen.ActiveForm);
+    UnstyleImageButtons(Screen.ActiveForm);
+  end;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -4713,6 +4741,18 @@ begin
   VTEmus.NodeDataSize := SizeOf(Pointer);
   vtTools.NodeDataSize := SizeOf(Pointer);
   SetupToolSidebar();
+
+  //only with a style (dark mode): what is disabled gets grey pictures, made
+  //here from ImageList1 (the ones Delphi draws can't be seen on dark).
+  if StyleActive then
+  begin
+    ImageList1.DisabledList := MakeGreyImages(Self, ImageList1);
+    TBDir.DisabledImages := ImageList1.DisabledList;
+    ToolBar1.DisabledImages := ImageList1.DisabledList;
+    ToolBarTools.DisabledImages := ImageList1.DisabledList;
+    TBRoms.DisabledImages := ImageList1.DisabledList;
+  end;
+
   VTSearches.NodeDataSize := SizeOf(Pointer);
 
   ChangeLayout();
@@ -5286,6 +5326,8 @@ end;
 
 procedure TMainFrm.VTRomsChange(Sender: TBaseVirtualTree;
   Node: PVirtualNode);
+var
+  Expected : Cardinal;
 begin
 
   //center view ( fix )
@@ -5303,12 +5345,28 @@ begin
     //was slow to load (e.g. a big PNG), it is loaded a moment later - by the
     //timer, which only runs when no key is waiting.  So the list keeps up with
     //a held key, and the image shows every few entries instead of hanging.
-    if (Settings.MediaScrollImages = 1) and (_MediaSearch.LastLoadTime > SlowMediaMs) then
+    Expected := _MediaSearch.ExpectedLoadTime(EmuList.GetEmuForROM(TQPRom(GetObject(VTRoms, Node))));
+    if (Settings.MediaScrollImages = 1) and (Expected > SlowMediaMs) then
     begin
-      _MediaDelayTimer.Enabled := False;
-      _MediaDelayTimer.Enabled := True;
-      Exit;
+      if not _MediaDelayTimer.Enabled then
+        _MediaSkipStart := GetTickCount;
+      //At the edge of the list every key press scrolls and draws the whole
+      //list, and the timer never gets its turn: after a single slow image all
+      //others were skipped until the key was let go.  So after skipping for
+      //as long as an image takes, the current one is shown here.
+      if GetTickCount - _MediaSkipStart < Expected then
+      begin
+        _MediaDelayTimer.Enabled := False;
+        _MediaDelayTimer.Enabled := True;
+        Exit;
+      end;
     end;
+
+    //the next key press of a held key is waiting before the image is ready, and
+    //Windows only draws when nothing is waiting: draw the list first, so it
+    //doesn't stand still.
+    if Expected >= 15 then
+      VTRoms.Update;
 
     _MediaDelayTimer.Enabled := False;
     ShowMediaForROM(Node);
@@ -5865,6 +5923,10 @@ begin
 
     If CurFol <> nil then
     begin
+      //the media panel is drawn at once (see SetRedraw in uMediaPanelClasses),
+      //while Windows only draws the lists when nothing is waiting: with a held
+      //cursor key the image changed but the selected row stood still.
+      VTdir.Update;
 
       If Settings.ClearFilter then
       begin
@@ -5879,6 +5941,7 @@ begin
         //disable the media panel slideshow
         TimerAutoMove.Enabled := False;
         SetupROMSFolder(CurFol, Node);
+        VTRoms.Update;  //the ROM list of the folder too, see above
 
         if _MediaSearch.DefaultFolderImg = jfiQPLogo then
           _MediaSearch.BuildPageControl(nil, nil, nil)
@@ -7056,7 +7119,7 @@ procedure TMainFrm.SetupToolSidebar();
   function AddGlyph(Kind : Integer) : Integer;
   const
     BACK = clFuchsia;
-    INK = $00505050;
+    INK = $0094877D;  //grey that can be seen on light and dark
   var
     Bmp : TBitmap;
     x, y : Integer;

@@ -37,6 +37,7 @@ uses
   uRomUtils in 'uRomUtils.pas',
   uRomList in 'uRomList.pas',
   uSettings in 'uSettings.pas',
+  uStyle in 'uStyle.pas',
   uEmu in 'uEmu.pas',
   uEmuList in 'uEmuList.pas',
   uQPDir in 'uQPDir.pas',
@@ -81,6 +82,8 @@ uses
 
 begin
   Application.Initialize;
+  //VCL style (dark mode) from settings.ini, before any window is made
+  ApplyStyleFromSettings();
   Application.Title := QPDisplayName;
   Application.CreateForm(TMainFrm, MainFrm);
   Application.Run;
