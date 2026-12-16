@@ -40,6 +40,11 @@ def question(x, y, s, col, w=1.9):
             f'<circle cx="2.7" cy="8.9" r="1.15" fill="{col}"/></g>')
 
 
+def with_question(body):
+    """body with the same red question mark on the right"""
+    return body + question(9.6, 2.6, 1.2, "#ff5358", 1.9)
+
+
 def cross(a, b, w=2.4):
     return f'<path d="M{a} {a}L{b} {b}M{b} {a}L{a} {b}" stroke="{RE}" stroke-width="{w}" stroke-linecap="round"/>'
 
@@ -78,10 +83,9 @@ ICONS = [
     # 6 run
     PLAY,
     # 7 random game from this folder
-    f'<path d="M1.5 2.3v11.4c0 .6.5.9 1 .6l8-5.6c.5-.3.5-1 0-1.3l-8-5.7c-.5-.3-1 0-1 .6z" fill="{PF}" stroke="{PO}" stroke-width="1.2"/>'
-    + question(9.9, 4.2, 1.05, "#f2a531", 1.8),
+    with_question(f'<path d="M.7 2.3v11.4c0 .6.5.9 1 .6l8.5-5.6c.5-.3.5-1 0-1.3l-8.5-5.7c-.5-.3-1 0-1 .6z" fill="{PF}" stroke="{PO}" stroke-width="1.2"/>'),
     # 8 random game from any folder
-    closed() + question(8.6, 3.2, 1.2, RE),
+    with_question(f'<path d="M.5 13.5v-10h4l1.5 2h4.5v8z" fill="{FF}" stroke="{FO}" stroke-linejoin="round"/>'),
     # 9 options
     gear(8, 8, 7.1, 5.4, 2.3),
     # 10 emulators: joystick
