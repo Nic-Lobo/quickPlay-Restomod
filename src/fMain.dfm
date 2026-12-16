@@ -218,7 +218,6 @@ object MainFrm: TMainFrm
             Height = 29
             ButtonWidth = 25
             Caption = 'TBDir'
-            DisabledImages = ImageListOff
             Images = ImageList1
             TabOrder = 0
             object ToolButton1: TToolButton
@@ -290,7 +289,6 @@ object MainFrm: TMainFrm
             ButtonHeight = 25
             ButtonWidth = 25
             Caption = 'TBDir'
-            DisabledImages = ImageListOff
             Images = ImageList1
             TabOrder = 0
             object ToolButton20: TToolButton
@@ -426,7 +424,6 @@ object MainFrm: TMainFrm
             Height = 29
             ButtonHeight = 25
             ButtonWidth = 25
-            DisabledImages = ImageListOff
             Images = ImageList1
             TabOrder = 0
             object ToolButton17: TToolButton
@@ -506,7 +503,6 @@ object MainFrm: TMainFrm
           ButtonHeight = 25
           ButtonWidth = 25
           Caption = 'TBRoms'
-          DisabledImages = ImageListOff
           Images = ImageList1
           TabOrder = 0
           object ToolButton6: TToolButton

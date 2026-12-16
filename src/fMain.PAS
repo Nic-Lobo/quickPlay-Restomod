@@ -85,9 +85,9 @@ type
     property OnMouseUp;
   end;
 
-  //disabled menu items and buttons take their picture from another list: the
+  //disabled menu items and buttons can take their picture from another list: the
   //faded one that Delphi makes itself can't be seen on a dark background.
-  //(tool bars have their own property for it, set in the form)
+  //(tool bars have their own property for it, see FormCreate)
   TImageList = class(Controls.TImageList)
   protected
     procedure DoDraw(Index: Integer; Canvas: TCanvas; X, Y: Integer;
@@ -809,7 +809,7 @@ var
 
 implementation
 
-uses StrUtils, FindFile, ShellAPI, IniFiles,
+uses Vcl.Themes, StrUtils, FindFile, ShellAPI, IniFiles,
      JCLstrings, JCLFileUtils,
      uJVirtualTree, uJFile, uJUtilities, ujWindowsMisc, Math, TlHelp32,
 
@@ -4680,7 +4680,17 @@ begin
 //    JoyCntrl.Joy2ButtonDown := JoyCntrlJoyButtonDown;
 //  end;
 
-  ImageList1.DisabledList := ImageListOff;
+  //only with a style (dark mode): own grey pictures for what is disabled.
+  //Without one Windows and Delphi draw them as always.
+  if TStyleManager.IsCustomStyleActive then
+  begin
+    ImageList1.DisabledList := ImageListOff;
+    TBDir.DisabledImages := ImageListOff;
+    ToolBar1.DisabledImages := ImageListOff;
+    ToolBarTools.DisabledImages := ImageListOff;
+    TBRoms.DisabledImages := ImageListOff;
+  end;
+
   SlideBar.OnMouseUp := SlideBarMouseUp;
   SlideBarDir.OnMouseUp := SlideBarDirMouseUp;
 
