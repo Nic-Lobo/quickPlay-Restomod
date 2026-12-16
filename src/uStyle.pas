@@ -923,6 +923,13 @@ end;
 // before it is shown.  Otherwise it has the light Windows colours until it is
 // filled, and flashed white (also when another tab is selected).
 procedure PresetColours(Panel : TForm; Back : TColor; StyleMemo : TStyleMemoProc);
+
+  function Brightness(Colour : TColor) : Integer;  //0..255
+  begin
+    Colour := ColorToRGB(Colour);
+    Result := (GetRValue(Colour) * 299 + GetGValue(Colour) * 587 + GetBValue(Colour) * 114) div 1000;
+  end;
+
 var
   i : Integer;
   Area : TComponent;
@@ -938,13 +945,16 @@ begin
     TPanel(Area).ParentBackground := False;
     TPanel(Area).Color := Back;
   end;
-  //the bar with the arrows: text in the grey of the arrows (back.png, next.png)
+  //the bar with the arrows: text in the colour of the style, but in the grey of
+  //the arrows (back.png, next.png) if that is hard to read on the background
   Area := Panel.FindComponent('PanImgControls');
   if Area is TPanel then
   begin
     TPanel(Area).ParentBackground := False;
     TPanel(Area).Color := Back;
-    TPanel(Area).Font.Color := $0094877D;
+    TPanel(Area).Font.Color := StyleServices.GetStyleFontColor(sfTextLabelNormal);
+    if Abs(Brightness(TPanel(Area).Font.Color) - Brightness(Back)) < 100 then
+      TPanel(Area).Font.Color := $0094877D;
   end;
   for i := 0 to Panel.ComponentCount - 1 do
     if Panel.Components[i] is TMemo then
