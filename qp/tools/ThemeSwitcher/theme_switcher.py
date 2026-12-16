@@ -122,7 +122,7 @@ TAB_TITLES = dict(LISTS)
 TAB_TITLES[MEDIA_TAB] = "Media Panel"
 WINDOW_TAB = "Windows"
 PAGE_TITLES = dict(TAB_TITLES)          # TAB_TITLES: the pages that share settings
-PAGE_TITLES[WINDOW_TAB] = "Window"
+PAGE_TITLES[WINDOW_TAB] = "Style"
 
 
 def copy_page(values, source, target):
@@ -1149,7 +1149,7 @@ class SwitcherApp:
                                       exportselection=False, activestyle="none")
         self.preset_list.grid(row=1, column=0, sticky="nsew")
         self.preset_list.bind("<<ListboxSelect>>", self.on_preset_selected)
-        self.preset_list.bind("<Double-Button-1>", lambda e: self.rename_preset())
+        self.preset_list.bind("<Double-ButtonRelease-1>", self.on_preset_double_click)
         buttons = ttk.Frame(left)
         buttons.grid(row=2, column=0, sticky="ew", pady=(6, 0))
         buttons.columnconfigure(0, weight=1)
@@ -1346,6 +1346,13 @@ class SwitcherApp:
             self.store.save()
         except OSError as e:
             self.set_info(f"Could not save themes.ini: {e}")
+
+    def on_preset_double_click(self, event):
+        """Double click on a preset applies it (not below the last one, and not
+        while QuickPlay is being closed for another one)."""
+        box = self.preset_list.bbox(self.index)
+        if box and box[1] <= event.y < box[1] + box[3] and self.pending is None:
+            self.apply()
 
     def rename_preset(self):
         name = simpledialog.askstring(TITLE, "Name of the preset:", parent=self.root,

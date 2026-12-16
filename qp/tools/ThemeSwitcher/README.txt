@@ -18,7 +18,7 @@ QuickPlay keeps in dats\settings.ini:
   and the row heights of the ROM and folder list
 * the media panel: background of images and videos and of the text fields,
   text colour and font, corner icons, the original white text fields
-* the style (dark mode) of the rest of the window: page "Window", a .vsf file
+* the style (dark mode) of the rest of the window: page "Style", a .vsf file
   from the folder styles of QuickPlay or "Windows (no style)"
 * "hard to read" text (lists: text of selected rows; media panel: text and
   thumbnail names): leave as set, or black / white, or grey
@@ -50,8 +50,9 @@ Using it
   from the ROM list of "Dark").
 * "Take current look": fills the preset with the current settings of
   QuickPlay - e.g. to keep your own look in one of the empty presets.
-* "Rename..." (or double click) gives the preset another name.
-* Style: tick it on the page "Window" and choose one. "Dark" and all presets
+* Double click on a preset applies it, like the button "Apply preset".
+* "Rename..." gives the preset another name.
+* Style: tick it on the page "Style" and choose one. "Dark" and all presets
   after it set the dark style "Carbon" that comes with QuickPlay, "Default"
   sets no style; "Big Fonts" and "Normal Fonts" leave the style as it is.
 * Background image: a path like tools\ThemeSwitcher\backgrounds\wood.png is
