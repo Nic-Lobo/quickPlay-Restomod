@@ -98,7 +98,8 @@ type
 
   TMainFrm = class(TJWinFontForm)
     ImageList1: TImageList;
-    ImageListOff: TImageList;
+    ImageListDark: TImageList;  //only used with a VCL style, see FormCreate
+    ImageListOff: TImageList;   //dto., for what is disabled
     ActionList: TActionList;
     ActNewFol: TAction;
     ActDelFol: TAction;
@@ -4680,10 +4681,14 @@ begin
 //    JoyCntrl.Joy2ButtonDown := JoyCntrlJoyButtonDown;
 //  end;
 
-  //only with a style (dark mode): own grey pictures for what is disabled.
-  //Without one Windows and Delphi draw them as always.
+  //only with a style (dark mode): the symbols without their white fringe, and
+  //own grey ones for what is disabled.  Without a style ImageList1 stays as it
+  //always was.
   if TStyleManager.IsCustomStyleActive then
   begin
+    ImageList1.ColorDepth := cd32Bit;
+    ImageList1.Handle := ImageListDark.Handle;
+    ImageList1.ShareImages := True;  //the pictures belong to ImageListDark
     ImageList1.DisabledList := ImageListOff;
     TBDir.DisabledImages := ImageListOff;
     ToolBar1.DisabledImages := ImageListOff;
@@ -4779,7 +4784,8 @@ begin
   //every form that comes up: its folder fields ('...') get the modern
   //folder dialog instead of the old 'Browse for Folder' tree.
   Screen.OnActiveFormChange := ActiveFormChanged;
-  Application.OnShortCut := AppShortCut;
+  if TStyleManager.IsCustomStyleActive then
+    Application.OnShortCut := AppShortCut;
 
   //the second status bar panel shows what Space, F3 and F4 have switched.
   UpdateModeStatus();
@@ -7163,20 +7169,23 @@ procedure TMainFrm.SetupToolSidebar();
   function AddGlyph(Kind : Integer) : Integer;
   const
     BACK = clFuchsia;
-    INK = $0094877D;  //grey that can be seen on light and dark
   var
+    Ink : TColor;
     Bmp : TBitmap;
     x, y : Integer;
     Px : PRGBQuad;
   begin
+    Ink := $00505050;
+    if TStyleManager.IsCustomStyleActive then
+      Ink := $0094877D;  //lighter, to be seen on a dark background
     Bmp := TBitmap.Create;
     try
       Bmp.PixelFormat := pf32bit;
       Bmp.SetSize(ImageList1.Width, ImageList1.Height);
       Bmp.Canvas.Brush.Color := BACK;
       Bmp.Canvas.FillRect(Rect(0, 0, Bmp.Width, Bmp.Height));
-      Bmp.Canvas.Brush.Color := INK;
-      Bmp.Canvas.Pen.Color := INK;
+      Bmp.Canvas.Brush.Color := Ink;
+      Bmp.Canvas.Pen.Color := Ink;
       case Kind of
         0 : Bmp.Canvas.Polygon([Point(2, 11), Point(12, 11), Point(7, 6)]);
         1 : Bmp.Canvas.Polygon([Point(2, 5), Point(12, 5), Point(7, 10)]);

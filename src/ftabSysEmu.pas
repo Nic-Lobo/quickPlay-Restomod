@@ -26,7 +26,7 @@ type
 
 implementation
 
-uses ujImages, uJUtilities, fMain, uSettings, uJVirtualTree;
+uses Vcl.Themes, ujImages, uJUtilities, fMain, uSettings, uJVirtualTree;
 
 {$R *.dfm}
 
@@ -63,7 +63,8 @@ begin
   else
   begin
     MemoInfo.Hide;
-    Splitter1.Hide;  //else a line stayed below the image (dark mode: clearly visible)
+    if TStyleManager.IsCustomStyleActive then
+      Splitter1.Hide;  //dark mode: else a line stayed below the image
   end;
 
   if URL <> '' then

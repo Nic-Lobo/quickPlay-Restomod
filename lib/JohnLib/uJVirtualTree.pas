@@ -677,7 +677,8 @@ procedure KeepOwnColours(Ctrl : TControl);
 var
   i : Integer;
 begin
-  if Ctrl = nil then
+  //(without a style nothing is changed)
+  if (Ctrl = nil) or not TStyleManager.IsCustomStyleActive then
     Exit;
   Ctrl.StyleElements := Ctrl.StyleElements - [seClient, seFont];
   //text fields: no style at all.  The style's scroll bars of a memo are extra
@@ -845,9 +846,7 @@ begin
   //(seBorder); its own scroll bars are off then (TJVTScrollBars), so the
   //slow style scroll bars of the list don't come back.
   if TStyleManager.IsCustomStyleActive then
-    _VT^.StyleElements := [seBorder]
-  else
-    _VT^.StyleElements := [];
+    _VT^.StyleElements := [seBorder];
   //...with a style, separate scroll bars of the style next to it (fast and
   //dark, see TJVTScrollBars) - made once per list.
   if TStyleManager.IsCustomStyleActive and not VTStyledScrollBars and
