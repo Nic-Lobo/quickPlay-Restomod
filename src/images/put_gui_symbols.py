@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Puts the 16x16 symbols of QuickPlay's tool bars and menus from
-gui_symbols.png into the main form (ImageListDark), and a grey version of each
-for disabled buttons and menu items (ImageListOff).  Both are only used with a
-style (dark mode); without one QuickPlay shows its original ImageList1.
+gui_symbols.png into the main form (ImageList1).  The grey ones for disabled
+buttons are made by QuickPlay itself.
 
     Double click put_gui_symbols.bat, or:
     python put_gui_symbols.py [form file, default: ..\\fMain.dfm]
@@ -37,12 +36,6 @@ def image_list(images):
     return head + bmp + mbmp + bytes(22)
 
 
-def greyed(im):
-    """for disabled buttons: a medium grey that can be seen on light and dark"""
-    grey = im.convert("L").point(lambda v: 95 + v * 80 // 255)
-    return Image.merge("RGBA", (grey, grey, grey, im.getchannel("A").point(lambda a: a * 60 // 100)))
-
-
 def write_dfm(path, name, data):
     raw = open(path, encoding="latin-1", newline="").read()
     nl = "\r\n" if "\r\n" in raw else "\n"
@@ -63,6 +56,5 @@ if __name__ == "__main__":
     if strip.size != (33 * 16, 16):
         sys.exit(f"gui_symbols.png must be {33 * 16} x 16 pixels, it is {strip.width} x {strip.height}.")
     symbols = [strip.crop((x, 0, x + 16, 16)) for x in range(0, strip.width, 16)]
-    write_dfm(form, "ImageListDark", image_list(symbols))
-    write_dfm(form, "ImageListOff", image_list([greyed(im) for im in symbols]))
+    write_dfm(form, "ImageList1", image_list(symbols))
     print(f"{len(symbols)} symbols written to {form}")

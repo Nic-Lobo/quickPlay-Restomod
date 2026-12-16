@@ -98,8 +98,6 @@ type
 
   TMainFrm = class(TJWinFontForm)
     ImageList1: TImageList;
-    ImageListDark: TImageList;  //only used with a VCL style, see FormCreate
-    ImageListOff: TImageList;   //dto., for what is disabled
     ActionList: TActionList;
     ActNewFol: TAction;
     ActDelFol: TAction;
@@ -4681,21 +4679,6 @@ begin
 //    JoyCntrl.Joy2ButtonDown := JoyCntrlJoyButtonDown;
 //  end;
 
-  //only with a style (dark mode): the symbols without their white fringe, and
-  //own grey ones for what is disabled.  Without a style ImageList1 stays as it
-  //always was.
-  if TStyleManager.IsCustomStyleActive then
-  begin
-    ImageList1.ColorDepth := cd32Bit;
-    ImageList1.Handle := ImageListDark.Handle;
-    ImageList1.ShareImages := True;  //the pictures belong to ImageListDark
-    ImageList1.DisabledList := ImageListOff;
-    TBDir.DisabledImages := ImageListOff;
-    ToolBar1.DisabledImages := ImageListOff;
-    ToolBarTools.DisabledImages := ImageListOff;
-    TBRoms.DisabledImages := ImageListOff;
-  end;
-
   SlideBar.OnMouseUp := SlideBarMouseUp;
   SlideBarDir.OnMouseUp := SlideBarDirMouseUp;
 
@@ -4803,6 +4786,18 @@ begin
   VTEmus.NodeDataSize := SizeOf(Pointer);
   vtTools.NodeDataSize := SizeOf(Pointer);
   SetupToolSidebar();
+
+  //only with a style (dark mode): what is disabled gets grey pictures, made
+  //here from ImageList1 (the ones Delphi draws can't be seen on dark).
+  if TStyleManager.IsCustomStyleActive then
+  begin
+    ImageList1.DisabledList := MakeGreyImages(Self, ImageList1);
+    TBDir.DisabledImages := ImageList1.DisabledList;
+    ToolBar1.DisabledImages := ImageList1.DisabledList;
+    ToolBarTools.DisabledImages := ImageList1.DisabledList;
+    TBRoms.DisabledImages := ImageList1.DisabledList;
+  end;
+
   VTSearches.NodeDataSize := SizeOf(Pointer);
 
   ChangeLayout();
@@ -7169,23 +7164,20 @@ procedure TMainFrm.SetupToolSidebar();
   function AddGlyph(Kind : Integer) : Integer;
   const
     BACK = clFuchsia;
+    INK = $0094877D;  //grey that can be seen on light and dark
   var
-    Ink : TColor;
     Bmp : TBitmap;
     x, y : Integer;
     Px : PRGBQuad;
   begin
-    Ink := $00505050;
-    if TStyleManager.IsCustomStyleActive then
-      Ink := $0094877D;  //lighter, to be seen on a dark background
     Bmp := TBitmap.Create;
     try
       Bmp.PixelFormat := pf32bit;
       Bmp.SetSize(ImageList1.Width, ImageList1.Height);
       Bmp.Canvas.Brush.Color := BACK;
       Bmp.Canvas.FillRect(Rect(0, 0, Bmp.Width, Bmp.Height));
-      Bmp.Canvas.Brush.Color := Ink;
-      Bmp.Canvas.Pen.Color := Ink;
+      Bmp.Canvas.Brush.Color := INK;
+      Bmp.Canvas.Pen.Color := INK;
       case Kind of
         0 : Bmp.Canvas.Polygon([Point(2, 11), Point(12, 11), Point(7, 6)]);
         1 : Bmp.Canvas.Polygon([Point(2, 5), Point(12, 5), Point(7, 10)]);

@@ -32,6 +32,9 @@ uses SysUtils, Classes, Winapi.Messages, Controls, StdCtrls, ExtCtrls, VirtualTr
   //colour of the track of a vertical scroll bar of the active VCL style
   //(clNone without a style)
   function StyleScrollTrackColour : TColor;
+  //a list with grey versions of the pictures of a 32 bit image list, for
+  //disabled buttons and menu items on a dark background
+  function MakeGreyImages(Owner : TComponent; Source : TImageList) : TImageList;
 
 var
   //test switch (settings.ini [Windows] StyleListScrollBars=1): the lists keep
@@ -127,7 +130,7 @@ type
 implementation
 
 
-uses Winapi.Windows, Forms, Vcl.Themes, ujWindowsMisc;
+uses Winapi.Windows, Winapi.CommCtrl, Forms, Vcl.Themes, ujWindowsMisc;
 
 type
   //access to the list's protected RangeX / RangeY (size of the content)
@@ -636,6 +639,59 @@ begin
   end;
   _TrackColour := Result;
   _TrackStyle := TStyleManager.ActiveStyle.Name;
+end;
+
+function MakeGreyImages(Owner : TComponent; Source : TImageList) : TImageList;
+var
+  Bmp : Graphics.TBitmap;
+  Info : TImageInfo;
+  DC : HDC;
+  Old : HGDIOBJ;
+  Px : PRGBQuad;
+  i, x, y, Grey : Integer;
+begin
+  Result := TImageList.Create(Owner);
+  Result.ColorDepth := cd32Bit;
+  Result.Width := Source.Width;
+  Result.Height := Source.Height;
+  Bmp := Graphics.TBitmap.Create;
+  DC := CreateCompatibleDC(0);
+  try
+    Bmp.PixelFormat := pf32bit;
+    Bmp.SetSize(Source.Width, Source.Height);
+    for i := 0 to Source.Count - 1 do
+    begin
+      if not ImageList_GetImageInfo(Source.Handle, i, Info) then
+        Break;
+      //(copies the transparency too)
+      Old := SelectObject(DC, Info.hbmImage);
+      BitBlt(Bmp.Canvas.Handle, 0, 0, Bmp.Width, Bmp.Height, DC,
+             Info.rcImage.Left, Info.rcImage.Top, SRCCOPY);
+      SelectObject(DC, Old);
+      GdiFlush;
+      for y := 0 to Bmp.Height - 1 do
+      begin
+        Px := Bmp.ScanLine[y];
+        for x := 0 to Bmp.Width - 1 do
+        begin
+          if Px^.rgbReserved = 0 then
+            Grey := 0
+          else
+            //medium grey, that can be seen on light and dark
+            Grey := 95 + (Px^.rgbRed * 30 + Px^.rgbGreen * 59 + Px^.rgbBlue * 11) * 80 div 25500;
+          Px^.rgbRed := Grey;
+          Px^.rgbGreen := Grey;
+          Px^.rgbBlue := Grey;
+          Px^.rgbReserved := Px^.rgbReserved * 60 div 100;
+          Inc(Px);
+        end;
+      end;
+      Result.Add(Bmp, nil);
+    end;
+  finally
+    DeleteDC(DC);
+    Bmp.Free;
+  end;
 end;
 
 procedure SetMemoVScroll(Memo : TCustomMemo);
