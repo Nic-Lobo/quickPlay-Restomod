@@ -595,7 +595,7 @@ begin
   try
     dlg.InitialDir := MainFrm.Settings.MameXMLPath;
     dlg.Filter := 'XML files (*.xml)|*.XML';
-    if ExecuteFileDialog(dlg, Handle) then
+    if ExecuteDialog(dlg, Handle) then
       selectedFile := dlg.FileName;
   finally
      dlg.Free;

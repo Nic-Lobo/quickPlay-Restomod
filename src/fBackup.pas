@@ -208,7 +208,7 @@ begin
         try
 
           Picker.Filter := 'Zip Files (*.zip)|*.zip';
-          if ExecuteFileDialog(Picker) and FileExists(Picker.FileName) then
+          if ExecuteDialog(Picker) and FileExists(Picker.FileName) then
             SelectedFile := Picker.FileName
           else
           begin

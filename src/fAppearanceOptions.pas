@@ -159,7 +159,7 @@ begin
     if pos('Strikethrough', style.caption) <> 0 then
       FontD.Font.Style := FontD.font.Style + [fsstrikeout];
 
-    If FontD.Execute then
+    If ExecuteDialog(FontD) then
     Begin
       name.Caption := FontD.Font.Name;
       size.Caption := IntToStr(FontD.Font.Size);
@@ -497,7 +497,7 @@ begin
       PicDlg.InitialDir := MainFrm.Settings.Paths.AppDir + 'images';
 
     PicDlg.Filter := 'GIF Images (*.gif)|*.gif|PNG Images (*.png)|*.png|Bitmap Images|*.bmp|All Files|*.*';
-    if ExecuteFileDialog(PicDlg) then
+    if ExecuteDialog(PicDlg) then
       if (PicDlg.FileName <> '') AND (fileexists(PicDlg.FileName)) then
         TxtBGImagePath.Text := PicDlg.FileName;
 

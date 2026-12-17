@@ -12,9 +12,10 @@ unit uFolderDialog;
     form that becomes active (see TMainFrm), so new forms need nothing.
 
   File dialogs with a VCL style (dark mode): the style would show the old
-  Windows XP dialog, half dark and half white.  ExecuteFileDialog and
+  Windows XP dialog, half dark and half white.  ExecuteDialog and
   UseModernFileDialog (for TJvFilenameEdit, also done for every form that
-  becomes active) show the modern one, as without a style. }
+  becomes active) show the modern one, as without a style.  ExecuteDialog does
+  the same for the font dialog. }
 
 interface
 
@@ -31,8 +32,9 @@ function ExecuteFolderDialog(Dlg : TJvBrowseForFolderDialog) : Boolean;
 //those of all TJvFilenameEdits the modern file dialog (see UseModernFileDialog).
 procedure UseModernFolderDialogs(Owner : TComponent);
 
-//like Dlg.Execute (open and save dialogs), never half painted by a VCL style.
-function ExecuteFileDialog(Dlg : TOpenDialog; ParentWnd : HWND = 0) : Boolean;
+//like Dlg.Execute (open, save and font dialogs), never half painted by a VCL
+//style.
+function ExecuteDialog(Dlg : TCommonDialog; ParentWnd : HWND = 0) : Boolean;
 
 //the same for the '...' button of a TJvFilenameEdit.
 procedure UseModernFileDialog(Edit : TJvFilenameEdit);
@@ -154,7 +156,7 @@ end;
 
 {-----------------------------------------------------------------------------}
 
-function ExecuteFileDialog(Dlg : TOpenDialog; ParentWnd : HWND = 0) : Boolean;
+function ExecuteDialog(Dlg : TCommonDialog; ParentWnd : HWND = 0) : Boolean;
 begin
   SuspendStyledDialogs();
   try

@@ -833,7 +833,7 @@ begin
     if (_CacheLastDir <> '') and (DirectoryExists(_CacheLastDir)) then
       OpenDlg.InitialDir := _CacheLastDir;
 
-    if ExecuteFileDialog(OpenDlg) and (OpenDlg.FileName <> '') then
+    if ExecuteDialog(OpenDlg) and (OpenDlg.FileName <> '') then
     begin
       LstPaths.Items.Add(OpenDlg.FileName);
       _CacheLastDir := ExtractfilePath(OpenDlg.FileName);
@@ -874,7 +874,7 @@ begin
     if (_SelectedSystem > -1) and (_SelectedTab > -1) then
       FontDlg.Font.Assign(MS.Systems[_SelectedSystem].Tabs[_SelectedTab].TextOpt);
 
-    if FontDlg.Execute then
+    if ExecuteDialog(FontDlg) then
     begin
       MS.Systems[_SelectedSystem].Tabs[_SelectedTab].TextOpt.Assign(FontDlg.Font);
       UpdateTextFont(FontDlg.Font);
@@ -2019,7 +2019,7 @@ begin
     Dlg.Filter := 'CSV files (*.csv)|*.csv';
     Dlg.DefaultExt := 'csv';
     Dlg.FileName := 'MediaPanelPaths.csv';
-    if not ExecuteFileDialog(Dlg) then
+    if not ExecuteDialog(Dlg) then
       Exit;
 
     Lines.Add('System;Tab;Type;Path;New path;Status');

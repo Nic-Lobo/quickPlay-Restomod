@@ -28,7 +28,7 @@ type
   function StyleColour(Colour : TColor) : TColor;
   //the style paints only half of Windows' file dialogs (white list in a dark
   //frame) and needs the old Windows XP ones for it.  Between these two calls
-  //dialogs are the normal ones of Windows.  Only for file dialogs: message
+  //dialogs are the normal ones of Windows.  Only for file and font dialogs: message
   //boxes would lose the style too.  See uFolderDialog.
   procedure SuspendStyledDialogs();
   procedure ResumeStyledDialogs();

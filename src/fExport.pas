@@ -155,7 +155,7 @@ var
 begin
 
   //Set up the Dialog box with the appropriate options.
-  If ExecuteFileDialog(SaveDialog) then
+  If ExecuteDialog(SaveDialog) then
     if SaveDialog.filename <> '' then
       output := SaveDialog.FileName
     else
