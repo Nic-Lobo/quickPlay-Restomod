@@ -228,6 +228,11 @@ begin
                 (GetBValue(A) * (100 - Percent) + GetBValue(B) * Percent) div 100));
 end;
 
+//TTrackBar keeps OnMouseUp protected (fMain has its own TTrackBar that
+//shows it); this gives the Card View access to it
+type
+  TTrackBarAccess = class(Vcl.ComCtrls.TTrackBar);
+
 //'A  .  B', or only the one that is there
 function JoinInfo(const A, B : String) : String;
 begin
@@ -1590,8 +1595,8 @@ begin
     FSliderCaption := FSliderLabel.Caption;
     FRowPos := FSlider.Position;
     //the slider sets the row height on mouse up: with the cards, their size
-    FOldSliderUp := FSlider.OnMouseUp;
-    FSlider.OnMouseUp := SliderMouseUp;
+    FOldSliderUp := TTrackBarAccess(FSlider).OnMouseUp;
+    TTrackBarAccess(FSlider).OnMouseUp := SliderMouseUp;
   end;
 
   if FButton = nil then
