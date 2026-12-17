@@ -11,14 +11,15 @@ media and convenience features.
 - **Builds with current Delphi:** Unicode fixes, current VirtualTreeView, ZIP via
   System.Zip, updated RAR/7z/ACE interfaces
 - **Media panel:** a video plays in place of the screenshot;
-  F3 switches videos on/off, F4 shows a random game when idle; 
-  game info text below image tabs (Space), corner icons for manuals,
-  videos and ES-DE, transparent PNGs.
+  game info text below image tabs, corner icons for manuals,
+  videos and external fullscreen app, transparent PNGs.
+- **Card View:** games as cards with pictures (switch between list view and card view)
+- **VCL style Support:** (Carbon style included); dark scroll bars, splitters, text
 - **Enhanced Media panel Options:** copy settings between systems, "Populate" fills and enables the tabs that have
    images, "Path Overview" as search and replace tool for MediaPanelCfg.ini. Fix missing paths and empty tabs and recognize them by color. 
 - **ES-DE integration:** system names as in ES-DE, scripts to link QuickPlay and ES-DE roms and media folders
 - **Tools tab improvements:** start tools with the selected game as context
-  (variables such as %SYSTEM%), own order with separators, hotkeys;
+  (variables such as %SYSTEM%), own order with separators, hotkeys. Many tools added;
 - **Bundled tools:** web search for the selected game, missing media check, create miximages, parse ES datfile,
   bulk import and setting of system images, show current media directory, start ES-DE with current system, 
 - **Multi-Directory Scan reworked:** system detection when scanning roms, skip empty parent folders, auto rename folders after System
