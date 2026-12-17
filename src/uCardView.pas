@@ -1726,6 +1726,10 @@ begin
   FSlider.Left := FImageBox.Left + FImageBox.Width + Gap;
   FSliderLabel.Left := FSlider.Left + FSlider.Width + 4;
   SyncFilterBar;
+  //controls were moved after the bar was first drawn: draw it all again, so no
+  //leftovers of the old places stay on screen
+  if After.Parent is TWinControl then
+    TWinControl(After.Parent).Invalidate;
 end;
 
 //the box shows the first entry of ImageTabs (an own one from the ini is added)
