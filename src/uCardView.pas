@@ -1714,7 +1714,8 @@ begin
   end;
   FButton.Height := After.Height;
   FButton.Top := After.Top;
-  FButton.Left := After.Left + After.Width + 6;
+  //a clear gap after the filter fields (as high as the fields: scales with them)
+  FButton.Left := After.Left + After.Width + After.Height;
   FImageBox.Left := FButton.Left + FButton.Width + 6;
   FImageBox.Top := After.Top + (After.Height - FImageBox.Height) div 2;
   SelectImageBox;
