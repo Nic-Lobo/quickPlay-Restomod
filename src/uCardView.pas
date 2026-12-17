@@ -146,6 +146,10 @@ type
     procedure ListChanged;
     //focus the cards if they are shown, else the ROM list
     procedure FocusList;
+    //a step from the game controller (VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT,
+    //VK_PRIOR, VK_NEXT).  False: nothing that way (left or right edge of a row),
+    //so the caller can move on to the folder tree or the media panel.
+    function PadKey(Key : Word) : Boolean;
     property Active : Boolean read FActive write SetActive;
     property CardWidth : Integer read FCardW write SetCardWidth;
     //Enter or double click on a card: start the focused game of the list
@@ -1458,6 +1462,32 @@ begin
   end
   else if (FVT <> nil) and FVT.CanFocus then
     FVT.SetFocus;
+end;
+
+{-----------------------------------------------------------------------------}
+
+function TQPCardView.PadKey(Key : Word) : Boolean;
+var
+  K : Word;
+begin
+  Result := True;
+  EnsureItems;
+  if FCount = 0 then
+    Exit(not (Key in [VK_LEFT, VK_RIGHT]));
+  //no game selected yet: the first press just picks one
+  if FSel < 0 then
+  begin
+    SelectIndex(0);
+    Exit;
+  end;
+  case Key of
+    VK_LEFT  : if FSel mod Cols = 0 then
+                 Exit(False);
+    VK_RIGHT : if (FSel mod Cols = Cols - 1) or (FSel = FCount - 1) then
+                 Exit(False);
+  end;
+  K := Key;
+  KeyDown(K, []);
 end;
 
 {-----------------------------------------------------------------------------}

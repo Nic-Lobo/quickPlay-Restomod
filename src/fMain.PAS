@@ -2244,9 +2244,13 @@ end;
 //  B  : zurueck (ROM-Liste -> Ordnerbaum, Ordner zuklappen, Media Panel -> ROM-Liste)
 //  LB/RB : Media-Panel-Tab zurueck/vor,  LT/RT : seitenweise blaettern
 //  Y  : Spielinfo unter den Bildern ein-/ausblenden
+//  X  : Card View ein-/ausschalten (uCardView).  Bei Karten bewegen
+//       Steuerkreuz/Stick die Auswahl in alle vier Richtungen; am linken bzw.
+//       rechten Rand einer Reihe geht es weiter zum Ordnerbaum bzw. Media Panel.
 procedure TMainFrm.PadButton(Sender: TObject; Button: TPadButton);
 var
   Tree : TBaseVirtualTree;
+  RomsHadFocus : Boolean;
 
   procedure FocusIfPossible(Ctrl : TWinControl);
   begin
@@ -2256,6 +2260,31 @@ var
       if Ctrl is TBaseVirtualTree then
         PadEnsureFocusedNode(TBaseVirtualTree(Ctrl));
     end;
+  end;
+
+  //Card View: the cards stand in for the ROM list
+  function CardsShown : Boolean;
+  begin
+    Result := (_CardView <> nil) and _CardView.Active;
+  end;
+
+  function CardsFocused : Boolean;
+  begin
+    Result := CardsShown and _CardView.Focused;
+  end;
+
+  //the ROM list, or the cards if they are shown
+  procedure FocusRoms;
+  begin
+    FocusROMList();
+    PadEnsureFocusedNode(VTRoms);
+  end;
+
+  //a step in the cards; at the edge of a row on to Edge
+  procedure CardStep(Key : Word; Edge : TWinControl);
+  begin
+    if not _CardView.PadKey(Key) and (Edge <> nil) then
+      FocusIfPossible(Edge);
   end;
 
 begin
@@ -2270,8 +2299,40 @@ begin
     Exit;
 
   //make sure one of the three main areas has the focus
-  if not (VTRoms.Focused or VTDir.Focused or pgMediaPanel.Focused) then
-    FocusIfPossible(VTRoms);
+  if not (VTRoms.Focused or CardsFocused or VTDir.Focused or pgMediaPanel.Focused) then
+    FocusRoms;
+
+  //X: cards <-> list, the focus stays on the games
+  if Button = pbX then
+  begin
+    if _CardView <> nil then
+    begin
+      RomsHadFocus := VTRoms.Focused or CardsFocused;
+      _CardView.Active := not _CardView.Active;
+      if RomsHadFocus then
+        FocusRoms;
+    end;
+    Exit;
+  end;
+
+  //the cards have their own steps for the directions and A
+  if CardsFocused then
+  begin
+    case Button of
+      pbUp    : CardStep(VK_UP, nil);
+      pbDown  : CardStep(VK_DOWN, nil);
+      pbLT    : CardStep(VK_PRIOR, nil);
+      pbRT    : CardStep(VK_NEXT, nil);
+      pbLeft  : CardStep(VK_LEFT, VTDir);
+      pbRight : CardStep(VK_RIGHT, pgMediaPanel);
+      pbA     : CardViewRun(Self);
+      pbB     : FocusIfPossible(VTDir);
+      pbLB    : PadMediaTab(-1);
+      pbRB    : PadMediaTab(+1);
+      pbY     : ToggleInfoText(Self);
+    end;
+    Exit;
+  end;
 
   if VTRoms.Focused then
     Tree := VTRoms
@@ -2290,11 +2351,11 @@ begin
       if VTRoms.Focused then
         FocusIfPossible(VTDir)
       else if pgMediaPanel.Focused then
-        FocusIfPossible(VTRoms);
+        FocusRoms;
 
     pbRight :
       if VTDir.Focused then
-        FocusIfPossible(VTRoms)
+        FocusRoms
       else if VTRoms.Focused then
         FocusIfPossible(pgMediaPanel);
 
@@ -2313,7 +2374,7 @@ begin
       else if VTDir.Focused then
         PadSendKey(VTDir, VK_LEFT) //collapse, or go to the parent folder
       else if pgMediaPanel.Focused then
-        FocusIfPossible(VTRoms);
+        FocusRoms;
 
     pbLB : PadMediaTab(-1);
     pbRB : PadMediaTab(+1);
