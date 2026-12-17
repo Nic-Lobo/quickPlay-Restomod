@@ -13,22 +13,39 @@ unit uCardView;
   (dark mode) the list's colours are kept as well (uStyle.KeepOwnColours), and
   the scroll bar is a normal TScrollBar that the style draws.
 
-  Step 1: cards without pictures (the place for the picture is kept free).
+  Pictures: from an image tab of the media panel (by name, ImageTabs, e.g.
+  'Titles;Snaps', else the first image tab of the system).  Only the paths and
+  the search filter of that tab are read; the search itself and the loading
+  run here, in a thread of their own (TCardLoader, GDI+), only for the cards
+  that can be seen.  The scaled pictures are kept in a cache of their own
+  (at most MAX_CACHE).  Pictures inside zip files are not shown (yet).
 
-  Settings: its own file dats\CardView.ini ([CardView] Enabled, CardWidth),
-  so the rest of QuickPlay's settings stay untouched. }
+  Settings: its own file dats\CardView.ini ([CardView] Enabled, CardWidth,
+  ImageTabs), so the rest of QuickPlay's settings stay untouched. }
 
 interface
 
 uses Winapi.Windows, Winapi.Messages, System.Classes, System.SysUtils, System.Types,
+     System.Generics.Collections,
      Vcl.Controls, Vcl.Graphics, Vcl.StdCtrls, Vcl.Menus, Vcl.Forms,
-     VirtualTrees, VirtualTrees.Types;
+     VirtualTrees, VirtualTrees.Types, uMediaSystemClass;
 
 type
   //right click on a card (or the menu key): show the ROM list's menu for Node
   //(nil: no game under the mouse)
   TCardPopupEvent = procedure(Sender : TObject; Node : PVirtualNode;
                               const ScreenPos : TPoint) of object;
+
+  //the media panel settings (tabs, paths) of the system of a game
+  TCardMediaSystemEvent = function(Sender : TObject; Node : PVirtualNode) : TJMediaSystem of object;
+
+  //a picture in the cache, scaled to the card
+  TCardImage = class
+  public
+    Bmp : Vcl.Graphics.TBitmap;   //nil: the game has no picture
+    LastUse : Cardinal;           //for throwing out the oldest ones
+    destructor Destroy; override;
+  end;
 
   TQPCardView = class(TCustomControl)
   private
@@ -54,6 +71,16 @@ type
     FAllowWrite : Boolean;
     FOnRun : TNotifyEvent;
     FOnPopup : TCardPopupEvent;
+    FOnGetMediaSystem : TCardMediaSystemEvent;
+    //pictures
+    FImageTabs : String;       //names of the image tabs to use, ';' between them
+    FLoader : TThread;         //TCardLoader
+    FCache : TObjectDictionary<String, TCardImage>;
+    FGen : Integer;            //counts up when the cache is cleared
+    FUse : Cardinal;           //counts the paints (TCardImage.LastUse)
+    FImageW, FImageH : Integer;  //size the cached pictures were made for
+    FNoImage : Vcl.Graphics.TBitmap;  //noimagefound.jpg at that size
+    FNoImageTried : Boolean;
     procedure SetActive(Value : Boolean);
     procedure SetCardWidth(Value : Integer);
     procedure EnsureItems;
@@ -76,6 +103,15 @@ type
     procedure VTFocusChanged(Sender : TBaseVirtualTree; Node : PVirtualNode;
                              Column : TColumnIndex);
     procedure SaveSettings;
+    function CardKey(Index : Integer) : String;
+    function PicBackColour : TColor;
+    function FindImageTab(Sys : TJMediaSystem) : TObject;
+    procedure RequestImages(First, Last : Integer);
+    procedure StoreImage(const Key : String; Bmp : Vcl.Graphics.TBitmap);
+    procedure TrimCache;
+    procedure ClearImages;
+    function NoImageBitmap : Vcl.Graphics.TBitmap;
+    procedure ImageArrived(const Key : String; Gen, W, H : Integer; const Pixels : TBytes);
     procedure WMEraseBkgnd(var Msg : TWMEraseBkgnd); message WM_ERASEBKGND;
     procedure WMGetDlgCode(var Msg : TWMGetDlgCode); message WM_GETDLGCODE;
   protected
@@ -107,11 +143,15 @@ type
     //Enter or double click on a card: start the focused game of the list
     property OnRun : TNotifyEvent read FOnRun write FOnRun;
     property OnPopup : TCardPopupEvent read FOnPopup write FOnPopup;
+    //where the pictures of a game are (its system's media panel tabs)
+    property OnGetMediaSystem : TCardMediaSystemEvent read FOnGetMediaSystem write FOnGetMediaSystem;
   end;
 
 implementation
 
-uses System.IniFiles, uRom, uJVirtualTree, uStyle;
+uses System.IniFiles, System.SyncObjs, System.Generics.Defaults,
+     Winapi.GDIPAPI, Winapi.GDIPOBJ,
+     uRom, uJVirtualTree, uStyle, uMediaTabClass, uMediaMiscTypes;
 
 const
   SETTINGS_FILE = 'CardView.ini';
@@ -122,6 +162,8 @@ const
   CARD_WIDTH_STEP = 20;   //Ctrl + mouse wheel
   GAP = 10;               //space between the cards
   PAD = 8;                //space inside a card
+  DEF_IMAGE_TABS = 'Titles;Snaps';
+  MAX_CACHE = 300;        //pictures kept (about 100 KB each at the default size)
 
 {-----------------------------------------------------------------------------}
 
@@ -142,6 +184,285 @@ begin
 end;
 
 {-----------------------------------------------------------------------------}
+{ Pictures: finding and scaling (also used in the loader thread, so only
+  GDI+ and plain memory here, no VCL graphics) }
+
+function IsImageFile(const Name : String) : Boolean;
+var
+  Ext : String;
+begin
+  Ext := LowerCase(ExtractFileExt(Name));
+  Result := (Ext = '.png') or (Ext = '.jpg') or (Ext = '.jpeg') or (Ext = '.bmp') or
+            (Ext = '.gif') or (Ext = '.tif') or (Ext = '.tiff');
+end;
+
+//the first picture that matches Filter (e.g. 'Name.*') in the folders, as the
+//media panel searches (zip files are left out)
+function FindImageFile(const Dirs : TArray<String>; const Filter : String) : String;
+var
+  Dir, Path : String;
+  SR : TSearchRec;
+begin
+  Result := '';
+  for Dir in Dirs do
+  begin
+    if (Dir = '') or SameText(ExtractFileExt(Dir), '.zip') or not DirectoryExists(Dir) then
+      Continue;
+    Path := IncludeTrailingPathDelimiter(Dir);
+    if FindFirst(Path + Filter, faAnyFile, SR) = 0 then
+    try
+      repeat
+        if ((SR.Attr and faDirectory) = 0) and IsImageFile(SR.Name) then
+          Exit(Path + SR.Name);
+      until FindNext(SR) <> 0;
+    finally
+      System.SysUtils.FindClose(SR);
+    end;
+  end;
+end;
+
+//loads a picture and scales it to fit into MaxW x MaxH (keeping its shape),
+//on the colour Back; Pixels: W x H, 4 bytes each (blue, green, red, alpha)
+function ScaleImageFile(const FileName : String; MaxW, MaxH : Integer; Back : TColor;
+  out W, H : Integer; out Pixels : TBytes) : Boolean;
+var
+  Img : TGPImage;
+  Bmp : TGPBitmap;
+  G : TGPGraphics;
+  Data : TBitmapData;
+  IW, IH, y : Integer;
+  C : Cardinal;
+begin
+  Result := False;
+  W := 0;
+  H := 0;
+  Pixels := nil;
+  if (MaxW < 1) or (MaxH < 1) then
+    Exit;
+  Img := TGPImage.Create(FileName);
+  try
+    if Img.GetLastStatus <> Ok then
+      Exit;
+    IW := Img.GetWidth;
+    IH := Img.GetHeight;
+    if (IW < 1) or (IH < 1) then
+      Exit;
+    if Int64(IW) * MaxH > Int64(IH) * MaxW then
+    begin
+      W := MaxW;
+      H := Int64(IH) * MaxW div IW;
+    end
+    else
+    begin
+      H := MaxH;
+      W := Int64(IW) * MaxH div IH;
+    end;
+    if W < 1 then
+      W := 1;
+    if H < 1 then
+      H := 1;
+
+    Bmp := TGPBitmap.Create(W, H, PixelFormat32bppARGB);
+    try
+      G := TGPGraphics.Create(Bmp);
+      try
+        G.SetInterpolationMode(InterpolationModeHighQualityBicubic);
+        G.SetPixelOffsetMode(PixelOffsetModeHighQuality);
+        C := ColorToRGB(Back);
+        G.Clear(MakeColor(255, GetRValue(C), GetGValue(C), GetBValue(C)));
+        G.DrawImage(Img, 0, 0, W, H);
+      finally
+        G.Free;
+      end;
+      if Bmp.LockBits(MakeRect(0, 0, W, H), ImageLockModeRead, PixelFormat32bppARGB, Data) <> Ok then
+        Exit;
+      try
+        SetLength(Pixels, W * H * 4);
+        for y := 0 to H - 1 do
+          Move(PByte(NativeInt(Data.Scan0) + NativeInt(y) * Data.Stride)^, Pixels[y * W * 4], W * 4);
+      finally
+        Bmp.UnlockBits(Data);
+      end;
+      Result := True;
+    finally
+      Bmp.Free;
+    end;
+  finally
+    Img.Free;
+  end;
+end;
+
+//(main thread only)
+function PixelsToBitmap(W, H : Integer; const Pixels : TBytes) : Vcl.Graphics.TBitmap;
+var
+  y : Integer;
+begin
+  Result := Vcl.Graphics.TBitmap.Create;
+  Result.PixelFormat := pf32bit;
+  Result.SetSize(W, H);
+  for y := 0 to H - 1 do
+    Move(Pixels[y * W * 4], Result.ScanLine[y]^, W * 4);
+end;
+
+{-----------------------------------------------------------------------------}
+{ The loader thread: searches and scales the pictures of the cards that can be
+  seen.  The cards hand it the whole list of what they still need at each paint
+  (SetJobs), so pictures of cards that were scrolled away are not loaded. }
+
+type
+  TCardJob = record
+    Key : String;
+    Filter : String;
+    Dirs : TArray<String>;
+    MaxW, MaxH : Integer;
+    Back : TColor;
+    Gen : Integer;
+  end;
+
+  TCardLoader = class(TThread)
+  private
+    FView : TQPCardView;
+    FLock : TCriticalSection;
+    FWake : TEvent;
+    FJobs : TList<TCardJob>;
+    FCurrent : String;   //key of the picture being loaded now
+    function NextJob(out Job : TCardJob) : Boolean;
+    procedure Process(const Job : TCardJob);
+  protected
+    procedure Execute; override;
+    procedure TerminatedSet; override;
+  public
+    constructor Create(aView : TQPCardView);
+    destructor Destroy; override;
+    procedure SetJobs(const Jobs : TArray<TCardJob>);
+  end;
+
+constructor TCardLoader.Create(aView : TQPCardView);
+begin
+  FView := aView;
+  FLock := TCriticalSection.Create;
+  FWake := TEvent.Create(nil, False, False, '');
+  FJobs := TList<TCardJob>.Create;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+destructor TCardLoader.Destroy;
+begin
+  inherited Destroy;   //stops the thread and waits for it
+  FreeAndNil(FJobs);
+  FreeAndNil(FWake);
+  FreeAndNil(FLock);
+end;
+
+procedure TCardLoader.TerminatedSet;
+begin
+  inherited TerminatedSet;
+  FWake.SetEvent;
+end;
+
+procedure TCardLoader.SetJobs(const Jobs : TArray<TCardJob>);
+var
+  i : Integer;
+begin
+  FLock.Enter;
+  try
+    FJobs.Clear;
+    for i := 0 to High(Jobs) do
+      if Jobs[i].Key <> FCurrent then   //(already on its way)
+        FJobs.Add(Jobs[i]);
+  finally
+    FLock.Leave;
+  end;
+  if Length(Jobs) > 0 then
+    FWake.SetEvent;
+end;
+
+function TCardLoader.NextJob(out Job : TCardJob) : Boolean;
+begin
+  FLock.Enter;
+  try
+    Result := FJobs.Count > 0;
+    if Result then
+    begin
+      Job := FJobs[0];
+      FJobs.Delete(0);
+      FCurrent := Job.Key;
+    end
+    else
+      FCurrent := '';
+  finally
+    FLock.Leave;
+  end;
+end;
+
+procedure TCardLoader.Execute;
+var
+  Job : TCardJob;
+begin
+  while not Terminated do
+  begin
+    if NextJob(Job) then
+    begin
+      Process(Job);
+      FLock.Enter;
+      try
+        FCurrent := '';
+      finally
+        FLock.Leave;
+      end;
+    end
+    else
+      FWake.WaitFor(INFINITE);
+  end;
+end;
+
+procedure TCardLoader.Process(const Job : TCardJob);
+var
+  FileName, Key : String;
+  W, H, Gen : Integer;
+  Pixels : TBytes;
+  View : TQPCardView;
+begin
+  W := 0;
+  H := 0;
+  Pixels := nil;
+  try
+    FileName := FindImageFile(Job.Dirs, Job.Filter);
+    if (FileName = '') or
+       not ScaleImageFile(FileName, Job.MaxW, Job.MaxH, Job.Back, W, H, Pixels) then
+    begin
+      W := 0;
+      H := 0;
+      Pixels := nil;
+    end;
+  except
+    //a broken file: the card shows 'no image'
+    W := 0;
+    H := 0;
+    Pixels := nil;
+  end;
+  if Terminated then
+    Exit;
+  View := FView;
+  Key := Job.Key;
+  Gen := Job.Gen;
+  //to the cards in the main thread (removed again if they are freed first)
+  Queue(procedure
+        begin
+          View.ImageArrived(Key, Gen, W, H, Pixels);
+        end);
+end;
+
+{-----------------------------------------------------------------------------}
+
+destructor TCardImage.Destroy;
+begin
+  FreeAndNil(Bmp);
+  inherited Destroy;
+end;
+
+{-----------------------------------------------------------------------------}
 
 constructor TQPCardView.CreateFor(aVT : TVirtualStringTree; const aCfgDir : String;
   aAllowWrite : Boolean);
@@ -157,6 +478,8 @@ begin
   FDirty := True;
   FCardW := DEF_CARD_WIDTH;
   FBarCols := -1;
+  FImageTabs := DEF_IMAGE_TABS;
+  FCache := TObjectDictionary<String, TCardImage>.Create([doOwnsValues]);
 
   Visible := False;
   Parent := FVT.Parent;
@@ -185,6 +508,7 @@ begin
     Ini := TMemIniFile.Create(FSettingsFile);
     try
       CardWidth := Ini.ReadInteger(SECTION, 'CardWidth', DEF_CARD_WIDTH);
+      FImageTabs := Trim(Ini.ReadString(SECTION, 'ImageTabs', DEF_IMAGE_TABS));
       Active := Ini.ReadBool(SECTION, 'Enabled', False);
     finally
       FreeAndNil(Ini);
@@ -192,12 +516,22 @@ begin
   finally
     FLoading := False;
   end;
+
+  FLoader := TCardLoader.Create(Self);
 end;
 
 {-----------------------------------------------------------------------------}
 
 destructor TQPCardView.Destroy;
 begin
+  //stop the loader first; pictures it already sent are dropped
+  if FLoader <> nil then
+  begin
+    FLoader.Terminate;
+    FLoader.WaitFor;
+    TThread.RemoveQueuedEvents(FLoader);
+    FreeAndNil(FLoader);
+  end;
   //the list may still send events while it is freed after the cards
   if FVT <> nil then
   begin
@@ -208,6 +542,8 @@ begin
     FVT.RemoveFreeNotification(Self);
     FVT := nil;
   end;
+  FreeAndNil(FCache);
+  FreeAndNil(FNoImage);
   inherited Destroy;
 end;
 
@@ -332,6 +668,7 @@ begin
     try
       Ini.WriteBool(SECTION, 'Enabled', FActive);
       Ini.WriteInteger(SECTION, 'CardWidth', FCardW);
+      Ini.WriteString(SECTION, 'ImageTabs', FImageTabs);
       Ini.UpdateFile;
     finally
       FreeAndNil(Ini);
@@ -605,6 +942,212 @@ begin
 end;
 
 {-----------------------------------------------------------------------------}
+{ Pictures: cache }
+
+function TQPCardView.CardKey(Index : Integer) : String;
+var
+  ROM : TQPRom;
+begin
+  Result := '';
+  ROM := TQPRom(GetObject(FVT, FItems[Index]));
+  if ROM <> nil then
+    Result := ROM.Path + '|' + ROM.Name;
+end;
+
+//colour of the picture area of a card that is not selected (behind
+//transparent pictures)
+function TQPCardView.PicBackColour : TColor;
+var
+  Back, Text : TColor;
+begin
+  Back := ListColour(FVT.Color);
+  Text := ListColour(FVT.Font.Color);
+  Result := Mix(Mix(Back, Text, 7), Text, 12);
+end;
+
+//the image tab of the system named in ImageTabs, else its first image tab
+function TQPCardView.FindImageTab(Sys : TJMediaSystem) : TObject;
+var
+  Names : TStringList;
+  i, t : Integer;
+  Tab : TJMediaTab;
+begin
+  Result := nil;
+  if Sys = nil then
+    Exit;
+  Names := TStringList.Create;
+  try
+    Names.StrictDelimiter := True;
+    Names.Delimiter := ';';
+    Names.DelimitedText := FImageTabs;
+    for i := 0 to Names.Count - 1 do
+      for t := 0 to Sys.TabCount - 1 do
+      begin
+        Tab := Sys.Tabs[t];
+        if (Tab <> nil) and Tab.Enabled and (Tab.TabType in [jtabImages, jtabThumbnail]) and
+           SameText(Tab.Caption, Trim(Names[i])) then
+          Exit(Tab);
+      end;
+  finally
+    FreeAndNil(Names);
+  end;
+  for t := 0 to Sys.TabCount - 1 do
+  begin
+    Tab := Sys.Tabs[t];
+    if (Tab <> nil) and Tab.Enabled and (Tab.TabType in [jtabImages, jtabThumbnail]) then
+      Exit(Tab);
+  end;
+end;
+
+//what the cards First..Last still need goes to the loader (replaces what it
+//had: cards that were scrolled away are not loaded any more)
+procedure TQPCardView.RequestImages(First, Last : Integer);
+var
+  Jobs : TList<TCardJob>;
+  Job : TCardJob;
+  ROM : TQPRom;
+  Sys : TJMediaSystem;
+  Tab : TJMediaTab;
+  i, n : Integer;
+  RomDir : String;
+begin
+  if (FLoader = nil) or (FVT = nil) then
+    Exit;
+  Jobs := TList<TCardJob>.Create;
+  try
+    for i := First to Last do
+    begin
+      Job.Dirs := nil;
+      Job.Key := CardKey(i);
+      if (Job.Key = '') or FCache.ContainsKey(Job.Key) then
+        Continue;
+      ROM := TQPRom(GetObject(FVT, FItems[i]));
+      Sys := nil;
+      if Assigned(FOnGetMediaSystem) then
+        Sys := FOnGetMediaSystem(Self, FItems[i]);
+      Tab := TJMediaTab(FindImageTab(Sys));
+      if Tab = nil then
+      begin
+        //no image tab for this system: no picture (not asked again)
+        StoreImage(Job.Key, nil);
+        Continue;
+      end;
+      Job.Filter := Tab.GetSearchFilter(ROM);
+      SetLength(Job.Dirs, Tab.Paths.Count);
+      for n := 0 to Tab.Paths.Count - 1 do
+        Job.Dirs[n] := Trim(Tab.Paths[n]);
+      if Tab.SearchInROMPath then
+      begin
+        RomDir := ExtractFilePath(ROM.Path);
+        if RomDir <> '' then
+          Job.Dirs := Job.Dirs + [RomDir];
+      end;
+      Job.MaxW := FImageW;
+      Job.MaxH := FImageH;
+      Job.Back := PicBackColour;
+      Job.Gen := FGen;
+      Jobs.Add(Job);
+    end;
+    TCardLoader(FLoader).SetJobs(Jobs.ToArray);
+  finally
+    FreeAndNil(Jobs);
+  end;
+end;
+
+procedure TQPCardView.ImageArrived(const Key : String; Gen, W, H : Integer; const Pixels : TBytes);
+begin
+  //made for another card size or before the cache was cleared
+  if (Gen <> FGen) or (FCache = nil) then
+    Exit;
+  if (W > 0) and (H > 0) and (Length(Pixels) = W * H * 4) then
+    StoreImage(Key, PixelsToBitmap(W, H, Pixels))
+  else
+    StoreImage(Key, nil);
+  if FActive then
+    Invalidate;
+end;
+
+procedure TQPCardView.StoreImage(const Key : String; Bmp : Vcl.Graphics.TBitmap);
+var
+  Item : TCardImage;
+begin
+  if FCache.TryGetValue(Key, Item) then
+  begin
+    FreeAndNil(Item.Bmp);
+    Item.Bmp := Bmp;
+  end
+  else
+  begin
+    Item := TCardImage.Create;
+    Item.Bmp := Bmp;
+    FCache.Add(Key, Item);
+  end;
+  Item.LastUse := FUse;
+  TrimCache;
+end;
+
+//too many pictures: the ones not seen for the longest time go
+procedure TQPCardView.TrimCache;
+var
+  Items : TArray<TPair<String, TCardImage>>;
+  i : Integer;
+begin
+  if FCache.Count <= MAX_CACHE then
+    Exit;
+  Items := FCache.ToArray;
+  TArray.Sort<TPair<String, TCardImage>>(Items,
+    TComparer<TPair<String, TCardImage>>.Construct(
+      function(const A, B : TPair<String, TCardImage>) : Integer
+      begin
+        if A.Value.LastUse < B.Value.LastUse then
+          Result := -1
+        else if A.Value.LastUse > B.Value.LastUse then
+          Result := 1
+        else
+          Result := 0;
+      end));
+  i := 0;
+  while (FCache.Count > MAX_CACHE * 3 div 4) and (i < Length(Items)) do
+  begin
+    FCache.Remove(Items[i].Key);
+    Inc(i);
+  end;
+end;
+
+procedure TQPCardView.ClearImages;
+begin
+  Inc(FGen);
+  if FCache <> nil then
+    FCache.Clear;
+  FreeAndNil(FNoImage);
+  FNoImageTried := False;
+  if FLoader <> nil then
+    TCardLoader(FLoader).SetJobs(nil);
+end;
+
+//noimagefound.jpg of QuickPlay, scaled once to the card
+function TQPCardView.NoImageBitmap : Vcl.Graphics.TBitmap;
+var
+  FileName : String;
+  W, H : Integer;
+  Pixels : TBytes;
+begin
+  if (FNoImage = nil) and not FNoImageTried then
+  begin
+    FNoImageTried := True;
+    FileName := ExtractFilePath(ParamStr(0)) + 'noimagefound.jpg';
+    try
+      if FileExists(FileName) and
+         ScaleImageFile(FileName, FImageW, FImageH, PicBackColour, W, H, Pixels) then
+        FNoImage := PixelsToBitmap(W, H, Pixels);
+    except
+      FreeAndNil(FNoImage);
+    end;
+  end;
+  Result := FNoImage;
+end;
+
+{-----------------------------------------------------------------------------}
 
 procedure TQPCardView.Paint;
 var
@@ -612,6 +1155,14 @@ var
 begin
   EnsureItems;
   Layout;
+  //other card size (or font): the pictures are made again
+  if (FCardW - 2 * PAD <> FImageW) or (FPicH <> FImageH) then
+  begin
+    ClearImages;
+    FImageW := FCardW - 2 * PAD;
+    FImageH := FPicH;
+  end;
+  Inc(FUse);
   if (FCols <> FBarCols) or (FCardH <> FBarCardH) or (ClientHeight <> FBarPage) or
      (FCount <> FBarCount) then
     UpdateBar;
@@ -623,7 +1174,11 @@ begin
   Canvas.Brush.Style := bsSolid;
   Canvas.FillRect(ClientRect);
   if (FVT = nil) or (FCount = 0) or (RowHeight <= 0) then
+  begin
+    if FLoader <> nil then
+      TCardLoader(FLoader).SetJobs(nil);
     Exit;
+  end;
 
   //only the rows that can be seen
   First := (FTopY div RowHeight) * Cols;
@@ -632,6 +1187,7 @@ begin
     Last := FCount - 1;
   for i := First to Last do
     DrawCard(i, CardRect(i));
+  RequestImages(First, Last);
 end;
 
 procedure TQPCardView.DrawCard(Index : Integer; const R : TRect);
@@ -640,6 +1196,8 @@ var
   Back, Text, CardBack, CardText : TColor;
   P, T : TRect;
   S, Info1, Info2 : String;
+  Item : TCardImage;
+  Pic : Vcl.Graphics.TBitmap;
 const
   TEXT_FLAGS = DT_SINGLELINE or DT_END_ELLIPSIS or DT_NOPREFIX or DT_LEFT or DT_VCENTER;
 begin
@@ -671,7 +1229,8 @@ begin
   Canvas.Pen.Color := Mix(CardBack, CardText, 20);
   Canvas.RoundRect(R.Left, R.Top, R.Right, R.Bottom, 8, 8);
 
-  //the place for the picture (step 2)
+  //the picture: from the cache, else the place for it stays empty until the
+  //loader brings it
   P := Rect(R.Left + PAD, R.Top + PAD, R.Right - PAD, R.Top + PAD + FPicH);
   Canvas.Brush.Color := Mix(CardBack, CardText, 12);
   Canvas.FillRect(P);
@@ -679,6 +1238,18 @@ begin
   ROM := TQPRom(GetObject(FVT, FItems[Index]));
   if ROM = nil then
     Exit;
+
+  Pic := nil;
+  if FCache.TryGetValue(ROM.Path + '|' + ROM.Name, Item) then
+  begin
+    Item.LastUse := FUse;
+    Pic := Item.Bmp;
+    if Pic = nil then
+      Pic := NoImageBitmap;
+  end;
+  if Pic <> nil then
+    Canvas.Draw(P.Left + (P.Width - Pic.Width) div 2,
+                P.Top + (P.Height - Pic.Height) div 2, Pic);
 
   //details: company, then year and language
   Info1 := ROM.Company;

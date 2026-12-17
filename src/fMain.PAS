@@ -68,7 +68,7 @@ uses Windows, Classes, SysUtils, Graphics, Controls, Forms,
      activeX, ExtCtrls, StdCtrls,  Contnrs, GraphicEX,
      VirtualTrees, VirtualTrees.Types, uVTHeaderFix, uSettings, JvComponent, Messages,
      JvTrayIcon, JvDragDrop, JvAppInst, ToolWin,
-     uQPDir, uRomList, uEmuList, uRom, uEmu, uJCompression, ujprocesses, uCardView,
+     uQPDir, uRomList, uEmuList, uRom, uEmu, uJCompression, ujprocesses, uCardView, uMediaSystemClass,
      uToolList, uTools, uMediaPanelClasses,uMediaTabClass, uQPMiscTypes, JvComponentBase,
      fjWinFontForm, uVersionCheckThread, uXInputPad;
 
@@ -730,6 +730,7 @@ type
     procedure FocusROMList();
     procedure CardViewRun(Sender : TObject);
     procedure CardViewPopup(Sender : TObject; Node : PVirtualNode; const ScreenPos : TPoint);
+    function CardViewMediaSystem(Sender : TObject; Node : PVirtualNode) : TJMediaSystem;
     procedure WMKeepListSize(var Msg : TMessage); message WM_QP_KEEPLISTSIZE;
     //is the ROM folder linked into the ES-DE ROM folder (Softlinks QP - ES-DE)?
     function IsLinkedToES(const RomDir : String) : Boolean;
@@ -4756,6 +4757,7 @@ begin
   _CardView := TQPCardView.CreateFor(VTRoms, Settings.Paths.CfgDir, Settings.AllowWrite);
   _CardView.OnRun := CardViewRun;
   _CardView.OnPopup := CardViewPopup;
+  _CardView.OnGetMediaSystem := CardViewMediaSystem;
   _CardView.AddToMenu(View1, View1.IndexOf(N18));
 
   //only with a style (dark mode): what is disabled gets grey pictures, made
@@ -7627,6 +7629,25 @@ begin
   VTRomsGetPopupMenu(VTRoms, Node, 0, ScreenPos, AskParent, Menu);
   if Menu <> nil then
     Menu.Popup(ScreenPos.X, ScreenPos.Y);
+end;
+
+function TMainFrm.CardViewMediaSystem(Sender : TObject; Node : PVirtualNode) : TJMediaSystem;
+var
+  ROM : TQPRom;
+  Emu : TQPEmu;
+  i : Integer;
+begin
+  //the media panel settings of the game's system (as the media panel finds them)
+  Result := nil;
+  ROM := TQPRom(GetObject(VTRoms, Node));
+  if (ROM = nil) or (_MediaSearch = nil) then
+    Exit;
+  Emu := EmuList.GetEmuForROM(ROM);
+  if Emu = nil then
+    Exit;
+  i := _MediaSearch.SystemIndexOf(Emu.System);
+  if i >= 0 then
+    Result := _MediaSearch.Systems[i];
 end;
 
 end.
