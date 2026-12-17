@@ -582,6 +582,7 @@ begin
   FBar.Kind := sbVertical;
   FBar.Visible := False;
   FBar.Parent := FVT.Parent;
+  FBar.SetBounds(FVT.Parent.ClientWidth - FBar.Width, FVT.Top, FBar.Width, FVT.Height);
   FBar.Align := alRight;
   FBar.TabStop := False;
   FBar.OnScroll := BarScroll;
@@ -968,9 +969,11 @@ begin
     FBar.Position := FTopY;
     if not FBar.Visible then
     begin
+      //placed at the right edge beside the cards BEFORE it is shown: shown at
+      //its first place (top left, reaching into the filter bar) it left a line
+      //there in classic mode
+      FBar.SetBounds(Parent.ClientWidth - FBar.Width, Top, FBar.Width, Height);
       FBar.Visible := True;
-      //(left of an alRight control that is already there, e.g. the list's own)
-      FBar.Left := Parent.ClientWidth;
     end;
   end
   else if FBar.Visible then
