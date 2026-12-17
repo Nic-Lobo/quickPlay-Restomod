@@ -817,6 +817,7 @@ implementation
 uses StrUtils, FindFile, ShellAPI, IniFiles,
      JCLstrings, JCLFileUtils,
      uJVirtualTree, uStyle, uJFile, uJUtilities, ujWindowsMisc, Math, TlHelp32,
+     ftabThumbBrowser,
 
      fScan, fAddaRom, fMameRename, fMameHolding, fFind, fFav, fOptions, fEmuFind,
      fExport, fZip, fAbout, fFolderOpt, fRomProperties,
@@ -2247,10 +2248,15 @@ end;
 //  X  : Card View ein-/ausschalten (uCardView).  Bei Karten bewegen
 //       Steuerkreuz/Stick die Auswahl in alle vier Richtungen; am linken bzw.
 //       rechten Rand einer Reihe geht es weiter zum Ordnerbaum bzw. Media Panel.
+//  Media Panel: rechts aus der Liste/den Karten springt in die Thumbnails des
+//       aktiven Tabs (falls vorhanden).  Dort Steuerkreuz = Auswahl, A = wie
+//       Doppelklick (vergroessern), B = zurueck (Vergroesserung, dann Liste),
+//       links am Rand = zurueck zur Liste.
 procedure TMainFrm.PadButton(Sender: TObject; Button: TPadButton);
 var
   Tree : TBaseVirtualTree;
   RomsHadFocus : Boolean;
+  Thumbs : TtabThumbBrowser;
 
   procedure FocusIfPossible(Ctrl : TWinControl);
   begin
@@ -2280,12 +2286,56 @@ var
     PadEnsureFocusedNode(VTRoms);
   end;
 
-  //a step in the cards; at the edge of a row on to Edge
+  //the media panel or something on it has the focus
+  function MediaFocused : Boolean;
+  begin
+    Result := pgMediaPanel.Focused or
+              ((Screen.ActiveControl <> nil) and pgMediaPanel.ContainsControl(Screen.ActiveControl));
+  end;
+
+  //the thumbnails of the active media panel tab, nil: none
+  function ActiveThumbs : TtabThumbBrowser;
+  begin
+    Result := nil;
+    if pgMediaPanel.Visible and (pgMediaPanel.ActivePage <> nil) and
+       (pgMediaPanel.ActivePage.ControlCount > 0) and
+       (pgMediaPanel.ActivePage.Controls[0] is TtabThumbBrowser) then
+      Result := TtabThumbBrowser(pgMediaPanel.ActivePage.Controls[0]);
+  end;
+
+  //into the media panel: its thumbnails if the active tab has some
+  procedure FocusMedia;
+  var
+    Thumbs : TtabThumbBrowser;
+  begin
+    Thumbs := ActiveThumbs;
+    if (Thumbs <> nil) and Thumbs.PadFocus() then
+      Exit;
+    FocusIfPossible(pgMediaPanel);
+  end;
+
+  //a step in the thumbnails; left at the edge back to the games
+  procedure ThumbStep(Key : Word);
+  var
+    Thumbs : TtabThumbBrowser;
+  begin
+    Thumbs := ActiveThumbs;
+    if ((Thumbs = nil) or not Thumbs.PadStep(Key)) and (Key = VK_LEFT) then
+      FocusRoms;
+  end;
+
+  //a step in the cards; at the edge of a row on to Edge (nil: media panel)
   procedure CardStep(Key : Word; Edge : TWinControl);
   begin
-    if not _CardView.PadKey(Key) and (Edge <> nil) then
-      FocusIfPossible(Edge);
+    if not _CardView.PadKey(Key) then
+    begin
+      if Edge <> nil then
+        FocusIfPossible(Edge)
+      else if Key = VK_RIGHT then
+        FocusMedia;
+    end;
   end;
+
 
 begin
   //any gamepad button counts as input for the random game selection
@@ -2299,7 +2349,7 @@ begin
     Exit;
 
   //make sure one of the three main areas has the focus
-  if not (VTRoms.Focused or CardsFocused or VTDir.Focused or pgMediaPanel.Focused) then
+  if not (VTRoms.Focused or CardsFocused or VTDir.Focused or MediaFocused) then
     FocusRoms;
 
   //X: cards <-> list, the focus stays on the games
@@ -2324,11 +2374,40 @@ begin
       pbLT    : CardStep(VK_PRIOR, nil);
       pbRT    : CardStep(VK_NEXT, nil);
       pbLeft  : CardStep(VK_LEFT, VTDir);
-      pbRight : CardStep(VK_RIGHT, pgMediaPanel);
+      pbRight : CardStep(VK_RIGHT, nil);
       pbA     : CardViewRun(Self);
       pbB     : FocusIfPossible(VTDir);
       pbLB    : PadMediaTab(-1);
       pbRB    : PadMediaTab(+1);
+      pbY     : ToggleInfoText(Self);
+    end;
+    Exit;
+  end;
+
+  //media panel: the thumbnails of the active tab
+  if MediaFocused then
+  begin
+    Thumbs := ActiveThumbs;
+    case Button of
+      pbUp    : ThumbStep(VK_UP);
+      pbDown  : ThumbStep(VK_DOWN);
+      pbLeft  : ThumbStep(VK_LEFT);
+      pbRight : ThumbStep(VK_RIGHT);
+      pbLT    : ThumbStep(VK_PRIOR);
+      pbRT    : ThumbStep(VK_NEXT);
+      pbA     : if Thumbs <> nil then
+                  Thumbs.PadOpen();
+      pbB     : if (Thumbs = nil) or not Thumbs.PadBack() then
+                  FocusRoms;
+      pbLB, pbRB :
+                begin
+                  if Button = pbLB then
+                    PadMediaTab(-1)
+                  else
+                    PadMediaTab(+1);
+                  //stay in the panel, on the new tab's thumbnails if it has some
+                  FocusMedia;
+                end;
       pbY     : ToggleInfoText(Self);
     end;
     Exit;
@@ -2357,7 +2436,7 @@ begin
       if VTDir.Focused then
         FocusRoms
       else if VTRoms.Focused then
-        FocusIfPossible(pgMediaPanel);
+        FocusMedia;
 
     pbA :
       if VTRoms.Focused then

@@ -28,6 +28,16 @@ type
     Procedure AddFilesToThumbnails(FileList : TStrings; Opt : TJTabThumbNailOpt);
     procedure ShowInfoText(inText : TStrings; useFont : TFont);
     procedure HideInfoText();
+    //game controller (fMain.PadButton): focus the thumbnails (or the enlarged
+    //picture); False if this tab shows nothing to focus
+    function PadFocus() : Boolean;
+    //one step (VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_PRIOR, VK_NEXT);
+    //False if the selection could not move that way
+    function PadStep(Key : Word) : Boolean;
+    //A: as a double click on the selected thumbnail
+    procedure PadOpen();
+    //B: enlarged picture back to the thumbnails; False if there was none
+    function PadBack() : Boolean;
   end;
 
 implementation
@@ -299,6 +309,82 @@ procedure TtabThumbBrowser.imgViewerDblClick(Sender: TObject);
 begin
   ImgViewer.Hide;
   jvThumb.Show;
+end;
+
+{-----------------------------------------------------------------------------}
+{ Game controller }
+
+function TtabThumbBrowser.PadFocus() : Boolean;
+begin
+  Result := False;
+  if not Showing then
+    Exit;
+  if jvThumb.Visible and jvThumb.CanFocus and (jvThumb.Count > 0) then
+  begin
+    jvThumb.SetFocus;
+    if jvThumb.SelectedIndex < 0 then
+      jvThumb.SelectedIndex := 0;
+    jvThumb.ScrollIntoView(jvThumb.SelectedIndex);
+    Result := True;
+  end
+  //a single picture, or one enlarged by A: the panel around it holds the focus
+  else if imgViewer.Visible and PanImageArea.CanFocus then
+  begin
+    PanImageArea.SetFocus;
+    Result := True;
+  end;
+end;
+
+function TtabThumbBrowser.PadStep(Key : Word) : Boolean;
+var
+  Old, n, Steps : Integer;
+begin
+  Result := False;
+  if not (jvThumb.Visible and jvThumb.Focused) or (jvThumb.Count = 0) then
+    Exit;
+  Old := jvThumb.SelectedIndex;
+  if Old < 0 then
+  begin
+    jvThumb.SelectedIndex := 0;
+    jvThumb.ScrollIntoView(0);
+    Exit(True);
+  end;
+  //a page: a few rows at once (the viewer itself knows no page keys)
+  Steps := 1;
+  if Key = VK_PRIOR then
+  begin
+    Key := VK_UP;
+    Steps := 3;
+  end
+  else if Key = VK_NEXT then
+  begin
+    Key := VK_DOWN;
+    Steps := 3;
+  end;
+  for n := 1 to Steps do
+    jvThumb.Perform(WM_KEYDOWN, Key, 0);
+  Result := jvThumb.SelectedIndex <> Old;
+end;
+
+procedure TtabThumbBrowser.PadOpen();
+begin
+  if not jvThumb.Visible or (jvThumb.SelectedIndex < 0) then
+    Exit;
+  jvThumbDblClick(jvThumb);
+  //the thumbnails were hidden for the enlarged picture: keep the focus here
+  if imgViewer.Visible and PanImageArea.CanFocus then
+    PanImageArea.SetFocus;
+end;
+
+function TtabThumbBrowser.PadBack() : Boolean;
+begin
+  //enlarged from the thumbnails (a single picture has no way back)
+  Result := imgViewer.Visible and not jvThumb.Visible and Assigned(imgViewer.OnDblClick);
+  if not Result then
+    Exit;
+  imgViewerDblClick(imgViewer);
+  if jvThumb.CanFocus then
+    jvThumb.SetFocus;
 end;
 
 {-----------------------------------------------------------------------------}
