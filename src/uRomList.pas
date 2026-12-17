@@ -65,7 +65,7 @@ implementation
 uses Windows, StrUtils, FindFile,
      JclFileUtils, JCLStrings,
      uJUtilities, uQuery, uQPConst, uQPCompObj, ujCompression,
-     ujMiscResourceStrs, ujProcesses;
+     ujMiscResourceStrs, ujProcesses, uRelPath;
 
 { TQPROMlist }
 
@@ -908,7 +908,7 @@ begin
     If Ini.ReadBool('Mirror', 'ChkMirror', false)=false then
       raise EJException.Create(QP_MIRROR_NOT_ENABLED);
 
-    Directory := Ini.ReadString('Mirror', 'TxtDir', '');
+    Directory := LoadPathList(Ini.ReadString('Mirror', 'TxtDir', ''), ';');
     If Directory = '' then
       raise EJException.Create(QP_MIRROR_NO_DIRECTORIES);
 

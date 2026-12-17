@@ -52,6 +52,11 @@ Oberflächentexte in QuickPlay auf Englisch (wie der übrige Code).
   `ROM DataFile Version : 1.1`).
 - `efind\*.ini` – Vorlagen für „Find Emulators“, `System=`.
 
+Pfade stehen in allen diesen Dateien (auch `folders.ini`, `settings.ini`) entweder absolut oder,
+mit `settings.ini [Paths] Relative=1`, relativ zum QuickPlay-Ordner und dann immer mit `.\` oder
+`..\` am Anfang. Im Speicher sind sie immer absolut: beim Lesen `LoadPath`, beim Schreiben
+`StorePath` aus `uRelPath.pas` benutzen (Skripte in `tools\` müssen beides verstehen).
+
 Der Systemname ist überall reiner Text-Schlüssel. Umbenennen nur über
 **General Options → Core File Editor → „Rename...“**, nicht von Hand (sonst verwaisen
 Emulatoren, Media-Panel-Sektionen usw.). Gleiches gilt für Spieltypen und Sprachen.

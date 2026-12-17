@@ -297,7 +297,7 @@ implementation
 
 uses Windows, JCLFileUtils, JCLStrings, fMain, uJFile, uRom,
      JclSysInfo, uJUtilities, uQPConst, uJCompression, uJVirtualTree,
-     uQPCompObj, ujMiscResourceStrs, uStyle;
+     uQPCompObj, ujMiscResourceStrs, uStyle, uRelPath;
 
 const
   // Restomod defaults for a new installation (no settings.ini values yet):
@@ -780,20 +780,20 @@ begin
       _bUseRealToolIcons := Ini.ReadBool('IconThread', 'Tools' , True);
 
       //MAME Settings
-      _sMameExtrasDir := Ini.ReadString('MAME', 'MameExtrasPath', '');
-      _sMameXMLPath := Ini.ReadString('MAME', 'MameXMLPath', '');
+      _sMameExtrasDir := LoadPath(Ini.ReadString('MAME', 'MameExtrasPath', ''));
+      _sMameXMLPath := LoadPath(Ini.ReadString('MAME', 'MameXMLPath', ''));
       _sMameXMLVersion := Ini.ReadString('MAME', 'MameXMLVersion', '');
       _sMametoolMameExeName := Ini.ReadString('MAME', 'MametoolMameExeName', '');
-      _sMametoolMameExePath := Ini.ReadString('MAME', 'MametoolMameExePath', '');
-      _sMameFileManagerFilePath := Ini.ReadString('MAME', 'MameFileManagerFilePath', '');
+      _sMametoolMameExePath := LoadPath(Ini.ReadString('MAME', 'MametoolMameExePath', ''));
+      _sMameFileManagerFilePath := LoadPath(Ini.ReadString('MAME', 'MameFileManagerFilePath', ''));
       _bMameFilePaths := Ini.ReadBool('MAME', 'MameFilePaths', False);
       _sMameZipType := Ini.ReadString('MAME', 'MameZipType', '');
       _sMameFilePathsRomsType := Ini.ReadString('MAME', 'MameFilePathsRomsType', '');
-      _SMameRomPath := Ini.ReadString('MAME', 'MameRomPath', '')  ;
-      _sMameRomPathTypeRomsPath := Ini.ReadString('MAME', 'MameRomPathTypeRomsPath', '')  ;
-      _sMameRomPathTypeChdsPath := Ini.ReadString('MAME', 'MameRomPathTypeChdsPath', '')  ;
-      _sMameRomPathTypeSoftlistRomsPath := Ini.ReadString('MAME', 'MameRomPathTypeSoftlistRomsPath', '')  ;
-      _sMameRomPathTypeSoftlistChdsPath := Ini.ReadString('MAME', 'MameRomPathTypeSoftlistChdsPath', '')  ;
+      _SMameRomPath := LoadPathList(Ini.ReadString('MAME', 'MameRomPath', ''), ';')  ;
+      _sMameRomPathTypeRomsPath := LoadPath(Ini.ReadString('MAME', 'MameRomPathTypeRomsPath', ''))  ;
+      _sMameRomPathTypeChdsPath := LoadPath(Ini.ReadString('MAME', 'MameRomPathTypeChdsPath', ''))  ;
+      _sMameRomPathTypeSoftlistRomsPath := LoadPath(Ini.ReadString('MAME', 'MameRomPathTypeSoftlistRomsPath', ''))  ;
+      _sMameRomPathTypeSoftlistChdsPath := LoadPath(Ini.ReadString('MAME', 'MameRomPathTypeSoftlistChdsPath', ''))  ;
 
       //and here's all the checkobxes from the mame printer
       _bMameOptBios := Ini.ReadBool('MAME', 'MameOptBios', True);
@@ -869,6 +869,13 @@ begin
       finally
         FreeAndNil(Cfg);
       end;
+
+      //the background images may be saved as relative paths
+      _bg.ROMBG := LoadPath(_bg.ROMBG);
+      _bg.DirBG := LoadPath(_bg.DirBG);
+      _bg.SearchBG := LoadPath(_bg.SearchBG);
+      _bg.EmuBG := LoadPath(_bg.EmuBG);
+      _bg.ToolBG := LoadPath(_bg.ToolBG);
 
       //Load the Save Column Sizes option
       _bSaveCols := Ini.ReadBool('RomOptions','ChkCol', True);
@@ -991,8 +998,8 @@ begin
   begin
     Ini := TMemIniFile.Create(Paths.SettingsFile);
     try
-      Dir := Ini.ReadString('LastROM', 'Dir', '');
-      ROM := Ini.ReadString('LastROM', 'ROM', '');
+      Dir := LoadPath(Ini.ReadString('LastROM', 'Dir', ''));
+      ROM := LoadPath(Ini.ReadString('LastROM', 'ROM', ''));
       SType := TQPRefresh(Ini.ReadInteger('LastROM', 'Type', 1));
       MainFrm.JumpToROM(Dir, ROM, SType);
     Finally
@@ -1005,7 +1012,8 @@ end;
 {-----------------------------------------------------------------------------}
 
 procedure TQPSettings.PathSetup;
-//var
+var
+  Ini : TMemIniFile;
   //ReadOnly : Boolean;
 begin
 
@@ -1076,6 +1084,14 @@ begin
   //Check is the settings.ini file exists, if it doesnt - create it
   if not fileexists(Paths.SettingsFile) then
     CreateDefaultIni(false, Paths.SettingsFile);
+
+  //how paths are saved from now on (see uRelPath)
+  Ini := TMemIniFile.Create(Paths.SettingsFile);
+  try
+    StoreRelative := Ini.ReadBool('Paths', 'Relative', False);
+  finally
+    FreeAndNil(Ini);
+  end;
 
   if not FileExists(Paths.GoodMergeFile) then
     CreateGoodCodes(Paths.GoodMergeFile);
@@ -1245,6 +1261,9 @@ begin
 
     Ini.EraseSection('Main');
 
+    //relative or full paths (see uRelPath)
+    Ini.WriteBool('Paths', 'Relative', StoreRelative);
+
     //General Options
     Ini.WriteBool('Main', 'CheckForUpdatesOnStart', _CheckForUpdatesOnStart);
     Ini.WriteBool('Main', 'ChkAutoDel', _bAutoDel);
@@ -1264,20 +1283,20 @@ begin
     Ini.WriteBool('IconThread', 'Tools', self._bUseRealToolIcons);
 
     //MAME Options
-    Ini.WriteString('MAME', 'MameExtrasPath', self._sMameExtrasDir);
-    Ini.WriteString('MAME', 'MameXMLPath', self._sMameXMLPath);
+    Ini.WriteString('MAME', 'MameExtrasPath', StorePath(self._sMameExtrasDir));
+    Ini.WriteString('MAME', 'MameXMLPath', StorePath(self._sMameXMLPath));
     Ini.WriteString('MAME', 'MameXMLVersion', self._sMameXMLVersion);
     Ini.WriteString('MAME', 'MametoolMameExeName', self._sMametoolMameExeName);
-    Ini.WriteString('MAME', 'MametoolMameExePath', self._sMametoolMameExePath);
-    Ini.WriteString('MAME', 'MameFileManagerFilePath', self._sMameFileManagerFilePath);
+    Ini.WriteString('MAME', 'MametoolMameExePath', StorePath(self._sMametoolMameExePath));
+    Ini.WriteString('MAME', 'MameFileManagerFilePath', StorePath(self._sMameFileManagerFilePath));
     Ini.WriteBool('MAME', 'MameFilePaths', self._bMameFilePaths);
     Ini.WriteString('MAME', 'MameZipType', self._sMameZipType);
     Ini.WriteString('MAME',  'MameFilePathsRomsType', self._sMameFilePathsRomsType);
-    Ini.WriteString('MAME', 'MameRomPath', self._sMameRomPath);
-    Ini.WriteString('MAME', 'MameRomPathTypeRomsPath', self._sMameRomPathTypeRomsPath);
-    Ini.WriteString('MAME', 'MameRomPathTypeChdsPath', self._sMameRomPathTypeChdsPath);
-    Ini.WriteString('MAME', 'MameRomPathTypeSoftlistRomsPath', self._sMameRomPathTypeSoftlistRomsPath);
-    Ini.WriteString('MAME', 'MameRomPathTypeSoftlistChdsPath', self._sMameRomPathTypeSoftlistChdsPath);
+    Ini.WriteString('MAME', 'MameRomPath', StorePathList(self._sMameRomPath, ';'));
+    Ini.WriteString('MAME', 'MameRomPathTypeRomsPath', StorePath(self._sMameRomPathTypeRomsPath));
+    Ini.WriteString('MAME', 'MameRomPathTypeChdsPath', StorePath(self._sMameRomPathTypeChdsPath));
+    Ini.WriteString('MAME', 'MameRomPathTypeSoftlistRomsPath', StorePath(self._sMameRomPathTypeSoftlistRomsPath));
+    Ini.WriteString('MAME', 'MameRomPathTypeSoftlistChdsPath', StorePath(self._sMameRomPathTypeSoftlistChdsPath));
 
 
     //and here's all the checboxes from the mame printer
@@ -1323,11 +1342,11 @@ begin
     end;
 
  //   write wallpaper settings
-    Ini.WriteString('VTDir', 'BGImage', _bg.DirBG);
-    Ini.WriteString('VTROMS', 'BGImage', _bg.ROMBG);
-    Ini.WriteString('VTSearch', 'BGImage', _bg.SearchBG);
-    Ini.WriteString('VTEmus', 'BGImage', _bg.EmuBG);
-    Ini.WriteString('VTTools', 'BGImage', _bg.ToolBG);
+    Ini.WriteString('VTDir', 'BGImage', StorePath(_bg.DirBG));
+    Ini.WriteString('VTROMS', 'BGImage', StorePath(_bg.ROMBG));
+    Ini.WriteString('VTSearch', 'BGImage', StorePath(_bg.SearchBG));
+    Ini.WriteString('VTEmus', 'BGImage', StorePath(_bg.EmuBG));
+    Ini.WriteString('VTTools', 'BGImage', StorePath(_bg.ToolBG));
 
     Ini.WriteBool('Sidebar', 'ShowTabs', _ShowTabsInSideBar);
     Ini.WriteInteger('Main', 'DirExpandMode', Integer(_FolderExpandMode));
@@ -1471,7 +1490,7 @@ begin
     begin
 
       //save the current selected directory
-      Ini.WriteString('LastROM', 'Dir', Dir);
+      Ini.WriteString('LastROM', 'Dir', StorePath(Dir));
 
       If ROM = nil then
       begin
@@ -1490,7 +1509,7 @@ begin
       end
       else
       begin
-        Ini.WriteString('LastROM', 'ROM', TQPROM(ROM).Path);
+        Ini.WriteString('LastROM', 'ROM', StorePath(TQPROM(ROM).Path));
         Ini.WriteInteger('LastROM', 'Type', 2);
       end;
 

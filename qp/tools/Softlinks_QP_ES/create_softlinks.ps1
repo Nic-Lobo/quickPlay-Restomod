@@ -61,7 +61,12 @@ function Read-ToolPaths([string]$Dir) {
         $f = Join-Path $d 'paths.ini'
         if (Test-Path -LiteralPath $f) {
             foreach ($line in [System.IO.File]::ReadAllLines($f, [System.Text.Encoding]::Default)) {
-                if ($line -match '^\s*([A-Za-z]+)\s*=\s*(.*?)\s*$') { $r[$Matches[1].ToLower()] = $Matches[2].TrimEnd('\') }
+                if ($line -match '^\s*([A-Za-z]+)\s*=\s*(.*?)\s*$') {
+                    $k = $Matches[1].ToLower(); $v = $Matches[2].TrimEnd('\')
+                    # .\... and ..\... start at the QuickPlay folder (the folder above paths.ini)
+                    if ($v -match '^\.\.?(\\|$)') { $v = [System.IO.Path]::GetFullPath((Join-Path (Split-Path $d -Parent) $v)).TrimEnd('\') }
+                    $r[$k] = $v
+                }
             }
             $r['_file'] = $f
             break
@@ -162,6 +167,8 @@ function Read-Entry([string]$folder) {
     if (-not $first) { $r.Problem = 'no game line'; return [pscustomobject]$r }
     $r.Game = $first[0]; $r.Emulator = $first[5]
     $rom = $first[4].Trim()
+    # QuickPlay can save paths relative to its folder
+    if ($rom -match '^\.\.?\\') { $rom = [System.IO.Path]::GetFullPath((Join-Path $QPDir $rom)) }
     try { $r.RomDir = [System.IO.Path]::GetDirectoryName($rom) } catch { $r.Problem = "invalid ROM path: $rom"; return [pscustomobject]$r }
     if (-not $r.RomDir) { $r.RomDir = '' }
     if (-not $EmuSys.ContainsKey($r.Emulator)) { $r.Problem = "emulator '$($r.Emulator)' not in emulators.ini"; return [pscustomobject]$r }

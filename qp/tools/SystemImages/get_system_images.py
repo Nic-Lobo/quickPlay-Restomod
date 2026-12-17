@@ -75,7 +75,10 @@ def read_paths():
                     continue
                 if "=" in z:
                     k, v = z.split("=", 1)
-                    values[k.strip().lower()] = v.strip().rstrip("\\/")
+                    v = v.strip().rstrip("\\/")
+                    if re.match(r"\.\.?([\\/]|$)", v):      # .\ and ..\ start at the QuickPlay folder
+                        v = os.path.normpath(os.path.join(os.path.dirname(folder), v))
+                    values[k.strip().lower()] = v
         break
     return values
 
@@ -107,6 +110,15 @@ def ask(text):
 
 def safe_name(s):
     return re.sub(r'[<>:"/\\|?*]', "_", s).strip(" .") or "System"
+
+
+def relative_paths(dats):
+    """True if QuickPlay saves its paths relative (settings.ini [Paths] Relative=1)"""
+    p = ci_child(dats, "settings.ini")
+    if not p:
+        return False
+    with open(p, "r", encoding=ENC) as f:
+        return bool(re.search(r"^\[Paths\][^\[]*^Relative=1", f.read(), re.M | re.I))
 
 
 def read_mapping():
@@ -267,6 +279,8 @@ def main():
             continue
         dest = os.path.join(target, safe_name(s) + ".png")
         old = existing.get(s.lower(), "")
+        if re.match(r"\.\.?\\", old):            # relative to the QuickPlay folder
+            old = os.path.normpath(os.path.join(qp, old))
         keep_old = bool(old) and os.path.normcase(old) != os.path.normcase(dest) and os.path.isfile(old)
         if keep_old:
             other.append(s)
@@ -295,6 +309,7 @@ def main():
 
     os.makedirs(target, exist_ok=True)
     entries, errors = [], 0
+    relative = relative_paths(dats)
     for s, src, dest, keep_old in plan:
         try:
             convert(src, dest)
@@ -304,6 +319,8 @@ def main():
             continue
         if keep_old and not replace_other:
             continue
+        if relative:
+            dest = ".\\" + os.path.relpath(dest, qp)
         entries.append((s, dest))
 
     if entries:

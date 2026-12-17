@@ -91,7 +91,7 @@ implementation
 uses Windows, Forms, ShellAPI,
      JCLStrings, JCLShell,
      uQPCompObj, ujFile, uToolList, uQPConst, uTools, uQPMiscTypes, ujCompressResourceStrs,
-     ujCompression, uJUtilities, fMain;
+     ujCompression, uJUtilities, uRelPath, fMain;
 
 {-----------------------------------------------------------------------------}
 
@@ -243,6 +243,9 @@ begin
           JCLStrings.StrReplace(Result, '%EXEPATH%', self._path, [rfIgnoreCase, rfReplaceAll]);
 
   JCLStrings.StrReplace(Result, '%EXEDIR%', ExtractFilePath(self._path), [rfIgnoreCase, rfReplaceAll]);
+
+  //the QuickPlay folder, for paths in parameters on a portable installation
+  JCLStrings.StrReplace(Result, '%QPDIR%', uRelPath.BaseDir, [rfIgnoreCase, rfReplaceAll]);
 
   //Tool specific variables.
   //%TOOL:toolvariable%

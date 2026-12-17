@@ -452,13 +452,25 @@ def save_cache(cache):
 
 
 # ------------------------------------------------------------------ ROMData.dat
+def full_path(path):
+    """QuickPlay can save paths relative to its folder (.\\ or ..\\): make them full paths."""
+    if not re.match(r"\.\.?\\", path):
+        return path
+    p = BASE
+    while not os.path.isfile(os.path.join(p, "dats", "emulators.ini")):
+        if os.path.dirname(p) == p:
+            return path                                # not inside the QuickPlay folder
+        p = os.path.dirname(p)
+    return os.path.normpath(os.path.join(p, path))
+
+
 def read_romdata():
     lines = open(ROM_FILE, "rb").read().split(b"\r\n")
     rows = []
     for i, line in enumerate(lines):
         cols = line.split(SEP)
         if i > 0 and len(cols) > COL_PLAYERS:
-            path = cols[COL_PATH].decode(ENC)
+            path = full_path(cols[COL_PATH].decode(ENC))
             title = cols[COL_TITLE].decode(ENC)
             complete = all(cols[c].strip() for c in
                            (COL_COMPANY, COL_YEAR, COL_GENRE, COL_RATING, COL_PLAYERS))

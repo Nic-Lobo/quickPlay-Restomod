@@ -139,7 +139,7 @@ implementation
 
 uses JclStrings, uJVirtualTree, fMain, FindFile, IniFiles,
   uRom, uJFile, uRomList, uEmuList, uJCompression, uQPMiscTypes,
-  uQPCompObj;
+  uQPCompObj, uRelPath;
 
 {$R *.dfm}
 
@@ -1075,7 +1075,7 @@ begin
 
               Ini.Clear;
               Ini.WriteBool('Mirror', 'ChkMirror', true);
-              Ini.WriteString('Mirror', 'TxtDir', ScanDir.Path);
+              Ini.WriteString('Mirror', 'TxtDir', StorePath(ScanDir.Path));
               Ini.WriteString('Mirror', 'CmbEmu', ScanDir.Emulator);
               //save what is in FFilter into a stream and then dump into registry.
               FilterSave := TMemoryStream.Create;

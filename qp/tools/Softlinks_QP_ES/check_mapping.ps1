@@ -39,7 +39,12 @@ function Read-ToolPaths([string]$Dir) {
         $f = Join-Path $d 'paths.ini'
         if (Test-Path -LiteralPath $f) {
             foreach ($line in [System.IO.File]::ReadAllLines($f, [System.Text.Encoding]::Default)) {
-                if ($line -match '^\s*([A-Za-z]+)\s*=\s*(.*?)\s*$') { $r[$Matches[1].ToLower()] = $Matches[2].TrimEnd('\') }
+                if ($line -match '^\s*([A-Za-z]+)\s*=\s*(.*?)\s*$') {
+                    $k = $Matches[1].ToLower(); $v = $Matches[2].TrimEnd('\')
+                    # .\... and ..\... start at the QuickPlay folder (the folder above paths.ini)
+                    if ($v -match '^\.\.?(\\|$)') { $v = [System.IO.Path]::GetFullPath((Join-Path (Split-Path $d -Parent) $v)).TrimEnd('\') }
+                    $r[$k] = $v
+                }
             }
             break
         }

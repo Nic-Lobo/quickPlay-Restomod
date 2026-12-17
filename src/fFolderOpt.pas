@@ -90,7 +90,7 @@ type
 implementation
 
 uses JCLStrings, IniFiles, FindFile, ShellAPI, fMain, uJUtilities,
-  uQPCompObj, uEmuList, uQPConst, uJCompression, uQPMiscTypes, uFolderDialog;
+  uQPCompObj, uEmuList, uQPConst, uJCompression, uQPMiscTypes, uFolderDialog, uRelPath;
 
 {$R *.dfm}
 
@@ -235,8 +235,8 @@ begin
     Image := TIcon.Create;
 	  Ini := TMemIniFile.Create(MainFrm.Settings.Paths.SettingsFile);
     qpIconDirPath := MainFrm.Settings.Paths.AppDir + 'icons\'   ;
-    messIconDirPath := Ini.ReadString('MAME', 'MameExtrasPath', '') + '\icons\';
-    messIniPath     := Ini.ReadString('MAME', 'MameExtrasPath', '') + '\folders\mess.ini';
+    messIconDirPath := LoadPath(Ini.ReadString('MAME', 'MameExtrasPath', '')) + '\icons\';
+    messIniPath     := LoadPath(Ini.ReadString('MAME', 'MameExtrasPath', '')) + '\folders\mess.ini';
     messIni         := TMemIniFile.Create(messIniPath);
     messIni.readSectionValues('ROOT_FOLDER', messIcons);
 
@@ -314,7 +314,7 @@ begin
 
       tmpStrings := TStringList.Create;
       try
-        StrTokenToStrings(Ini.ReadString('Mirror', 'TxtDir', ''),';', tmpStrings);
+        StrTokenToStrings(LoadPathList(Ini.ReadString('Mirror', 'TxtDir', ''), ';'),';', tmpStrings);
         For i := 0 to tmpStrings.Count-1 do
           LstDirMir.Items.Add(tmpStrings.Strings[i])
       Finally
@@ -348,7 +348,7 @@ begin
 
       //Rom Listing Background
       ChkBk.Checked := Ini.ReadBool('BkGround', 'ChkBk', False);
-      TxtBKPath.Text := Ini.ReadString('BkGround', 'TxtBKPath', '');
+      TxtBKPath.Text := LoadPath(Ini.ReadString('BkGround', 'TxtBKPath', ''));
 
       TxtBKPath.Enabled := ChkBk.Checked;
       LblBKPath.Enabled := ChkBK.Checked;
@@ -369,12 +369,12 @@ begin
         if i = 1 then
         begin
           RadMAMEIconsDir.Checked := True;
-          TxtMAMEIconDir.Text := Ini.ReadString('RealIcon', 'Directory', '');
+          TxtMAMEIconDir.Text := LoadPath(Ini.ReadString('RealIcon', 'Directory', ''));
         end
         else if i = 2 then
         begin
           RadMAMEIconsFile.Checked := True;
-          TxtMAMEIconFile.Text := Ini.ReadString('RealIcon', 'Directory', '');
+          TxtMAMEIconFile.Text := LoadPath(Ini.ReadString('RealIcon', 'Directory', ''));
         end
       end;
 
@@ -419,7 +419,7 @@ begin
       If DirectoryExists(LstDirMir.Items.Strings[i]) then
         DirOutput := DirOutput + LstDirMir.Items.Strings[i] + ';';
 
-    Ini.WriteString('Mirror', 'TxtDir', DirOutput);
+    Ini.WriteString('Mirror', 'TxtDir', StorePathList(DirOutput, ';'));
 
     if CmbEmu.ItemIndex <>-1 then
       Ini.WriteString('Mirror', 'CmbEmu', CmbEmu.Items.Strings[CmbEmu.ItemIndex]);
@@ -444,13 +444,13 @@ begin
       begin
         Ini.WriteInteger('RealIcon', 'ChkRealIcons', Integer(qmiDir));
         If DirectoryExists(TxtMAMEIconDir.Text) then
-          Ini.WriteString('RealIcon', 'Directory', TxtMAMEIconDir.Text);
+          Ini.WriteString('RealIcon', 'Directory', StorePath(TxtMAMEIconDir.Text));
       end
       else if RadMAMEIConsFile.Checked then
       begin
         Ini.WriteInteger('RealIcon', 'ChkRealIcons', Integer(qmiZip));
         If FileExists(TxtMAMEIconFile.Text) then
-          Ini.WriteString('RealIcon', 'Directory', TxtMAMEIconFile.Text);
+          Ini.WriteString('RealIcon', 'Directory', StorePath(TxtMAMEIconFile.Text));
       end
       else
         //this should never happen, but disable anyway
@@ -463,7 +463,7 @@ begin
 
     //Background options
     Ini.WriteBool('BkGround', 'ChkBk', ChkBK.Checked);
-    Ini.WriteString('BkGround', 'TxtBKPath', TxtBKPath.Text);
+    Ini.WriteString('BkGround', 'TxtBKPath', StorePath(TxtBKPath.Text));
 
     //Folder List Icon
     Ini.WriteBool('Icon', 'ChkIcon', ChkIcon.Checked);

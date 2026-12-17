@@ -61,7 +61,7 @@ implementation
 
 uses JCLStrings, JCLShell, 
      uQPConst, ujMiscResourceStrs, ujProcesses, uJFile, ujPowerSchemes,
-     ujUtilities, ujWindowsMisc;
+     ujUtilities, ujWindowsMisc, uRelPath;
 
 {-----------------------------------------------------------------------------}
 {TQPEmu}
@@ -179,8 +179,8 @@ begin
   _EmulatorID := ID;
   _name := SectionName;
   _Version := Ini.ReadString(SectionName, 'Version', '');
-  _path := Ini.ReadString(SectionName, 'Path','');
-  _cfg := Ini.ReadString(SectionName, 'cfg','');
+  _path := LoadPath(Ini.ReadString(SectionName, 'Path',''));
+  _cfg := LoadPath(Ini.ReadString(SectionName, 'cfg',''));
   _system := Ini.ReadString(SectionName, 'system','');
   _HomePage := Ini.ReadString(SectionName, 'HomePage','');
   _CmdLine := Ini.ReadBool(SectionName, 'CmdLine', true);
@@ -224,8 +224,8 @@ begin
   _EmulatorID := ID;
   _name := SectionName;
   _Version := Ini.ReadString(SectionName, 'Version', '');
-  _path := Ini.ReadString(SectionName, 'Path','');
-  _cfg := Ini.ReadString(SectionName, 'cfg','');
+  _path := LoadPath(Ini.ReadString(SectionName, 'Path',''));
+  _cfg := LoadPath(Ini.ReadString(SectionName, 'cfg',''));
   _system := Ini.ReadString(SectionName, 'system','');
   _HomePage := Ini.ReadString(SectionName, 'HomePage','');
   _parameters := Ini.ReadString(SectionName, 'parameters','');
@@ -248,7 +248,7 @@ begin
 
   //media settings
   _ShowExeTab := Ini.ReadBool(SectionName, 'ShowExeTab', False);
-  _ExeImage := Ini.ReadString(SectionName, 'ExeImage', '');
+  _ExeImage := LoadPath(Ini.ReadString(SectionName, 'ExeImage', ''));
   _ShowAddInfo := Ini.ReadBool(SectionName, 'ShowAddInfo', False);
 
   CompStream := TMemoryStream.Create;
@@ -480,8 +480,8 @@ begin
     exit;
   Ini.EraseSection(_Name);
   Ini.WriteString(_Name, 'Version', _Version);
-  Ini.WriteString(_Name, 'path', _path);
-  Ini.WriteString(_Name, 'cfg', _cfg);
+  Ini.WriteString(_Name, 'path', StorePath(_path));
+  Ini.WriteString(_Name, 'cfg', StorePath(_cfg));
   Ini.WriteString(_Name, 'system', _system);
   Ini.WriteString(_Name, 'HomePage', _HomePage);
   Ini.WriteString(_Name, 'PreLaunchCmd', _PreLaunchCmd);
@@ -502,7 +502,7 @@ begin
 
   //Media Settings
   Ini.WriteBool(_Name, 'ShowExeTab', _ShowExeTab);
-  Ini.WriteString(_Name, 'ExeImage', _ExeImage);
+  Ini.WriteString(_Name, 'ExeImage', StorePath(_ExeImage));
   Ini.WriteBool(_Name, 'ShowAddInfo', _ShowAddInfo);
 
   CompStream := TMemoryStream.Create;

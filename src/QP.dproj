@@ -201,6 +201,7 @@
         <DCCReference Include="uRomUtils.pas"/>
         <DCCReference Include="uRomList.pas"/>
         <DCCReference Include="uSettings.pas"/>
+        <DCCReference Include="uRelPath.pas"/>
         <DCCReference Include="uStyle.pas"/>
         <DCCReference Include="uCardView.pas"/>
         <DCCReference Include="uEmu.pas"/>

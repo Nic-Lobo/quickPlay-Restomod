@@ -816,7 +816,7 @@ implementation
 
 uses StrUtils, FindFile, ShellAPI, IniFiles,
      JCLstrings, JCLFileUtils,
-     uJVirtualTree, uStyle, uJFile, uJUtilities, ujWindowsMisc, Math, TlHelp32,
+     uJVirtualTree, uStyle, uRelPath, uJFile, uJUtilities, ujWindowsMisc, Math, TlHelp32,
      ftabThumbBrowser,
 
      fScan, fAddaRom, fMameRename, fMameHolding, fFind, fFav, fOptions, fEmuFind,
@@ -1988,7 +1988,7 @@ begin
 
     Ini2 := TMemIniFile.Create(MainFrm.Settings.Paths.SettingsFile);
     qpIconDirPath := MainFrm.Settings.Paths.AppDir + 'icons\'  ;
-    messIconDirPath := Ini2.ReadString('MAME', 'MameExtrasPath', '') + '\icons\';
+    messIconDirPath := LoadPath(Ini2.ReadString('MAME', 'MameExtrasPath', '')) + '\icons\';
     try
       //all these IFS just check that a icon is specified and it exists
       if Ini.ReadBool('Icon', 'ChkIcon', false) then
@@ -4550,7 +4550,7 @@ begin
         else
           _MAMEIconsList.Clear; //it already existed, clear it.
           
-        _MAMEIconsPath := IncludeTrailingPathDelimiter(Ini.ReadString('RealIcon', 'Directory', ''));
+        _MAMEIconsPath := IncludeTrailingPathDelimiter(LoadPath(Ini.ReadString('RealIcon', 'Directory', '')));
         if not DirectoryExists(_MAMEIconsPath) then
           DisableMAMEIcons()
         else
@@ -4581,7 +4581,7 @@ begin
         else
           _MAMEIconsList.Clear; //it already existed, clear it.
 
-        _MAMEIconsPath := Ini.ReadString('RealIcon', 'Directory', '');
+        _MAMEIconsPath := LoadPath(Ini.ReadString('RealIcon', 'Directory', ''));
         if not FileExists(_MAMEIconsPath) then
           DisableMAMEIcons()
         else
@@ -4623,7 +4623,7 @@ begin
     //now do checking to see if a valid background has been chosen.
     if ini.ReadBool('BkGround', 'ChkBk', false) then
     Begin
-      BGpath := Ini.ReadString('BkGround', 'TxtBKPath', '');
+      BGpath := LoadPath(Ini.ReadString('BkGround', 'TxtBKPath', ''));
       //BGPath := ExtractFileExt(BGpath) ;
       if (BGpath <> '') and (FileExists(BGpath) ) then // this was not needed...and ( Lowercase((ExtractFileExt(BGpath) ) ) = '.bmp' ) )then
       begin
@@ -7017,7 +7017,7 @@ begin
   begin
     Ini := TMemIniFile.Create(IniFile);
     try
-      ESDir := Trim(Ini.ReadString('Paths', 'ESDir', ''));
+      ESDir := LoadPath(Trim(Ini.ReadString('Paths', 'ESDir', '')));
     finally
       FreeAndNil(Ini);
     end;

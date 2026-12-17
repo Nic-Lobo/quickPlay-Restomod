@@ -43,6 +43,8 @@ type
 
 implementation
 
+uses uRelPath;
+
 {------------------------------------------------------------------------------}
 { TQPTool }
 {------------------------------------------------------------------------------}
@@ -85,6 +87,9 @@ begin
   //  omitting fullpath confuses current dir for bats vis a vis CreateProcess in Delphi's sysUtils
   _QPFolder := getCurrentDir();
   _ToolStatedPath := Ini.ReadString(SectionName, 'Path','');
+  //a path saved relative by QuickPlay itself (see uRelPath) is a normal full path
+  if StoreRelative then
+    _ToolStatedPath := LoadPath(_ToolStatedPath);
   _ToolRelativePath := ExtractRelativePath(_QPFolder, _ToolStatedPath);
   //a path is relative to the QP folder only if it has no drive and doesn't
   //start with \ . (ExtractRelativePath returns a path on another drive
@@ -112,7 +117,7 @@ begin
    
   //media settings
   _ShowExeTab := Ini.ReadBool(SectionName, 'ShowExeTab', False);
-  _ExeImage := Ini.ReadString(SectionName, 'ExeImage', '');
+  _ExeImage := LoadPath(Ini.ReadString(SectionName, 'ExeImage', ''));
   _ShowAddInfo := Ini.ReadBool(SectionName, 'ShowAddInfo', False);
 
   CompStream := TMemoryStream.Create;
@@ -148,7 +153,7 @@ begin
   then
     Ini.WriteString(_Name, 'path', _relativePath)
   else
-    Ini.WriteString(_Name, 'path', _path);
+    Ini.WriteString(_Name, 'path', StorePath(_path));
 
   Ini.WriteString(_Name, 'HomePage', _HomePage);
   Ini.WriteString(_Name, 'parameters', _parameters);
@@ -164,7 +169,7 @@ begin
 
   //Media Settings
   Ini.WriteBool(_Name, 'ShowExeTab', _ShowExeTab);
-  Ini.WriteString(_Name, 'ExeImage', _ExeImage);
+  Ini.WriteString(_Name, 'ExeImage', StorePath(_ExeImage));
   Ini.WriteBool(_Name, 'ShowAddInfo', _ShowAddInfo);
 
   CompStream := TMemoryStream.Create;

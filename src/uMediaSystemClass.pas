@@ -42,7 +42,7 @@ type
 
 implementation
 
-uses JCLStrings;
+uses JCLStrings, uRelPath;
 
 {-----------------------------------------------------------------------------}
 
@@ -64,7 +64,7 @@ begin
     tmpList.DelimitedText := Ini.ReadString(cfgSection, 'VideoPaths' + TabKey, '');
     for i := 0 to tmpList.Count-1 do
       if Trim(tmpList[i]) <> '' then
-        aTab.VideoPaths.Add(Trim(tmpList[i]));
+        aTab.VideoPaths.Add(LoadPath(Trim(tmpList[i])));
   finally
     FreeAndNil(tmpList);
   end;
@@ -98,7 +98,7 @@ begin
   begin
     if i > 0 then
       Joined := Joined + '|';
-    Joined := Joined + aTab.VideoPaths[i];
+    Joined := Joined + StorePath(aTab.VideoPaths[i]);
   end;
   Ini.WriteString(cfgSection, 'VideoPaths' + TabKey, Joined);
 end;
@@ -205,7 +205,7 @@ begin
 
   //load system configuration information
   _ShowAddInfo := Ini.ReadBool(cfgSection, 'ShowAddInfo', False);
-  _SysImage := Ini.ReadString(cfgSection, 'SysImage', '');
+  _SysImage := LoadPath(Ini.ReadString(cfgSection, 'SysImage', ''));
   _AddInfo.Clear;
   tmpStream := TMemoryStream.Create;
   try
@@ -273,7 +273,7 @@ begin
 
   //save system configuration information
   Ini.WriteBool(cfgSection, 'ShowAddInfo', _ShowAddInfo);
-  Ini.WriteString(cfgSection, 'SysImage', _SysImage);
+  Ini.WriteString(cfgSection, 'SysImage', StorePath(_SysImage));
 
   tmpStream := TMemoryStream.Create;
   try

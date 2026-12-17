@@ -44,6 +44,8 @@ from pathlib import Path
 import argparse
 import configparser
 import math
+import os
+import re
 import sys
 from typing import Optional
 
@@ -302,6 +304,8 @@ def read_media_dir() -> Optional[Path]:
     except (configparser.Error, UnicodeDecodeError):
         return None
     value = ini.get("Paths", "MediaDir", fallback="").strip().strip('"')
+    if re.match(r"\.\.?([\\/]|$)", value):   # .\ and ..\ start at the QuickPlay folder
+        value = os.path.normpath(PATHS_INI.parent.parent / value)
     return Path(value) if value else None
 
 

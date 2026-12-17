@@ -71,7 +71,7 @@ implementation
 uses Windows, FindFile,
      JCLStrings,
      ftabImageViewer, ftabTextOnly, ftabThumbBrowser,
-     uJFile, uJImages, uQPCompObj, uVideoPlayer;
+     uJFile, uJImages, uQPCompObj, uVideoPlayer, uRelPath;
 
 // type for saving font to stream
 type
@@ -151,7 +151,7 @@ end;
 
 procedure TJMediaTab.LoadFromStreamVersion1(aStream : TStream);
 var
-  Len : Integer;
+  Len, i : Integer;
   tmpStream : TMemoryStream;
   fRec : Fontrec;
   fRecW : FontRecW;
@@ -188,6 +188,8 @@ begin
      tmpStream.CopyFrom(aStream, Len);
       tmpStream.Position := 0;
       _Paths.LoadFromStream(tmpStream, TEncoding.ANSI);
+      for i := 0 to _Paths.Count-1 do
+        _Paths[i] := LoadPath(_Paths[i]);
     end;
   finally
     FReeAndNil(tmpStream);
@@ -216,8 +218,9 @@ end;
 procedure TJMediaTab.SaveToStream(aStream : TStream);
 var
   str1,str2,str3 : String;
-  Version, Len, len2  : Integer;
+  Version, Len, len2, i  : Integer;
   tmpStream : TMemoryStream;
+  tmpPaths : TStringList;
   fRec : FontRec;
   AnsiCaption : AnsiString;
 begin
@@ -241,9 +244,12 @@ begin
 
   //get the paths list in a stream
   tmpStream := TMemoryStream.Create;
+  tmpPaths := TStringList.Create;
   try
 
-    _Paths.SaveToStream(tmpStream, TEncoding.ANSI);
+    for i := 0 to _Paths.Count-1 do
+      tmpPaths.Add(StorePath(_Paths[i]));
+    tmpPaths.SaveToStream(tmpStream, TEncoding.ANSI);
     tmpStream.Position := 0;
     Len := tmpStream.Size;
 
@@ -251,6 +257,7 @@ begin
     if Len > 0 then
       aStream.CopyFrom(tmpStream, Len);
   finally
+    FreeAndNil(tmpPaths);
     FreeAndNil(tmpStream);
   end;
 

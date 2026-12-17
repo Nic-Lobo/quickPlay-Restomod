@@ -205,7 +205,10 @@ def read_paths():
                     continue
                 if "=" in z:
                     k, v = z.split("=", 1)
-                    values[k.strip().lower()] = v.strip().rstrip("\\/")
+                    v = v.strip().rstrip("\\/")
+                    if re.match(r"\.\.?([\\/]|$)", v):      # .\ and ..\ start at the QuickPlay folder
+                        v = os.path.normpath(os.path.join(os.path.dirname(folder), v))
+                    values[k.strip().lower()] = v
         break
     return values
 

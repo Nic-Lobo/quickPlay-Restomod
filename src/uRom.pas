@@ -133,7 +133,7 @@ implementation
 
 
 uses fMain, Windows, Controls, JCLShell, JCLStrings, uIPSpatch, uJUtilities,
-      uJFile, uEmu, FindFile, uEmuList, uQuery, uJCompression,
+      uJFile, uEmu, FindFile, uEmuList, uQuery, uJCompression, uRelPath,
       fCompressFilePicker, uQPCompObj, ujMiscResourceStrs, ujCompressResourceStrs;
 
 { TQPRom }
@@ -488,7 +488,7 @@ begin
         _ParentName := SplitList[2];
         _ZipName := SplitList[3];
         //now process the rest of the rom information
-        _path := SplitList[4];
+        _path := LoadRomPath(SplitList[4]);
         _emulator := SplitList[5];
         _Company := SplitList[6];
         _year := SplitList[7];
@@ -513,7 +513,7 @@ begin
           IPS[new].IPSIndex := new;
           IPS[new].IPSName := SplitList[IPSpos];
           inc(IPSpos);
-          self.IPS[new].IPSPath := SplitList[IPSpos];
+          self.IPS[new].IPSPath := LoadPath(SplitList[IPSpos]);
           inc(IPSpos);
           Self.IPS[new].IsDefault := StrToBool(SplitList[IPSPos]);
           inc(IPSpos);
@@ -791,7 +791,7 @@ begin
         _ParentName := SplitList[2];
         _ZipName := SplitList[3];
         //now process the rest of the rom information
-        _path := SplitList[4];
+        _path := LoadRomPath(SplitList[4]);
         _emulator := SplitList[5];
         _Company := SplitList[6];
         _year := SplitList[7];
@@ -816,7 +816,7 @@ begin
           IPS[new].IPSIndex := new;
           IPS[new].IPSName := SplitList[IPSpos];
           inc(IPSpos);
-          self.IPS[new].IPSPath := SplitList[IPSpos];
+          self.IPS[new].IPSPath := LoadPath(SplitList[IPSpos]);
           inc(IPSpos);
           Self.IPS[new].IsDefault := StrToBool(SplitList[IPSPos]);
           inc(IPSpos);
@@ -1168,7 +1168,7 @@ Begin
   RomString := RomString + _MAMEname + '¬';
   RomString := RomString + _ParentName + '¬';
   RomString := RomString + _ZipName + '¬';
-  RomString := RomString + _path + '¬';
+  RomString := RomString + StorePath(_path) + '¬';
   RomString := RomString + _emulator + '¬';
   RomString := RomString + _Company + '¬';
   RomString := RomString + _Year + '¬';
@@ -1190,7 +1190,7 @@ Begin
     if (IPS[i].IPSName <> '') AND (IPS[i].IPSPath <> '') then
     Begin
       RomString := RomString + IPS[i].IPSName + '¬';
-      RomString := RomString + IPS[i].IPSPath + '¬';
+      RomString := RomString + StorePath(IPS[i].IPSPath) + '¬';
       ROMString := ROMString + BoolToStr(IPS[i].IsDefault) + '¬';
     end;
 

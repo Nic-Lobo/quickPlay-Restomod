@@ -26,6 +26,7 @@ media and convenience features.
 - **Emulator Finder:** all current Retroarch cores are integrated, option to choose recommended emulators
 - **MAME Options:** "Mame arcade only" option
 - **Core File Editor:** rename systems, including fixing dependencies
+- **Portable installation:** all paths can be saved relative to the QuickPlay folder (Drive/Folder Migration Wizard)
 - **Game controller support** (XInput)
 - **Not mentioned:** many, many small fixes and details
 

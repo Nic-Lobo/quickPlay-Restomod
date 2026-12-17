@@ -83,6 +83,13 @@ type
     { Private declarations }
     _Cached : Integer;
     ProbList : TQPProbList;
+    //relative / full paths (made in CreateRelPathControls, not in the .dfm)
+    BtnRelative, BtnAbsolute : TButton;
+    LblRelative : TLabel;
+    procedure CreateRelPathControls();
+    procedure ShowRelPathState();
+    procedure BtnRelPathClick(Sender: TObject);
+    procedure ConvertAllPaths(Fixed : TStrings);
     procedure FixIPSPaths;
 
     procedure FixEmuPaths();
@@ -103,7 +110,7 @@ implementation
 
 uses fMain, uRom, JclFileUtils, StrUtils,
   uJVirtualTree, JCLStrings, uRomList, uRomUtils, uQPConst, uQPVTEditor, uJFile,
-  uMediaSystemClass;
+  uMediaSystemClass, uRelPath;
 
 {$R *.dfm}
 
@@ -321,10 +328,10 @@ begin
               //if this problem is a mirror deal with it!
             If (ProbList[e].Area = TaMirror) and
                (Ini.ValueExists('Mirror', 'TxtDir')) and
-               (AnsiContainsText(Ini.ReadString('Mirror', 'TxtDir',''), Problist[e].ProbDir)) then
+               (AnsiContainsText(LoadPathList(Ini.ReadString('Mirror', 'TxtDir',''), ';'), Problist[e].ProbDir)) then
             begin
-              TmpString := AnsiReplaceText(Ini.ReadString('Mirror', 'TxtDir',''), Problist[e].ProbDir, Problist[e].FixDir);
-              Ini.WriteString('Mirror', 'TxtDir', TmpString);
+              TmpString := AnsiReplaceText(LoadPathList(Ini.ReadString('Mirror', 'TxtDir',''), ';'), Problist[e].ProbDir, Problist[e].FixDir);
+              Ini.WriteString('Mirror', 'TxtDir', StorePathList(TmpString, ';'));
             end;
 
             //if this problem is a Folderopts DEAL with it!
@@ -333,18 +340,18 @@ begin
 
               //see if we need to change the Background path first.
               If (Ini.ValueExists('BkGround', 'TxtBKPath')) and
-                 (AnsiContainsText(Ini.ReadString('BkGround', 'TxtBKPath',''), Problist[e].ProbDir)) then
+                 (AnsiContainsText(LoadPath(Ini.ReadString('BkGround', 'TxtBKPath','')), Problist[e].ProbDir)) then
               begin
-                TmpString := AnsiReplaceText(Ini.ReadString('BkGround', 'TxtBKPath',''), Problist[e].ProbDir, Problist[e].FixDir);
-                Ini.WriteString('BkGround', 'TxtBKPath', TmpString);
+                TmpString := AnsiReplaceText(LoadPath(Ini.ReadString('BkGround', 'TxtBKPath','')), Problist[e].ProbDir, Problist[e].FixDir);
+                Ini.WriteString('BkGround', 'TxtBKPath', StorePath(TmpString));
               end;
 
               //see if we need to change the Real Icon path.
               If (Ini.ValueExists('RealIcon', 'Directory')) and
-                 (AnsiContainsText(Ini.ReadString('RealIcon', 'Directory',''), Problist[e].ProbDir)) then
+                 (AnsiContainsText(LoadPath(Ini.ReadString('RealIcon', 'Directory','')), Problist[e].ProbDir)) then
               begin
-                TmpString := AnsiReplaceText(Ini.ReadString('RealIcon', 'Directory',''), Problist[e].ProbDir, Problist[e].FixDir);
-                Ini.WriteString('RealIcon', 'Directory', TmpString);
+                TmpString := AnsiReplaceText(LoadPath(Ini.ReadString('RealIcon', 'Directory','')), Problist[e].ProbDir, Problist[e].FixDir);
+                Ini.WriteString('RealIcon', 'Directory', StorePath(TmpString));
               end;
 
             end;
@@ -638,6 +645,255 @@ begin
   TabResults.TabVisible := False;
 
   PCMigrate.ActivePage := TabWelcome;
+
+  CreateRelPathControls();
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure TFrmMigrate.CreateRelPathControls();
+
+  function MakeBtn(const aCaption, aHint : String; aLeft : Integer) : TButton;
+  begin
+    Result := TButton.Create(Self);
+    Result.Parent := TabWelcome;
+    Result.Left := aLeft;
+    Result.Top := BtnScan.Top + BtnScan.Height + (BtnScan.Height div 3);
+    Result.Width := BtnScan.Width * 3 div 2;
+    Result.Height := BtnScan.Height;
+    Result.Caption := aCaption;
+    Result.Hint := aHint;
+    Result.ShowHint := True;
+    Result.OnClick := BtnRelPathClick;
+  end;
+
+begin
+  BtnRelative := MakeBtn('Make all paths relative',
+    'For a portable installation, eg on a USB stick: QuickPlay, emulators,' + #13#10 +
+    'ROMs and media can be moved together and still find each other.',
+    lblDescription.Left);
+  BtnAbsolute := MakeBtn('Make all paths absolute',
+    'Save full paths with drive letter (the normal setting).',
+    BtnRelative.Left + BtnRelative.Width + (BtnScan.Height div 3));
+
+  LblRelative := TLabel.Create(Self);
+  LblRelative.Parent := TabWelcome;
+  LblRelative.Left := BtnAbsolute.Left + BtnAbsolute.Width + (BtnScan.Height div 2);
+  LblRelative.Top := BtnAbsolute.Top + (BtnScan.Height div 5);
+  ShowRelPathState();
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure TFrmMigrate.ShowRelPathState();
+begin
+  if StoreRelative then
+    LblRelative.Caption := 'Paths are saved as: relative'
+  else
+    LblRelative.Caption := 'Paths are saved as: absolute';
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure TFrmMigrate.BtnRelPathClick(Sender: TObject);
+const
+  MaxLines = 15;
+var
+  ToRelative : Boolean;
+  OldCursor : TCursor;
+  Fixed : TStringList;
+  Msg : String;
+  i : Integer;
+begin
+  if not MainFrm.Settings.AllowWrite then
+  begin
+    MessageDlg(QP_DRIVE_READ_ONLY, mtWarning, [mbOK], 0);
+    Exit;
+  end;
+
+  ToRelative := (Sender = BtnRelative);
+  if ToRelative then
+    Msg := 'Save all paths relative to the QuickPlay folder?' + #13#10#13#10 +
+      'Other versions of QuickPlay can''t read these files.'
+  else
+    Msg := 'Save all paths as full paths again?';
+  if MessageDlg(Msg + #13#10#13#10 +
+       'All ROM lists and settings are rewritten now. Please make a backup of ' +
+       'the folders "data" and "dats" first.', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+
+  Fixed := TStringList.Create;
+  try
+    OldCursor := Screen.Cursor;
+    Screen.Cursor := crHourGlass;
+    try
+      StoreRelative := ToRelative;
+      ConvertAllPaths(Fixed);
+    finally
+      Screen.Cursor := OldCursor;
+      ShowRelPathState();
+    end;
+
+    Msg := 'All paths are converted.';
+    if ToRelative and (Fixed.Count > 0) then
+    begin
+      Msg := Msg + #13#10#13#10 + 'These still have a fixed drive:' + #13#10;
+      for i := 0 to Fixed.Count-1 do
+        if i < MaxLines then
+          Msg := Msg + #13#10 + Fixed[i];
+      if Fixed.Count > MaxLines then
+        Msg := Msg + #13#10 + Format('... and %d more', [Fixed.Count - MaxLines]);
+      Msg := Msg + #13#10#13#10 +
+        'Files on another drive can''t be relative. In parameters use %QPDIR% ' +
+        '(the QuickPlay folder), eg %QPDIR%..\..\emulators\cores.';
+    end;
+    MessageDlg(Msg, mtInformation, [mbOK], 0);
+  finally
+    FreeAndNil(Fixed);
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+//Loads and saves everything that holds paths: saving writes them the way
+//StoreRelative says. Fixed gets a line for all that still has a fixed drive.
+procedure TFrmMigrate.ConvertAllPaths(Fixed : TStrings);
+
+  //a path on another drive, or text (parameters, commands) with a drive letter
+  procedure Check(const What, Value : String; IsPath : Boolean = True);
+  begin
+    if (IsPath and IsOnOtherDrive(Value)) or
+       ((not IsPath) and (Pos(':\', Value) > 0)) then
+      if Fixed.IndexOf(What) = -1 then
+        Fixed.Add(What);
+  end;
+
+  //True if the value has changed
+  function ConvertKey(Ini : TMemIniFile; const FileName, Section, Key : String) : Boolean;
+  var
+    Old, New : String;
+  begin
+    Old := Ini.ReadString(Section, Key, '');
+    New := LoadPathList(Old, ';');
+    Check('Folder options: ' + ExtractFilePath(FileName), New);
+    New := StorePathList(New, ';');
+    Result := New <> Old;
+    if Result then
+      Ini.WriteString(Section, Key, New);
+  end;
+
+var
+  Files : TStringList;
+  Find : ThhFindFile;
+  TmpROMs : TQPROMList;
+  Ini : TMemIniFile;
+  Sys : TJMediaSystem;
+  i, e, f : Integer;
+  What : String;
+  Changed : Boolean;
+begin
+  //ROM lists
+  Files := TStringList.Create;
+  TmpROMs := TQPROMlist.Create(True);
+  try
+    uROMUtils.GetAllROMFiles(Files);
+    for i := 0 to Files.Count-1 do
+    begin
+      TmpROMs.LoadFromFile(Files[i]);
+      //an empty or unreadable list stays as it is
+      if TmpROMs.Count = 0 then
+        Continue;
+      What := 'ROM list: ' + ExtractFilePath(Files[i]);
+      for e := 0 to TmpROMs.Count-1 do
+      begin
+        Check(What, TmpROMs[e].Path);
+        Check(What, TmpROMs[e].Parameters, False);
+        for f := 0 to TmpROMs[e].IPSCount-1 do
+          Check(What, TmpROMs[e].IPS[f].IPSpath);
+      end;
+      TmpROMs.SaveToFile();
+    end;
+  finally
+    FreeAndNil(TmpROMs);
+    FreeAndNil(Files);
+  end;
+
+  //folder options
+  Find := ThhFindFile.Create(Self);
+  try
+    Find.Directory := MainFrm.Settings.Paths.ROMsDir;
+    Find.Recurse := True;
+    Find.Filter := 'folders.ini';
+    Find.Execute;
+    for i := 0 to Find.TotalFile-1 do
+    begin
+      Ini := TMemIniFile.Create(Find.Files[i]);
+      try
+        Changed := ConvertKey(Ini, Find.Files[i], 'Mirror', 'TxtDir');
+        Changed := ConvertKey(Ini, Find.Files[i], 'BkGround', 'TxtBKPath') or Changed;
+        Changed := ConvertKey(Ini, Find.Files[i], 'RealIcon', 'Directory') or Changed;
+        if Changed then
+          Ini.UpdateFile;
+      finally
+        FreeAndNil(Ini);
+      end;
+    end;
+  finally
+    FreeAndNil(Find);
+  end;
+
+  With MainFrm do
+  begin
+    for i := 0 to FavList.Count-1 do
+      Check('Favourite: ' + FavList[i].Name, FavList[i].Path);
+    FavList.SaveToFile();
+
+    for i := 0 to EmuList.Count-1 do
+    begin
+      What := 'Emulator: ' + EmuList[i].Name;
+      Check(What, EmuList[i].Path);
+      Check(What, EmuList[i].CfgFile);
+      Check(What, EmuList[i].ExeImage);
+      Check(What + ' (parameters)', EmuList[i].Parameters, False);
+      Check(What + ' (parameters)', EmuList[i].PreLaunchCmd, False);
+      Check(What + ' (parameters)', EmuList[i].AfterLaunchCmd, False);
+    end;
+    EmuList.SaveToFile();
+
+    for i := 0 to ToolList.Count-1 do
+    begin
+      //a tool path that starts with .. is treated like all other paths; one
+      //below the QuickPlay folder (tools\...) is always saved relative
+      if LoadPath(ToolList[i].RelativePath) <> ToolList[i].RelativePath then
+      begin
+        ToolList[i].Path := LoadPath(ToolList[i].RelativePath);
+        ToolList[i].RelativePath := '';
+      end;
+      What := 'Tool: ' + ToolList[i].Name;
+      Check(What, ToolList[i].Path);
+      Check(What, ToolList[i].ExeImage);
+      Check(What + ' (parameters)', ToolList[i].Parameters, False);
+    end;
+    ToolList.SaveToFile();
+
+    for i := 0 to MediaSearchObj.SystemCount-1 do
+    begin
+      Sys := MediaSearchObj.Systems[i];
+      What := 'Media panel: ' + Sys.Caption;
+      Check(What, Sys.SystemImage);
+      for e := 0 to Sys.TabCount-1 do
+      begin
+        for f := 0 to Sys.Tabs[e].Paths.Count-1 do
+          Check(What, Sys.Tabs[e].Paths[f]);
+        for f := 0 to Sys.Tabs[e].VideoPaths.Count-1 do
+          Check(What, Sys.Tabs[e].VideoPaths[f]);
+      end;
+    end;
+    MediaSearchObj.SaveSystems();
+
+    //MAME paths, background images and the setting itself
+    Settings.SaveAllSettings();
+  end;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -791,9 +1047,9 @@ begin
             Ini := TMemIniFile.Create(Find.Files[i]);
             Try
 
-              Paths.Add(Ini.ReadString('BkGround', 'TxtBKPath', ''));
-              Paths.Add(Ini.ReadString('RealIcon', 'Directory', ''));
-              MirTmp.Add(Ini.ReadString('Mirror', 'TxtDir', ''));
+              Paths.Add(LoadPath(Ini.ReadString('BkGround', 'TxtBKPath', '')));
+              Paths.Add(LoadPath(Ini.ReadString('RealIcon', 'Directory', '')));
+              MirTmp.Add(LoadPathList(Ini.ReadString('Mirror', 'TxtDir', ''), ';'));
 
             Finally
               FreeAndNil(Ini);
