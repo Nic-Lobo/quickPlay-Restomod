@@ -19,8 +19,8 @@ media and convenience features.
    images, "Path Overview" as search and replace tool for MediaPanelCfg.ini. Fix missing paths and empty tabs and recognize them by color. 
 - **ES-DE integration:** system names as in ES-DE, scripts to link QuickPlay and ES-DE roms and media folders
 - **Tools tab improvements:** start tools with the selected game as context
-  (variables such as %SYSTEM%), own order with separators, hotkeys. Many tools added;
-- **Bundled tools:** web search for the selected game, missing media check, create miximages, parse ES datfile,
+  (variables such as %SYSTEM%), own order with separators, hotkeys.
+- **Bundled tools:** web search for the selected game, missing media check, create miximages, add info to datfiles and history,
   bulk import and setting of system images, show current media directory, start ES-DE with current system, 
 - **Multi-Directory Scan reworked:** system detection when scanning roms, skip empty parent folders, auto rename folders after System
 - **Emulator Finder:** all current Retroarch cores are integrated, option to choose recommended emulators
