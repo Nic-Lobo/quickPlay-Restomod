@@ -206,7 +206,7 @@ type
 
 implementation
 
-uses System.IniFiles, System.SyncObjs, System.Generics.Defaults, System.StrUtils, System.Math,
+uses Winapi.CommCtrl, System.IniFiles, System.SyncObjs, System.Generics.Defaults, System.StrUtils, System.Math,
      Winapi.GDIPAPI, Winapi.GDIPOBJ,
      uRom, uJVirtualTree, uStyle, uMediaTabClass, uMediaMiscTypes, uPngAlpha;
 
@@ -1640,8 +1640,9 @@ end;
 procedure TQPCardView.PlaceInFilterBar(After : TControl; Slider : TTrackBar; SliderLabel : TLabel);
 var
   Measure : Vcl.Graphics.TBitmap;
-  W, i, Gap : Integer;
+  W, i, Gap, Inset : Integer;
   Ctrl, Last : TControl;
+  R : TRect;
 begin
   if (After = nil) or (Slider = nil) or (SliderLabel = nil) then
     Exit;
@@ -1726,8 +1727,18 @@ begin
   FImageBox.Top := After.Top + (After.Height - FImageBox.Height) div 2;
   SelectImageBox;
 
-  //slider and label move on to the right
-  FSlider.Left := FImageBox.Left + FImageBox.Width + Gap;
+  //slider and label move on to the right; the slider's own empty edge before
+  //its channel counts as part of the gap, so the visible gaps are equal
+  Inset := 0;
+  if FSlider.HandleAllocated then
+  begin
+    R := Rect(0, 0, 0, 0);
+    SendMessage(FSlider.Handle, TBM_GETCHANNELRECT, 0, LPARAM(@R));
+    Inset := R.Left;
+    if (Inset < 0) or (Inset > Gap) then
+      Inset := 0;
+  end;
+  FSlider.Left := FImageBox.Left + FImageBox.Width + Gap - Inset;
   FSliderLabel.Left := FSlider.Left + FSlider.Width + 4;
   FButton.Visible := True;
   SyncFilterBar;   //(shows the picture box with the cards)
