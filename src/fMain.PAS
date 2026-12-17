@@ -792,7 +792,7 @@ const
   //what the (disabled) online update check would compare against.
   QPVer = '4.7.6';
   //what the user sees: title bar, task bar, about box. #$2013 is an en dash.
-  QPDisplayVer = '4.8.0 beta 1 Restomod Edition - NL Fork';
+  QPDisplayVer = '4.8.0 beta 2 Restomod Edition - NL Fork';
   QPDisplayName = 'QuickPlay ' + QPDisplayVer;
   //the original project is no longer maintained, so don't check its website
   //for updates (it would offer the older original version as an 'update').
