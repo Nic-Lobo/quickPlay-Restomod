@@ -85,7 +85,7 @@ type
     FGen : Integer;            //counts up when the cache is cleared
     FUse : Cardinal;           //counts the paints (TCardImage.LastUse)
     FImageW, FImageH : Integer;  //size the cached pictures were made for
-    FNoImage : Vcl.Graphics.TBitmap;  //noimagefound.jpg at that size
+    FNoImage : Vcl.Graphics.TBitmap;  //noimagefound.png/.jpg at that size
     FNoImageTried : Boolean;
     procedure SetActive(Value : Boolean);
     procedure SetCardWidth(Value : Integer);
@@ -159,7 +159,7 @@ implementation
 
 uses System.IniFiles, System.SyncObjs, System.Generics.Defaults,
      Winapi.GDIPAPI, Winapi.GDIPOBJ,
-     uRom, uJVirtualTree, uStyle, uMediaTabClass, uMediaMiscTypes;
+     uRom, uJVirtualTree, uStyle, uMediaTabClass, uMediaMiscTypes, uPngAlpha;
 
 const
   SETTINGS_FILE = 'CardView.ini';
@@ -1221,7 +1221,8 @@ begin
     TCardLoader(FLoader).SetJobs(nil);
 end;
 
-//noimagefound.jpg of QuickPlay, scaled once to the card
+//QuickPlay's 'no image' picture (noimagefound.png, else .jpg - the same one
+//as the media panel, uPngAlpha.NoImageFile), scaled once to the card
 function TQPCardView.NoImageBitmap : Vcl.Graphics.TBitmap;
 var
   FileName : String;
@@ -1231,7 +1232,7 @@ begin
   if (FNoImage = nil) and not FNoImageTried then
   begin
     FNoImageTried := True;
-    FileName := ExtractFilePath(ParamStr(0)) + 'noimagefound.jpg';
+    FileName := NoImageFile(ExtractFilePath(ParamStr(0)));
     try
       if FileExists(FileName) and
          ScaleImageFile(FileName, FImageW, FImageH, PicBackColour, W, H, Pixels) then
