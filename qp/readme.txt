@@ -1,4 +1,4 @@
-QuickPlay 4.8.0 beta 1 - Restomod Edition (NL Fork)
+QuickPlay 4.8.0 beta 2 - Restomod Edition (NL Fork)
 ===================================================
 
 A modernised fork of QuickPlay, the Windows universal emulator
