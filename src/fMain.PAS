@@ -4970,6 +4970,8 @@ begin
   lblFilter.AutoSize := True;
   lblFilter.Left := 4;
   Centre(lblFilter);
+  //15 % narrower than in the form: room for the Card View controls
+  TxtFilter.Width := TxtFilter.Width * 85 div 100;
   TxtFilter.Left := lblFilter.Left + lblFilter.Width + 6;
   Centre(TxtFilter);
   CmbFilterOn.Left := TxtFilter.Left + TxtFilter.Width + 6;

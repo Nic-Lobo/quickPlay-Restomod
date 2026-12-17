@@ -24,8 +24,13 @@ unit uCardView;
   goes on to the next game with it).  Space without a search: OnInfoKey
   (the list shows/hides the game info with it).
 
-  Filter bar (PlaceInFilterBar): a button 'Cards' to switch, and the
-  'Row Height' slider becomes 'Card Size' while the cards are shown.
+  Filter bar (PlaceInFilterBar): a button to switch ('Cards' in the list,
+  'List' with the cards), a box for the picture on the cards (Titles, Snaps,
+  Boxes...: first that, then titles, then snaps), and the 'Row Height' slider
+  becomes 'Card Size' while the cards are shown.
+
+  Background: the ROM list's background picture (its folder's or the default
+  one), tiled as the list does it; the cards lie on it, not transparent.
 
   A game whose file is missing gets a red X on its picture, as the ROM list
   shows it (same check, ROM.Exists).  Only the paths and
@@ -102,13 +107,20 @@ type
     FOnInfoKey : TNotifyEvent;
     //filter bar: switch button, size slider (shared with the row height)
     FButton : TSpeedButton;
+    FImageBox : TComboBox;       //what is shown on the cards
     FSlider : TTrackBar;
     FSliderLabel : TLabel;
     FSliderCaption : String;     //the slider's own caption (Row Height)
     FRowPos : Integer;           //the slider's own position while it is Card Size
     FOldSliderUp : TMouseEvent;
+    //background picture of the ROM list, as a bitmap (made again when it changes)
+    FBackSrc : TGraphic;
+    FBackBmp : Vcl.Graphics.TBitmap;
     procedure SyncFilterBar;
     procedure ButtonClick(Sender : TObject);
+    procedure ImageBoxChange(Sender : TObject);
+    procedure SelectImageBox;
+    procedure PaintBackground;
     procedure SliderMouseUp(Sender : TObject; Button : TMouseButton; Shift : TShiftState; X, Y : Integer);
     function SliderToWidth(Pos : Integer) : Integer;
     function WidthToSlider(Width : Integer) : Integer;
@@ -194,7 +206,7 @@ type
 
 implementation
 
-uses System.IniFiles, System.SyncObjs, System.Generics.Defaults, System.StrUtils,
+uses System.IniFiles, System.SyncObjs, System.Generics.Defaults, System.StrUtils, System.Math,
      Winapi.GDIPAPI, Winapi.GDIPOBJ,
      uRom, uJVirtualTree, uStyle, uMediaTabClass, uMediaMiscTypes, uPngAlpha;
 
@@ -208,6 +220,8 @@ const
   GAP = 10;               //space between the cards
   PAD = 8;                //space inside a card
   DEF_IMAGE_TABS = 'Titles;Snaps';
+  //choices of the picture box (tab caption or media folder, see FindImageTabs)
+  IMAGE_TYPES = 'Titles,Snaps,Boxes,Carts,Backs,MixImages';
   MAX_CACHE = 300;        //pictures kept (about 100 KB each at the default size)
 
 {-----------------------------------------------------------------------------}
@@ -617,6 +631,7 @@ begin
   end;
   FreeAndNil(FCache);
   FreeAndNil(FNoImage);
+  FreeAndNil(FBackBmp);
   inherited Destroy;
 end;
 
@@ -640,6 +655,8 @@ begin
       FBar := nil;
     if AComponent = FButton then
       FButton := nil;
+    if AComponent = FImageBox then
+      FImageBox := nil;
     if AComponent = FSlider then
       FSlider := nil;
     if AComponent = FSliderLabel then
@@ -1306,6 +1323,45 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+//the ROM list's background picture (if it shows one), tiled and scrolling
+//with the cards as in the list (fixed with toStaticBackground)
+procedure TQPCardView.PaintBackground;
+var
+  G : TGraphic;
+  X, Y, OffY : Integer;
+begin
+  if (FVT = nil) or not (toShowBackground in FVT.TreeOptions.PaintOptions) or
+     (FVT.Background = nil) then
+    Exit;
+  G := FVT.Background.Graphic;
+  if (G = nil) or G.Empty or (G.Width < 1) or (G.Height < 1) then
+    Exit;
+  //drawn once into a bitmap: a jpg is slow to draw again and again
+  if (G <> FBackSrc) or (FBackBmp = nil) or (FBackBmp.Width <> G.Width) or
+     (FBackBmp.Height <> G.Height) then
+  begin
+    FreeAndNil(FBackBmp);
+    FBackBmp := Vcl.Graphics.TBitmap.Create;
+    FBackBmp.SetSize(G.Width, G.Height);
+    FBackBmp.Canvas.Draw(0, 0, G);
+    FBackSrc := G;
+  end;
+  OffY := 0;
+  if not (toStaticBackground in FVT.TreeOptions.PaintOptions) then
+    OffY := FTopY mod FBackBmp.Height;
+  Y := -OffY;
+  while Y < ClientHeight do
+  begin
+    X := 0;
+    while X < ClientWidth do
+    begin
+      Canvas.Draw(X, Y, FBackBmp);
+      Inc(X, FBackBmp.Width);
+    end;
+    Inc(Y, FBackBmp.Height);
+  end;
+end;
+
 procedure TQPCardView.Paint;
 var
   First, Last, i : Integer;
@@ -1330,6 +1386,7 @@ begin
     Canvas.Brush.Color := ListColour(clWindow);
   Canvas.Brush.Style := bsSolid;
   Canvas.FillRect(ClientRect);
+  PaintBackground;
   if (FVT = nil) or (FCount = 0) or (RowHeight <= 0) then
   begin
     if FLoader <> nil then
@@ -1583,6 +1640,7 @@ end;
 procedure TQPCardView.PlaceInFilterBar(After : TControl; Slider : TTrackBar; SliderLabel : TLabel);
 var
   Measure : Vcl.Graphics.TBitmap;
+  W, i : Integer;
 begin
   if (After = nil) or (Slider = nil) or (SliderLabel = nil) then
     Exit;
@@ -1603,36 +1661,109 @@ begin
   begin
     FButton := TSpeedButton.Create(Self);
     FButton.Parent := After.Parent;
-    FButton.Caption := 'Cards';
-    FButton.Hint := 'Card View (Ctrl+K)';
+    FButton.Hint := 'Card View / List (Ctrl+K)';
     FButton.ShowHint := True;
-    FButton.GroupIndex := 1;
-    FButton.AllowAllUp := True;
     FButton.OnClick := ButtonClick;
   end;
-  //same font as the label of the slider (ArrangeFilterBar gives the bar one font)
+  if FImageBox = nil then
+  begin
+    FImageBox := TComboBox.Create(Self);
+    FImageBox.Parent := After.Parent;
+    FImageBox.Style := csDropDownList;
+    FImageBox.Items.CommaText := IMAGE_TYPES;
+    FImageBox.Hint := 'Picture on the cards';
+    FImageBox.ShowHint := True;
+    FImageBox.TabStop := False;
+    FImageBox.OnChange := ImageBoxChange;
+  end;
+
+  //same font as the label of the slider (ArrangeFilterBar gives the bar one
+  //font); both captions measured, so the button keeps its width
   FButton.Font.Assign(FSliderLabel.Font);
+  if After is TComboBox then
+    FImageBox.Font.Assign(TComboBox(After).Font)
+  else
+    FImageBox.Font.Assign(FSliderLabel.Font);
   Measure := Vcl.Graphics.TBitmap.Create;
   try
     Measure.Canvas.Font.Assign(FButton.Font);
-    FButton.Width := Measure.Canvas.TextWidth(FButton.Caption) + 20;
+    FButton.Width := Max(Measure.Canvas.TextWidth('Cards'), Measure.Canvas.TextWidth('List')) + 20;
+    Measure.Canvas.Font.Assign(FImageBox.Font);
+    W := 0;
+    for i := 0 to FImageBox.Items.Count - 1 do
+      W := Max(W, Measure.Canvas.TextWidth(FImageBox.Items[i]));
+    FImageBox.Width := W + 32;
   finally
     FreeAndNil(Measure);
   end;
   FButton.Height := After.Height;
   FButton.Top := After.Top;
   FButton.Left := After.Left + After.Width + 6;
+  FImageBox.Left := FButton.Left + FButton.Width + 6;
+  FImageBox.Top := After.Top + (After.Height - FImageBox.Height) div 2;
+  SelectImageBox;
 
-  //slider and label move on to the right of the button
-  FSlider.Left := FButton.Left + FButton.Width + 6;
+  //slider and label move on to the right
+  FSlider.Left := FImageBox.Left + FImageBox.Width + 6;
   FSliderLabel.Left := FSlider.Left + FSlider.Width + 4;
   SyncFilterBar;
 end;
 
+//the box shows the first entry of ImageTabs (an own one from the ini is added)
+procedure TQPCardView.SelectImageBox;
+var
+  First : String;
+  p : Integer;
+begin
+  if FImageBox = nil then
+    Exit;
+  First := FImageTabs;
+  p := Pos(';', First);
+  if p > 0 then
+    First := Copy(First, 1, p - 1);
+  First := Trim(First);
+  if First = '' then
+    Exit;
+  p := FImageBox.Items.IndexOf(First);
+  if p < 0 then
+    p := FImageBox.Items.Add(First);
+  FImageBox.ItemIndex := p;
+end;
+
+procedure TQPCardView.ImageBoxChange(Sender : TObject);
+var
+  Choice : String;
+begin
+  if (FImageBox = nil) or (FImageBox.ItemIndex < 0) then
+    Exit;
+  Choice := FImageBox.Items[FImageBox.ItemIndex];
+  //the choice first, then titles and snaps for games without it
+  if SameText(Choice, 'Titles') then
+    FImageTabs := 'Titles;Snaps'
+  else if SameText(Choice, 'Snaps') then
+    FImageTabs := 'Snaps;Titles'
+  else
+    FImageTabs := Choice + ';Titles;Snaps';
+  SaveSettings;
+  RefreshImages;
+  //the keys go back to the cards
+  if FActive then
+    FocusList;
+end;
+
 procedure TQPCardView.SyncFilterBar;
 begin
+  //the button names what it switches to
   if FButton <> nil then
-    FButton.Down := FActive;
+  begin
+    if FActive then
+      FButton.Caption := 'List'
+    else
+      FButton.Caption := 'Cards';
+  end;
+  //the picture choice only matters with the cards (its place stays free)
+  if FImageBox <> nil then
+    FImageBox.Visible := FActive;
   if (FSlider = nil) or (FSliderLabel = nil) then
     Exit;
   if FActive then
