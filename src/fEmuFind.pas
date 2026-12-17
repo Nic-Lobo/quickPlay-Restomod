@@ -109,7 +109,7 @@ type
 implementation
 
 uses fMain, uJUtilities, JCLStrings, IniFiles, uEmuFindObj, uJFile, fMameOptions,
-     uJVirtualTree, uQPConst, ujMiscResourceStrs;
+     uJVirtualTree, uQPConst, ujMiscResourceStrs, uStyle;
 
 {$R *.DFM}
 {$WARN SYMBOL_PLATFORM OFF}
@@ -131,6 +131,13 @@ begin
     pcWizard.Pages[i].TabVisible := False;
 
   pcWizard.ActivePageIndex := 0;
+
+  //the drive list draws itself and doesn't know styles
+  if StyleActive then
+  begin
+    DriveBox.Color := StyleColour(clWindow);
+    DriveBox.Font.Color := StyleColour(clWindowText);
+  end;
 
   VTEfind.NodeDataSize := SizeOf(Pointer);
   ResultList := TObjectList.Create(True);
@@ -635,7 +642,8 @@ if HitInfo.Button = mbLeft then
           else
             SortDirection := sdAscending;
 
-        Columns[SortColumn].Color := $F7F7F7;
+        if not StyleActive then  //light text on light grey with a dark style
+          Columns[SortColumn].Color := $F7F7F7;
         SortTree(SortColumn, SortDirection, False);
     end;
   end;

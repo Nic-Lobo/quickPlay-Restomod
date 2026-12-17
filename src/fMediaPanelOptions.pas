@@ -1561,10 +1561,13 @@ end;
 
 procedure TFrmMediaPanelOptions.UpdateSysImageColor();
 begin
+  //the style would paint over the red of a missing file
+  if StyleActive then
+    TxtSysImage.StyleElements := TxtSysImage.StyleElements - [seFont];
   if (Trim(TxtSysImage.FileName) <> '') and not FileExists(TxtSysImage.FileName) then
     TxtSysImage.Font.Color := clRed
   else
-    TxtSysImage.Font.Color := clWindowText;
+    TxtSysImage.Font.Color := StyleColour(clWindowText);
 end;
 
 procedure TFrmMediaPanelOptions.TxtSysImageChange(Sender: TObject);
@@ -1582,7 +1585,7 @@ begin
   if (Integer(Node.Index) < Length(_SysMissing)) and _SysMissing[Node.Index] then
     TargetCanvas.Font.Color := clRed
   else if (Integer(Node.Index) < Length(_SysEmpty)) and _SysEmpty[Node.Index] then
-    TargetCanvas.Font.Color := clBlue;
+    TargetCanvas.Font.Color := StyleColour(clBlue);
 end;
 
 {-----------------------------------------------------------------------------}
@@ -2045,7 +2048,7 @@ begin
     if _Entries[i].Missing then
       Sender.Canvas.Font.Color := clRed
     else if _Entries[i].Empty then
-      Sender.Canvas.Font.Color := clBlue;
+      Sender.Canvas.Font.Color := StyleColour(clBlue);
   end;
   DefaultDraw := True;
 end;

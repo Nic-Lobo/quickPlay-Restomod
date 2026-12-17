@@ -555,7 +555,9 @@ begin
 
     // this sets column to gray to indicate this column is sorted  (not
     // needed if not highlighting sorted column)
-    Columns[SortColumn].Color:=$f7f7f7;
+    // (not with a dark style: light text on light grey)
+    if not StyleActive then
+      Columns[SortColumn].Color:=$f7f7f7;
 
     // actually perform the sort
     SortTree(SortColumn,SortDirection,False);

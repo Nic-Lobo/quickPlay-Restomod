@@ -48,7 +48,7 @@ type
 
 implementation
 
-uses uJVirtualTree;
+uses uJVirtualTree, uStyle;
 
 {$R *.dfm}
 
@@ -136,7 +136,7 @@ procedure TEmuChangeFrm.VTChangesPaintText(Sender: TBaseVirtualTree;
 begin
 
   case TQPChange(GetObject(Sender, Node)).FuncType of
-  1: TargetCanvas.Font.Color := ClBlue;
+  1: TargetCanvas.Font.Color := StyleColour(clBlue);
   2: TargetCanvas.Font.Color := clRed;
   end;
 

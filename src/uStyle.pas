@@ -23,7 +23,8 @@ type
   //the windows are made (QP.dpr); empty = normal Windows look.
   procedure ApplyStyleFromSettings();
   //a system colour (clWindow...) as the style has it, for things that QuickPlay
-  //draws itself.  Without a style the colour stays as it is.
+  //draws itself; clBlue gets light on a dark style.  Without a style the colour
+  //stays as it is.
   function StyleColour(Colour : TColor) : TColor;
   //the style paints only half of Windows' file dialogs (white list in a dark
   //frame) and needs the old Windows XP ones for it.  Between these two calls
@@ -930,10 +931,25 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+function Brightness(Colour : TColor) : Integer;  //0..255
+begin
+  Colour := ColorToRGB(Colour);
+  Result := (GetRValue(Colour) * 299 + GetGValue(Colour) * 587 + GetBValue(Colour) * 114) div 1000;
+end;
+
+{-----------------------------------------------------------------------------}
+
 function StyleColour(Colour : TColor) : TColor;
 begin
   Result := Colour;
-  if StyleActive then
+  if not StyleActive then
+    Exit;
+  if Colour = clBlue then
+  begin
+    if Brightness(StyleServices.GetSystemColor(clWindow)) < 128 then
+      Result := $00FFC080;   //light blue
+  end
+  else
     Result := StyleServices.GetSystemColor(Colour);
 end;
 
@@ -973,13 +989,6 @@ end;
 // before it is shown.  Otherwise it has the light Windows colours until it is
 // filled, and flashed white (also when another tab is selected).
 procedure PresetColours(Panel : TForm; Back : TColor; StyleMemo : TStyleMemoProc);
-
-  function Brightness(Colour : TColor) : Integer;  //0..255
-  begin
-    Colour := ColorToRGB(Colour);
-    Result := (GetRValue(Colour) * 299 + GetGValue(Colour) * 587 + GetBValue(Colour) * 114) div 1000;
-  end;
-
 var
   i : Integer;
   Area : TComponent;
