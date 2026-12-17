@@ -24,6 +24,9 @@ unit uCardView;
   goes on to the next game with it).  Space without a search: OnInfoKey
   (the list shows/hides the game info with it).
 
+  Filter bar (PlaceInFilterBar): a button 'Cards' to switch, and the
+  'Row Height' slider becomes 'Card Size' while the cards are shown.
+
   A game whose file is missing gets a red X on its picture, as the ROM list
   shows it (same check, ROM.Exists).  Only the paths and
   the search filter of that tab are read; the search itself and the loading
@@ -39,6 +42,7 @@ interface
 uses Winapi.Windows, Winapi.Messages, System.Classes, System.SysUtils, System.Types,
      System.Generics.Collections,
      Vcl.Controls, Vcl.Graphics, Vcl.StdCtrls, Vcl.Menus, Vcl.Forms,
+     Vcl.ComCtrls, Vcl.Buttons,
      VirtualTrees, VirtualTrees.Types, uMediaSystemClass;
 
 type
@@ -96,6 +100,18 @@ type
     FSearch : String;
     FSearchTick : Cardinal;
     FOnInfoKey : TNotifyEvent;
+    //filter bar: switch button, size slider (shared with the row height)
+    FButton : TSpeedButton;
+    FSlider : TTrackBar;
+    FSliderLabel : TLabel;
+    FSliderCaption : String;     //the slider's own caption (Row Height)
+    FRowPos : Integer;           //the slider's own position while it is Card Size
+    FOldSliderUp : TMouseEvent;
+    procedure SyncFilterBar;
+    procedure ButtonClick(Sender : TObject);
+    procedure SliderMouseUp(Sender : TObject; Button : TMouseButton; Shift : TShiftState; X, Y : Integer);
+    function SliderToWidth(Pos : Integer) : Integer;
+    function WidthToSlider(Width : Integer) : Integer;
     procedure SetActive(Value : Boolean);
     procedure SetCardWidth(Value : Integer);
     procedure EnsureItems;
@@ -167,6 +183,11 @@ type
     property OnPopup : TCardPopupEvent read FOnPopup write FOnPopup;
     //where the pictures of a game are (its system's media panel tabs)
     property OnGetMediaSystem : TCardMediaSystemEvent read FOnGetMediaSystem write FOnGetMediaSystem;
+    //the filter bar above the list: the button 'Cards' after After, then
+    //the slider (Row Height, Card Size while the cards are shown) and its label
+    procedure PlaceInFilterBar(After : TControl; Slider : TTrackBar; SliderLabel : TLabel);
+    //the media panel settings changed: all pictures are searched again
+    procedure RefreshImages;
     //Space without a quick search going on
     property OnInfoKey : TNotifyEvent read FOnInfoKey write FOnInfoKey;
   end;
@@ -205,6 +226,15 @@ begin
   Result := TColor(RGB((GetRValue(A) * (100 - Percent) + GetRValue(B) * Percent) div 100,
                 (GetGValue(A) * (100 - Percent) + GetGValue(B) * Percent) div 100,
                 (GetBValue(A) * (100 - Percent) + GetBValue(B) * Percent) div 100));
+end;
+
+//'A  .  B', or only the one that is there
+function JoinInfo(const A, B : String) : String;
+begin
+  if (A <> '') and (B <> '') then
+    Result := A + '  ' + #$00B7 + '  ' + B
+  else
+    Result := A + B;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -603,6 +633,12 @@ begin
     //(freed by its parent panel when the window closes)
     if AComponent = FBar then
       FBar := nil;
+    if AComponent = FButton then
+      FButton := nil;
+    if AComponent = FSlider then
+      FSlider := nil;
+    if AComponent = FSliderLabel then
+      FSliderLabel := nil;
   end;
 end;
 
@@ -639,6 +675,7 @@ begin
   FActive := Value;
   if FMenuItem <> nil then
     FMenuItem.Checked := FActive;
+  SyncFilterBar;
 
   if FActive then
   begin
@@ -686,6 +723,8 @@ begin
   if Value = FCardW then
     Exit;
   FCardW := Value;
+  if FActive and (FSlider <> nil) then
+    FSlider.Position := WidthToSlider(FCardW);
   if HandleAllocated then
   begin
     Layout;
@@ -1401,16 +1440,9 @@ begin
   if ROM.Exists = 0 then
     DrawMissingMark(P);
 
-  //details: company, then year and language
-  Info1 := ROM.Company;
-  Info2 := ROM.Year;
-  if ROM.Language <> '' then
-  begin
-    if Info2 <> '' then
-      Info2 := Info2 + '  ' + #$00B7 + '  ' + ROM.Language
-    else
-      Info2 := ROM.Language;
-  end;
+  //details: company and year, then game type and rating
+  Info1 := JoinInfo(ROM.Company, ROM.Year);
+  Info2 := JoinInfo(ROM.GameType, ROM.Rating);
 
   Canvas.Brush.Style := bsClear;
   Canvas.Font.Assign(FVT.Font);
@@ -1538,6 +1570,130 @@ begin
     Exit;
   end;
   Key := 0;
+end;
+
+{-----------------------------------------------------------------------------}
+{ Filter bar }
+
+procedure TQPCardView.PlaceInFilterBar(After : TControl; Slider : TTrackBar; SliderLabel : TLabel);
+var
+  Measure : Vcl.Graphics.TBitmap;
+begin
+  if (After = nil) or (Slider = nil) or (SliderLabel = nil) then
+    Exit;
+  if FSlider = nil then
+  begin
+    FSlider := Slider;
+    FSlider.FreeNotification(Self);
+    FSliderLabel := SliderLabel;
+    FSliderLabel.FreeNotification(Self);
+    FSliderCaption := FSliderLabel.Caption;
+    FRowPos := FSlider.Position;
+    //the slider sets the row height on mouse up: with the cards, their size
+    FOldSliderUp := FSlider.OnMouseUp;
+    FSlider.OnMouseUp := SliderMouseUp;
+  end;
+
+  if FButton = nil then
+  begin
+    FButton := TSpeedButton.Create(Self);
+    FButton.Parent := After.Parent;
+    FButton.Caption := 'Cards';
+    FButton.Hint := 'Card View (Ctrl+K)';
+    FButton.ShowHint := True;
+    FButton.GroupIndex := 1;
+    FButton.AllowAllUp := True;
+    FButton.OnClick := ButtonClick;
+  end;
+  //same font as the label of the slider (ArrangeFilterBar gives the bar one font)
+  FButton.Font.Assign(FSliderLabel.Font);
+  Measure := Vcl.Graphics.TBitmap.Create;
+  try
+    Measure.Canvas.Font.Assign(FButton.Font);
+    FButton.Width := Measure.Canvas.TextWidth(FButton.Caption) + 20;
+  finally
+    FreeAndNil(Measure);
+  end;
+  FButton.Height := After.Height;
+  FButton.Top := After.Top;
+  FButton.Left := After.Left + After.Width + 6;
+
+  //slider and label move on to the right of the button
+  FSlider.Left := FButton.Left + FButton.Width + 6;
+  FSliderLabel.Left := FSlider.Left + FSlider.Width + 4;
+  SyncFilterBar;
+end;
+
+procedure TQPCardView.SyncFilterBar;
+begin
+  if FButton <> nil then
+    FButton.Down := FActive;
+  if (FSlider = nil) or (FSliderLabel = nil) then
+    Exit;
+  if FActive then
+  begin
+    if FSliderLabel.Caption <> 'Card Size' then
+    begin
+      FRowPos := FSlider.Position;
+      FSliderLabel.Caption := 'Card Size';
+    end;
+    FSlider.Position := WidthToSlider(FCardW);
+  end
+  else if FSliderLabel.Caption <> FSliderCaption then
+  begin
+    FSliderLabel.Caption := FSliderCaption;
+    FSlider.Position := FRowPos;
+  end;
+end;
+
+procedure TQPCardView.ButtonClick(Sender : TObject);
+begin
+  Active := not Active;
+  if FActive then
+    FocusList;
+end;
+
+procedure TQPCardView.SliderMouseUp(Sender : TObject; Button : TMouseButton;
+  Shift : TShiftState; X, Y : Integer);
+begin
+  if FActive then
+    CardWidth := SliderToWidth(FSlider.Position)
+  else if Assigned(FOldSliderUp) then
+    FOldSliderUp(Sender, Button, Shift, X, Y);
+end;
+
+//slider 0..Max (steps of its Frequency) <-> card width MIN..MAX_CARD_WIDTH
+function TQPCardView.SliderToWidth(Pos : Integer) : Integer;
+begin
+  Result := MIN_CARD_WIDTH;
+  if (FSlider <> nil) and (FSlider.Max > FSlider.Min) then
+    Result := MIN_CARD_WIDTH + (Pos - FSlider.Min) * (MAX_CARD_WIDTH - MIN_CARD_WIDTH) div
+              (FSlider.Max - FSlider.Min);
+end;
+
+function TQPCardView.WidthToSlider(Width : Integer) : Integer;
+var
+  Step : Integer;
+begin
+  Result := 0;
+  if (FSlider = nil) or (FSlider.Max <= FSlider.Min) then
+    Exit;
+  Result := FSlider.Min + Round((Width - MIN_CARD_WIDTH) * (FSlider.Max - FSlider.Min) /
+            (MAX_CARD_WIDTH - MIN_CARD_WIDTH));
+  Step := FSlider.Frequency;
+  if Step > 1 then
+    Result := Round(Result / Step) * Step;
+  if Result < FSlider.Min then
+    Result := FSlider.Min;
+  if Result > FSlider.Max then
+    Result := FSlider.Max;
+end;
+
+procedure TQPCardView.RefreshImages;
+begin
+  ClearImages;
+  if FActive then
+    Invalidate;
 end;
 
 {-----------------------------------------------------------------------------}

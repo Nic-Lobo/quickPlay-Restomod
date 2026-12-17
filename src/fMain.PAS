@@ -4992,6 +4992,10 @@ begin
   lblRowHeight.AutoSize := True;
   lblRowHeight.Left := SlideBar.Left + SlideBar.Width + 4;
   Centre(lblRowHeight);
+
+  //Card View: its button after the folder box, the slider moves on (uCardView)
+  if _CardView <> nil then
+    _CardView.PlaceInFilterBar(CmbFilterFolder, SlideBar, lblRowHeight);
 end;
 
 {-----------------------------------------------------------------------------}
@@ -7647,6 +7651,9 @@ begin
       _MediaSearch.SaveConfig();
       _MediaSearch.SaveTabs();
       _MediaSearch.SaveSystems;
+      //paths may have changed: the Card View searches its pictures again
+      if _CardView <> nil then
+        _CardView.RefreshImages;
     end
     else
     begin
