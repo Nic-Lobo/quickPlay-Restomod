@@ -13,8 +13,9 @@ unit uCardView;
   (dark mode) the list's colours are kept as well (uStyle.KeepOwnColours), and
   the scroll bar is a normal TScrollBar that the style draws.
 
-  Pictures: from an image tab of the media panel (by name, ImageTabs, e.g.
-  'Titles;Snaps', else the first image tab of the system).  Only the paths and
+  Pictures: from the image tabs of the media panel named in ImageTabs, in that
+  order (e.g. 'Titles;Snaps': a game without a title gets its snap); a system
+  that has none of them: its first image tab.  Only the paths and
   the search filter of that tab are read; the search itself and the loading
   run here, in a thread of their own (TCardLoader, GDI+), only for the cards
   that can be seen.  The scaled pictures are kept in a cache of their own
@@ -105,7 +106,8 @@ type
     procedure SaveSettings;
     function CardKey(Index : Integer) : String;
     function PicBackColour : TColor;
-    function FindImageTab(Sys : TJMediaSystem) : TObject;
+    function FindImageTabs(Sys : TJMediaSystem) : TArray<TObject>;
+    procedure ForgetMissingImages;
     procedure RequestImages(First, Last : Integer);
     procedure StoreImage(const Key : String; Bmp : Vcl.Graphics.TBitmap);
     procedure TrimCache;
@@ -310,10 +312,15 @@ end;
   (SetJobs), so pictures of cards that were scrolled away are not loaded. }
 
 type
-  TCardJob = record
-    Key : String;
+  //one image tab: where to look and for what
+  TCardSource = record
     Filter : String;
     Dirs : TArray<String>;
+  end;
+
+  TCardJob = record
+    Key : String;
+    Sources : TArray<TCardSource>;  //in order: the first picture found is used
     MaxW, MaxH : Integer;
     Back : TColor;
     Gen : Integer;
@@ -420,7 +427,7 @@ end;
 procedure TCardLoader.Process(const Job : TCardJob);
 var
   FileName, Key : String;
-  W, H, Gen : Integer;
+  W, H, Gen, i : Integer;
   Pixels : TBytes;
   View : TQPCardView;
 begin
@@ -428,7 +435,13 @@ begin
   H := 0;
   Pixels := nil;
   try
-    FileName := FindImageFile(Job.Dirs, Job.Filter);
+    FileName := '';
+    for i := 0 to High(Job.Sources) do
+    begin
+      FileName := FindImageFile(Job.Sources[i].Dirs, Job.Sources[i].Filter);
+      if FileName <> '' then
+        Break;
+    end;
     if (FileName = '') or
        not ScaleImageFile(FileName, Job.MaxW, Job.MaxH, Job.Back, W, H, Pixels) then
     begin
@@ -729,6 +742,7 @@ begin
     Exit;
   FDirty := False;
   FCount := 0;
+  ForgetMissingImages;
   if FVT = nil then
   begin
     SetLength(FItems, 0);
@@ -979,12 +993,19 @@ begin
   Result := Mix(Mix(Back, Text, 7), Text, 12);
 end;
 
-//the image tab of the system named in ImageTabs, else its first image tab
-function TQPCardView.FindImageTab(Sys : TJMediaSystem) : TObject;
+//the image tabs of the system named in ImageTabs, in that order; if it has
+//none of them: its first image tab
+function TQPCardView.FindImageTabs(Sys : TJMediaSystem) : TArray<TObject>;
 var
   Names : TStringList;
   i, t : Integer;
   Tab : TJMediaTab;
+
+  function IsImageTab(aTab : TJMediaTab) : Boolean;
+  begin
+    Result := (aTab <> nil) and aTab.Enabled and (aTab.TabType in [jtabImages, jtabThumbnail]);
+  end;
+
 begin
   Result := nil;
   if Sys = nil then
@@ -998,19 +1019,22 @@ begin
       for t := 0 to Sys.TabCount - 1 do
       begin
         Tab := Sys.Tabs[t];
-        if (Tab <> nil) and Tab.Enabled and (Tab.TabType in [jtabImages, jtabThumbnail]) and
-           SameText(Tab.Caption, Trim(Names[i])) then
-          Exit(Tab);
+        if IsImageTab(Tab) and SameText(Tab.Caption, Trim(Names[i])) then
+        begin
+          Result := Result + [TObject(Tab)];
+          Break;
+        end;
       end;
   finally
     FreeAndNil(Names);
   end;
-  for t := 0 to Sys.TabCount - 1 do
-  begin
-    Tab := Sys.Tabs[t];
-    if (Tab <> nil) and Tab.Enabled and (Tab.TabType in [jtabImages, jtabThumbnail]) then
-      Exit(Tab);
-  end;
+  if Result = nil then
+    for t := 0 to Sys.TabCount - 1 do
+      if IsImageTab(Sys.Tabs[t]) then
+      begin
+        Result := [TObject(Sys.Tabs[t])];
+        Exit;
+      end;
 end;
 
 //what the cards First..Last still need goes to the loader (replaces what it
@@ -1021,8 +1045,9 @@ var
   Job : TCardJob;
   ROM : TQPRom;
   Sys : TJMediaSystem;
+  Tabs : TArray<TObject>;
   Tab : TJMediaTab;
-  i, n : Integer;
+  i, n, t : Integer;
   RomDir : String;
 begin
   if (FLoader = nil) or (FVT = nil) then
@@ -1031,7 +1056,7 @@ begin
   try
     for i := First to Last do
     begin
-      Job.Dirs := nil;
+      Job.Sources := nil;
       Job.Key := CardKey(i);
       if (Job.Key = '') or FCache.ContainsKey(Job.Key) then
         Continue;
@@ -1039,22 +1064,28 @@ begin
       Sys := nil;
       if Assigned(FOnGetMediaSystem) then
         Sys := FOnGetMediaSystem(Self, FItems[i]);
-      Tab := TJMediaTab(FindImageTab(Sys));
-      if Tab = nil then
+      Tabs := FindImageTabs(Sys);
+      if Tabs = nil then
       begin
-        //no image tab for this system: no picture (not asked again)
+        //no image tab for this system: no picture (until the list changes)
         StoreImage(Job.Key, nil);
         Continue;
       end;
-      Job.Filter := Tab.GetSearchFilter(ROM);
-      SetLength(Job.Dirs, Tab.Paths.Count);
-      for n := 0 to Tab.Paths.Count - 1 do
-        Job.Dirs[n] := Trim(Tab.Paths[n]);
-      if Tab.SearchInROMPath then
+      SetLength(Job.Sources, Length(Tabs));
+      for t := 0 to High(Tabs) do
       begin
-        RomDir := ExtractFilePath(ROM.Path);
-        if RomDir <> '' then
-          Job.Dirs := Job.Dirs + [RomDir];
+        Tab := TJMediaTab(Tabs[t]);
+        Job.Sources[t].Filter := Tab.GetSearchFilter(ROM);
+        Job.Sources[t].Dirs := nil;
+        SetLength(Job.Sources[t].Dirs, Tab.Paths.Count);
+        for n := 0 to Tab.Paths.Count - 1 do
+          Job.Sources[t].Dirs[n] := Trim(Tab.Paths[n]);
+        if Tab.SearchInROMPath then
+        begin
+          RomDir := ExtractFilePath(ROM.Path);
+          if RomDir <> '' then
+            Job.Sources[t].Dirs := Job.Sources[t].Dirs + [RomDir];
+        end;
       end;
       Job.MaxW := FImageW;
       Job.MaxH := FImageH;
@@ -1125,6 +1156,29 @@ begin
   begin
     FCache.Remove(Items[i].Key);
     Inc(i);
+  end;
+end;
+
+//'no picture' is not kept for good: after a change of the list (other folder,
+//filter...) those games are searched again.  A picture that could not be
+//read for a moment (file in use, system not known yet) comes back then.
+procedure TQPCardView.ForgetMissingImages;
+var
+  Keys : TList<String>;
+  Pair : TPair<String, TCardImage>;
+  Key : String;
+begin
+  if FCache = nil then
+    Exit;
+  Keys := TList<String>.Create;
+  try
+    for Pair in FCache do
+      if Pair.Value.Bmp = nil then
+        Keys.Add(Pair.Key);
+    for Key in Keys do
+      FCache.Remove(Key);
+  finally
+    FreeAndNil(Keys);
   end;
 end;
 
