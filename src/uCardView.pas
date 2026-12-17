@@ -1640,7 +1640,7 @@ end;
 procedure TQPCardView.PlaceInFilterBar(After : TControl; Slider : TTrackBar; SliderLabel : TLabel);
 var
   Measure : Vcl.Graphics.TBitmap;
-  W, i : Integer;
+  W, i, Gap : Integer;
   Ctrl, Last : TControl;
 begin
   if (After = nil) or (Slider = nil) or (SliderLabel = nil) then
@@ -1714,14 +1714,16 @@ begin
   end;
   FButton.Height := After.Height;
   FButton.Top := After.Top;
-  //a clear gap after the filter fields (as high as the fields: scales with them)
-  FButton.Left := After.Left + After.Width + After.Height;
+  //a clear gap after the filter fields and the same before the slider, so
+  //button and box sit in the middle (90 % of the fields' height: scales with them)
+  Gap := After.Height * 9 div 10;
+  FButton.Left := After.Left + After.Width + Gap;
   FImageBox.Left := FButton.Left + FButton.Width + 6;
   FImageBox.Top := After.Top + (After.Height - FImageBox.Height) div 2;
   SelectImageBox;
 
   //slider and label move on to the right
-  FSlider.Left := FImageBox.Left + FImageBox.Width + 6;
+  FSlider.Left := FImageBox.Left + FImageBox.Width + Gap;
   FSliderLabel.Left := FSlider.Left + FSlider.Width + 4;
   SyncFilterBar;
 end;
