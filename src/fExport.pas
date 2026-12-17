@@ -62,7 +62,7 @@ type
 implementation
 
 uses ShellAPI, Inifiles, fMain, uJUtilities,
-     JCLStrings, JCLFileUtils, uEmuList, uEmu, uRom, uRomUtils, uQPConst;
+     JCLStrings, JCLFileUtils, uEmuList, uEmu, uRom, uRomUtils, uQPConst, uFolderDialog;
 
 {$R *.DFM}
 
@@ -155,7 +155,7 @@ var
 begin
 
   //Set up the Dialog box with the appropriate options.
-  If SaveDialog.Execute = true then
+  If ExecuteFileDialog(SaveDialog) then
     if SaveDialog.filename <> '' then
       output := SaveDialog.FileName
     else

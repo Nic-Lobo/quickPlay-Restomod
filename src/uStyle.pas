@@ -25,6 +25,12 @@ type
   //a system colour (clWindow...) as the style has it, for things that QuickPlay
   //draws itself.  Without a style the colour stays as it is.
   function StyleColour(Colour : TColor) : TColor;
+  //the style paints only half of Windows' file dialogs (white list in a dark
+  //frame) and needs the old Windows XP ones for it.  Between these two calls
+  //dialogs are the normal ones of Windows.  Only for file dialogs: message
+  //boxes would lose the style too.  See uFolderDialog.
+  procedure SuspendStyledDialogs();
+  procedure ResumeStyledDialogs();
   //names of the styles in styles\ (file names without .vsf)
   procedure ListStyles(List : TStrings);
 
@@ -61,6 +67,9 @@ var
   //test switch (settings.ini [Windows] StyleListScrollBars=1): the lists keep
   //the scroll bars of the VCL style instead of the ones made here
   VTStyledScrollBars : Boolean = False;
+  //what SuspendStyledDialogs switched off
+  _DialogsSuspended : Boolean = False;
+  _SavedSystemHooks : TStyleManager.TSystemHooks;
 
 {-----------------------------------------------------------------------------}
 
@@ -901,6 +910,25 @@ end;
 
 {-----------------------------------------------------------------------------}
 { Colours and symbols }
+
+procedure SuspendStyledDialogs();
+begin
+  if _DialogsSuspended or not StyleActive then
+    Exit;
+  _SavedSystemHooks := TStyleManager.SystemHooks;
+  TStyleManager.SystemHooks := [];
+  _DialogsSuspended := True;
+end;
+
+procedure ResumeStyledDialogs();
+begin
+  if not _DialogsSuspended then
+    Exit;
+  TStyleManager.SystemHooks := _SavedSystemHooks;
+  _DialogsSuspended := False;
+end;
+
+{-----------------------------------------------------------------------------}
 
 function StyleColour(Colour : TColor) : TColor;
 begin

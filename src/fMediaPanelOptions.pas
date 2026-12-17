@@ -833,7 +833,7 @@ begin
     if (_CacheLastDir <> '') and (DirectoryExists(_CacheLastDir)) then
       OpenDlg.InitialDir := _CacheLastDir;
 
-    if (OpenDlg.execute) and (OpenDlg.FileName <> '') then
+    if ExecuteFileDialog(OpenDlg) and (OpenDlg.FileName <> '') then
     begin
       LstPaths.Items.Add(OpenDlg.FileName);
       _CacheLastDir := ExtractfilePath(OpenDlg.FileName);
@@ -2016,7 +2016,7 @@ begin
     Dlg.Filter := 'CSV files (*.csv)|*.csv';
     Dlg.DefaultExt := 'csv';
     Dlg.FileName := 'MediaPanelPaths.csv';
-    if not Dlg.Execute then
+    if not ExecuteFileDialog(Dlg) then
       Exit;
 
     Lines.Add('System;Tab;Type;Path;New path;Status');

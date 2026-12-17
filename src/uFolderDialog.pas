@@ -9,11 +9,16 @@ unit uFolderDialog;
     Directory property, so the calling code stays the same.
   - UseModernFolderDialogs(Form) makes the '...' button of every
     TJvDirectoryEdit on the form show the new dialog.  It's called for every
-    form that becomes active (see TMainFrm), so new forms need nothing. }
+    form that becomes active (see TMainFrm), so new forms need nothing.
+
+  File dialogs with a VCL style (dark mode): the style would show the old
+  Windows XP dialog, half dark and half white.  ExecuteFileDialog and
+  UseModernFileDialog (for TJvFilenameEdit, also done for every form that
+  becomes active) show the modern one, as without a style. }
 
 interface
 
-uses Classes, JvBrowseFolder;
+uses Classes, Windows, Dialogs, JvBrowseFolder, JvToolEdit;
 
 //shows the folder picker; Directory is the start folder and, if the user
 //pressed OK, the chosen folder.
@@ -22,12 +27,19 @@ function BrowseForFolder(var Directory : String; const Title : String = '') : Bo
 //like Dlg.Execute, with the new dialog.
 function ExecuteFolderDialog(Dlg : TJvBrowseForFolderDialog) : Boolean;
 
-//the '...' buttons of all TJvDirectoryEdits owned by Owner show the new dialog.
+//the '...' buttons of all TJvDirectoryEdits owned by Owner show the new dialog,
+//those of all TJvFilenameEdits the modern file dialog (see UseModernFileDialog).
 procedure UseModernFolderDialogs(Owner : TComponent);
+
+//like Dlg.Execute (open and save dialogs), never half painted by a VCL style.
+function ExecuteFileDialog(Dlg : TOpenDialog; ParentWnd : HWND = 0) : Boolean;
+
+//the same for the '...' button of a TJvFilenameEdit.
+procedure UseModernFileDialog(Edit : TJvFilenameEdit);
 
 implementation
 
-uses SysUtils, Controls, Dialogs, JvToolEdit;
+uses SysUtils, Controls, uStyle;
 
 type
   //sits on a TJvDirectoryEdit and shows the new dialog from its
@@ -38,6 +50,18 @@ type
     _OldBefore : TExecOpenDialogEvent;
   public
     procedure BeforeDialog(Sender : TObject; var AName : string; var AAction : Boolean);
+  end;
+
+  //sits on a TJvFilenameEdit: no style for dialogs while its dialog is open.
+  TJFileEditHook = class(TComponent)
+  private
+    _Edit : TJvFilenameEdit;
+    _OldBefore : TExecOpenDialogEvent;
+    _OldAfter : TExecOpenDialogEvent;
+    _Waiting : Boolean;  //the dialog is open, OnAfterDialog is ours
+  public
+    procedure BeforeDialog(Sender : TObject; var AName : string; var AAction : Boolean);
+    procedure AfterDialog(Sender : TObject; var AName : string; var AAction : Boolean);
   end;
 
 {-----------------------------------------------------------------------------}
@@ -130,6 +154,71 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+function ExecuteFileDialog(Dlg : TOpenDialog; ParentWnd : HWND = 0) : Boolean;
+begin
+  SuspendStyledDialogs();
+  try
+    if ParentWnd <> 0 then
+      Result := Dlg.Execute(ParentWnd)
+    else
+      Result := Dlg.Execute;
+  finally
+    ResumeStyledDialogs();
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure TJFileEditHook.BeforeDialog(Sender : TObject; var AName : string; var AAction : Boolean);
+begin
+  //the form's own OnBeforeDialog first, it may cancel
+  if Assigned(_OldBefore) then
+    _OldBefore(Sender, AName, AAction);
+  if not AAction then
+    Exit;
+
+  //JVCL always calls OnAfterDialog when the dialog is closed, also with Cancel.
+  //(taken over only now: some forms set their event late, in OnShow)
+  if not _Waiting then
+  begin
+    _OldAfter := _Edit.OnAfterDialog;
+    _Edit.OnAfterDialog := AfterDialog;
+    _Waiting := True;
+  end;
+  SuspendStyledDialogs();
+end;
+
+procedure TJFileEditHook.AfterDialog(Sender : TObject; var AName : string; var AAction : Boolean);
+begin
+  ResumeStyledDialogs();
+  _Edit.OnAfterDialog := _OldAfter;
+  _Waiting := False;
+  if Assigned(_OldAfter) then
+    _OldAfter(Sender, AName, AAction);
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure UseModernFileDialog(Edit : TJvFilenameEdit);
+var
+  Hook : TJFileEditHook;
+begin
+  //without a style it is the modern dialog anyway
+  if not StyleActive then
+    Exit;
+  //already done?
+  if Assigned(Edit.OnBeforeDialog) and
+     (TObject(TMethod(Edit.OnBeforeDialog).Data) is TJFileEditHook) then
+    Exit;
+
+  Hook := TJFileEditHook.Create(Edit); //freed with the edit
+  Hook._Edit := Edit;
+  Hook._OldBefore := Edit.OnBeforeDialog;
+  Edit.OnBeforeDialog := Hook.BeforeDialog;
+end;
+
+{-----------------------------------------------------------------------------}
+
 procedure UseModernFolderDialogs(Owner : TComponent);
 var
   i : Integer;
@@ -151,7 +240,9 @@ begin
       Hook._Edit := Edit;
       Hook._OldBefore := Edit.OnBeforeDialog;
       Edit.OnBeforeDialog := Hook.BeforeDialog;
-    end;
+    end
+    else if Owner.Components[i] is TJvFilenameEdit then
+      UseModernFileDialog(TJvFilenameEdit(Owner.Components[i]));
 end;
 
 end.

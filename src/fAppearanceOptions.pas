@@ -123,7 +123,7 @@ type
 
 implementation
 
-uses JCLStrings, fMain, IniFiles, uJVirtualTree, uQPMiscTypes, uSettings, uStyle;
+uses JCLStrings, fMain, IniFiles, uJVirtualTree, uQPMiscTypes, uSettings, uStyle, uFolderDialog;
 
 {$R *.dfm}
 
@@ -497,7 +497,7 @@ begin
       PicDlg.InitialDir := MainFrm.Settings.Paths.AppDir + 'images';
 
     PicDlg.Filter := 'GIF Images (*.gif)|*.gif|PNG Images (*.png)|*.png|Bitmap Images|*.bmp|All Files|*.*';
-    if PicDlg.Execute then
+    if ExecuteFileDialog(PicDlg) then
       if (PicDlg.FileName <> '') AND (fileexists(PicDlg.FileName)) then
         TxtBGImagePath.Text := PicDlg.FileName;
 

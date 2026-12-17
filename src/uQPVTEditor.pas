@@ -52,7 +52,7 @@ type
 implementation
 
 uses JvExMask, JvToolEdit, SysUtils, fMain, uEmuList, uQPConst,
-     ujMiscResourceStrs, ujPowerSchemes, ujProcesses;
+     ujMiscResourceStrs, ujPowerSchemes, ujProcesses, uFolderDialog;
 
 procedure TQPVTEdit.DoCustomEnd();
 begin
@@ -126,6 +126,7 @@ begin
     Parent := EditTree;
     OnKeyDown := EditKeyDown;
   end;
+  UseModernFileDialog(TJvFilenameEdit(FEdit));
 end;
 
 Procedure TQPVTEdit.CreateDirectoryEdit();

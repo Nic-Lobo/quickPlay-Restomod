@@ -42,7 +42,7 @@ type
 
 implementation
 
-uses fMain, uJUtilities, FindFile, uQPConst, ujMiscResourceStrs;
+uses fMain, uJUtilities, FindFile, uQPConst, ujMiscResourceStrs, uFolderDialog;
 
 {$R *.dfm}
 
@@ -208,7 +208,7 @@ begin
         try
 
           Picker.Filter := 'Zip Files (*.zip)|*.zip';
-          if Picker.Execute and FileExists(Picker.FileName) then
+          if ExecuteFileDialog(Picker) and FileExists(Picker.FileName) then
             SelectedFile := Picker.FileName
           else
           begin
