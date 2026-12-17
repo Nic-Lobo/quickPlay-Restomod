@@ -1641,9 +1641,25 @@ procedure TQPCardView.PlaceInFilterBar(After : TControl; Slider : TTrackBar; Sli
 var
   Measure : Vcl.Graphics.TBitmap;
   W, i : Integer;
+  Ctrl, Last : TControl;
 begin
   if (After = nil) or (Slider = nil) or (SliderLabel = nil) then
     Exit;
+  //After hidden (the folder box is): the last visible control left of it
+  if not After.Visible and (After.Parent <> nil) then
+  begin
+    Last := nil;
+    for i := 0 to After.Parent.ControlCount - 1 do
+    begin
+      Ctrl := After.Parent.Controls[i];
+      if Ctrl.Visible and (Ctrl.Left < After.Left) and (Ctrl <> Slider) and
+         (Ctrl <> SliderLabel) and (Ctrl <> FButton) and (Ctrl <> FImageBox) and
+         ((Last = nil) or (Ctrl.Left + Ctrl.Width > Last.Left + Last.Width)) then
+        Last := Ctrl;
+    end;
+    if Last <> nil then
+      After := Last;
+  end;
   if FSlider = nil then
   begin
     FSlider := Slider;
