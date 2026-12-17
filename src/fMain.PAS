@@ -4898,6 +4898,7 @@ begin
   _CardView.OnRun := CardViewRun;
   _CardView.OnPopup := CardViewPopup;
   _CardView.OnGetMediaSystem := CardViewMediaSystem;
+  _CardView.OnInfoKey := ToggleInfoText;
   _CardView.AddToMenu(View1, View1.IndexOf(N18));
 
   //only with a style (dark mode): what is disabled gets grey pictures, made

@@ -19,6 +19,11 @@ unit uCardView;
   ...\snaps is found as 'Snaps' too).  A system that has none of them: its
   first image tab.
 
+  Typing searches the games by name, as in the ROM list (the same pause ends
+  a search: IncrementalSearchTimeout of the list; the same letter again
+  goes on to the next game with it).  Space without a search: OnInfoKey
+  (the list shows/hides the game info with it).
+
   A game whose file is missing gets a red X on its picture, as the ROM list
   shows it (same check, ROM.Exists).  Only the paths and
   the search filter of that tab are read; the search itself and the loading
@@ -87,6 +92,10 @@ type
     FImageW, FImageH : Integer;  //size the cached pictures were made for
     FNoImage : Vcl.Graphics.TBitmap;  //noimagefound.png/.jpg at that size
     FNoImageTried : Boolean;
+    //quick search by typing
+    FSearch : String;
+    FSearchTick : Cardinal;
+    FOnInfoKey : TNotifyEvent;
     procedure SetActive(Value : Boolean);
     procedure SetCardWidth(Value : Integer);
     procedure EnsureItems;
@@ -127,6 +136,7 @@ type
     procedure Paint; override;
     procedure Resize; override;
     procedure KeyDown(var Key : Word; Shift : TShiftState); override;
+    procedure KeyPress(var Key : Char); override;
     procedure MouseDown(Button : TMouseButton; Shift : TShiftState; X, Y : Integer); override;
     procedure DblClick; override;
     function DoMouseWheel(Shift : TShiftState; WheelDelta : Integer;
@@ -157,11 +167,13 @@ type
     property OnPopup : TCardPopupEvent read FOnPopup write FOnPopup;
     //where the pictures of a game are (its system's media panel tabs)
     property OnGetMediaSystem : TCardMediaSystemEvent read FOnGetMediaSystem write FOnGetMediaSystem;
+    //Space without a quick search going on
+    property OnInfoKey : TNotifyEvent read FOnInfoKey write FOnInfoKey;
   end;
 
 implementation
 
-uses System.IniFiles, System.SyncObjs, System.Generics.Defaults,
+uses System.IniFiles, System.SyncObjs, System.Generics.Defaults, System.StrUtils,
      Winapi.GDIPAPI, Winapi.GDIPOBJ,
      uRom, uJVirtualTree, uStyle, uMediaTabClass, uMediaMiscTypes, uPngAlpha;
 
@@ -1526,6 +1538,77 @@ begin
     Exit;
   end;
   Key := 0;
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure TQPCardView.KeyPress(var Key : Char);
+var
+  Tick, Timeout : Cardinal;
+  i, n, Start : Integer;
+  Find : String;
+  SameLetter : Boolean;
+  ROM : TQPRom;
+begin
+  inherited KeyPress(Key);
+  if (Key < ' ') and (Key <> #8) then
+    Exit;
+  EnsureItems;
+
+  Tick := GetTickCount;
+  Timeout := 1000;
+  if FVT <> nil then
+    Timeout := FVT.IncrementalSearchTimeout;
+  if Tick - FSearchTick > Timeout then
+    FSearch := '';
+  FSearchTick := Tick;
+
+  //Backspace: one letter less
+  if Key = #8 then
+  begin
+    if FSearch <> '' then
+      Delete(FSearch, Length(FSearch), 1);
+    Key := #0;
+    Exit;
+  end;
+
+  //Space as the first key: as in the list (game info on/off)
+  if (Key = ' ') and (FSearch = '') then
+  begin
+    if Assigned(FOnInfoKey) then
+      FOnInfoKey(Self);
+    Key := #0;
+    Exit;
+  end;
+
+  FSearch := FSearch + Key;
+  Key := #0;
+  if FCount = 0 then
+    Exit;
+
+  //the same letter again ('sss'): the next game with that letter
+  SameLetter := (Length(FSearch) > 1) and (FSearch = StringOfChar(FSearch[1], Length(FSearch)));
+  if SameLetter then
+    Find := FSearch[1]
+  else
+    Find := FSearch;
+
+  //the selected game itself as long as it still fits, else the next that fits
+  Start := FSel;
+  if Start < 0 then
+    Start := 0
+  else if SameLetter or (Length(FSearch) = 1) then
+    Start := FSel + 1;
+  for n := 0 to FCount - 1 do
+  begin
+    i := (Start + n) mod FCount;
+    ROM := TQPRom(GetObject(FVT, FItems[i]));
+    if (ROM <> nil) and StartsText(Find, ROM.Name) then
+    begin
+      SelectIndex(i);
+      Exit;
+    end;
+  end;
 end;
 
 {-----------------------------------------------------------------------------}
