@@ -57,14 +57,8 @@ procedure TFrmROMData.FormCreate(Sender: TObject);
 var
   i : Integer;
 begin
-  //turn off all the silly tabs
-  for i := 0 to PgCustom.PageCount-1 do
-    PgCustom.Pages[i].TabVisible := False;
-
-  //set the active page index.
-  pgCustom.ActivePageIndex := 0;
-
-  //Create the options stringlist
+  //Create the options stringlist.  This comes first: changing the tabs below can
+  //make the list measure its texts at once (VTOptGetText)
   _Options := TStringList.Create;
 
   //add all the options.
@@ -76,6 +70,13 @@ begin
   _Options.Add(QP_ROM_YEAR);
   _Options.Add(QP_ROM_PLAYERS);
   _Options.Add(QP_ROM_COMMENT);
+
+  //turn off all the silly tabs
+  for i := 0 to PgCustom.PageCount-1 do
+    PgCustom.Pages[i].TabVisible := False;
+
+  //set the active page index.
+  pgCustom.ActivePageIndex := 0;
 end;
 
 procedure TFrmROMData.FormDestroy(Sender: TObject);
@@ -88,7 +89,12 @@ procedure TFrmROMData.VTOptGetText(Sender: TBaseVirtualTree;
   Node: PVirtualNode; Column: TColumnIndex; TextType: TVSTTextType;
   var CellText: string);
 begin
-  CellText := _Options[Node.Index];
+  //the list has no columns, so it asks for the texts to get its width as soon as
+  //it has a window - also while the form is being created or closed
+  if Assigned(_Options) and (Integer(Node.Index) < _Options.Count) then
+    CellText := _Options[Node.Index]
+  else
+    CellText := '';
 end;
 
 procedure TFrmROMData.BtnBeginClick(Sender: TObject);
@@ -147,7 +153,7 @@ begin
     else
       IncName := False;
 
-    aNode := VTOpt.GetFirst;
+    aNode := VTOpt.GetNext(aNode);
     if VTOpt.CheckState[aNode] = csCheckedNormal then
       IncCompany := True
     else
