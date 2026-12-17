@@ -14,8 +14,13 @@ unit uCardView;
   the scroll bar is a normal TScrollBar that the style draws.
 
   Pictures: from the image tabs of the media panel named in ImageTabs, in that
-  order (e.g. 'Titles;Snaps': a game without a title gets its snap); a system
-  that has none of them: its first image tab.  Only the paths and
+  order (e.g. 'Titles;Snaps': a game without a title gets its snap).  A name
+  is the tab's caption or the name of its media folder (tab 'ScreenShots' with
+  ...\snaps is found as 'Snaps' too).  A system that has none of them: its
+  first image tab.
+
+  A game whose file is missing gets a red X on its picture, as the ROM list
+  shows it (same check, ROM.Exists).  Only the paths and
   the search filter of that tab are read; the search itself and the loading
   run here, in a thread of their own (TCardLoader, GDI+), only for the cards
   that can be seen.  The scaled pictures are kept in a cache of their own
@@ -97,6 +102,7 @@ type
     procedure SelectIndex(Index : Integer);
     procedure ScrollToIndex(Index : Integer);
     procedure DrawCard(Index : Integer; const R : TRect);
+    procedure DrawMissingMark(const P : TRect);
     procedure BarScroll(Sender : TObject; ScrollCode : TScrollCode; var ScrollPos : Integer);
     procedure MenuClick(Sender : TObject);
     procedure VTStructureChange(Sender : TBaseVirtualTree; Node : PVirtualNode;
@@ -1006,6 +1012,28 @@ var
     Result := (aTab <> nil) and aTab.Enabled and (aTab.TabType in [jtabImages, jtabThumbnail]);
   end;
 
+  //the tab's caption, or the last folder of one of its paths (e.g. snaps)
+  function NameFits(aTab : TJMediaTab; const Name : String) : Boolean;
+  var
+    p : Integer;
+  begin
+    Result := SameText(aTab.Caption, Name);
+    if not Result then
+      for p := 0 to aTab.Paths.Count - 1 do
+        if SameText(ExtractFileName(ExcludeTrailingPathDelimiter(Trim(aTab.Paths[p]))), Name) then
+          Exit(True);
+  end;
+
+  function AlreadyIn(const List : TArray<TObject>; aTab : TJMediaTab) : Boolean;
+  var
+    k : Integer;
+  begin
+    Result := False;
+    for k := 0 to High(List) do
+      if List[k] = aTab then
+        Exit(True);
+  end;
+
 begin
   Result := nil;
   if Sys = nil then
@@ -1019,7 +1047,7 @@ begin
       for t := 0 to Sys.TabCount - 1 do
       begin
         Tab := Sys.Tabs[t];
-        if IsImageTab(Tab) and SameText(Tab.Caption, Trim(Names[i])) then
+        if IsImageTab(Tab) and NameFits(Tab, Trim(Names[i])) and not AlreadyIn(Result, Tab) then
         begin
           Result := Result + [TObject(Tab)];
           Break;
@@ -1258,6 +1286,31 @@ begin
   RequestImages(First, Last);
 end;
 
+//red circle with a white X in the top right corner of the picture
+procedure TQPCardView.DrawMissingMark(const P : TRect);
+var
+  D, X, Y, M : Integer;
+begin
+  D := FCardW div 9;
+  if D < 16 then
+    D := 16;
+  X := P.Right - D - 4;
+  Y := P.Top + 4;
+  M := D div 4;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := TColor(RGB(200, 30, 30));
+  Canvas.Pen.Style := psSolid;
+  Canvas.Pen.Width := 1;
+  Canvas.Pen.Color := clWhite;
+  Canvas.Ellipse(X, Y, X + D, Y + D);
+  Canvas.Pen.Width := 2;
+  Canvas.MoveTo(X + M, Y + M);
+  Canvas.LineTo(X + D - M, Y + D - M);
+  Canvas.MoveTo(X + D - M - 1, Y + M);
+  Canvas.LineTo(X + M - 1, Y + D - M);
+  Canvas.Pen.Width := 1;
+end;
+
 procedure TQPCardView.DrawCard(Index : Integer; const R : TRect);
 var
   ROM : TQPRom;
@@ -1318,6 +1371,18 @@ begin
   if Pic <> nil then
     Canvas.Draw(P.Left + (P.Width - Pic.Width) div 2,
                 P.Top + (P.Height - Pic.Height) div 2, Pic);
+
+  //game file missing: red X, as in the ROM list (same check, kept in the ROM)
+  if ROM.Exists = -1 then
+  begin
+    if FileExists(ROM.Path) or
+       ((ROM.MAMEname <> '') and DirectoryExists(ExtractFilePath(ROM.Path))) then
+      ROM.Exists := 1
+    else
+      ROM.Exists := 0;
+  end;
+  if ROM.Exists = 0 then
+    DrawMissingMark(P);
 
   //details: company, then year and language
   Info1 := ROM.Company;
