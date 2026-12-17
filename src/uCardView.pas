@@ -491,12 +491,15 @@ begin
   //themselves (the scroll bar below keeps its style)
   StyleElements := [];
 
+  //the scroll bar lies next to the cards (same parent), not on them: on them
+  //every paint of the cards (double buffered) went over it and it flashed
+  //(as with the lists' scroll bars in uStyle)
   FBar := TScrollBar.Create(Self);
   FBar.Kind := sbVertical;
-  FBar.Parent := Self;
+  FBar.Visible := False;
+  FBar.Parent := FVT.Parent;
   FBar.Align := alRight;
   FBar.TabStop := False;
-  FBar.Enabled := False;
   FBar.OnScroll := BarScroll;
 
   //(the ROM list uses neither event itself)
@@ -562,6 +565,9 @@ begin
     end;
     if AComponent = FMenuItem then
       FMenuItem := nil;
+    //(freed by its parent panel when the window closes)
+    if AComponent = FBar then
+      FBar := nil;
   end;
 end;
 
@@ -603,6 +609,7 @@ begin
   begin
     WasFocused := FVT.Focused;
     FDirty := True;
+    FBarCols := -1;   //the scroll bar is set up at the next paint
     Visible := True;
     BringToFront;
     FVT.Visible := False;
@@ -618,6 +625,8 @@ begin
   else
   begin
     WasFocused := Focused;
+    if FBar <> nil then
+      FBar.Visible := False;
     FVT.Visible := True;
     UpdateListScrollBars(FVT);
     Visible := False;
@@ -779,7 +788,7 @@ begin
   FPicH := (FCardW - 2 * PAD) * 3 div 4;
   FCardH := PAD + FPicH + PAD + FNameH + 2 * FInfoH + PAD;
 
-  W := ClientWidth - FBar.Width - GAP;
+  W := ClientWidth - GAP;
   FCols := W div (FCardW + GAP);
   if FCols < 1 then
     FCols := 1;
@@ -837,7 +846,7 @@ procedure TQPCardView.UpdateBar;
 var
   Content, Page : Integer;
 begin
-  if not HandleAllocated then
+  if not HandleAllocated or (FBar = nil) then
     Exit;
   Content := ContentHeight;
   Page := ClientHeight;
@@ -851,7 +860,7 @@ begin
   if FTopY < 0 then
     FTopY := 0;
 
-  if (Page > 0) and (Content > Page) then
+  if FActive and (Page > 0) and (Content > Page) then
   begin
     FBar.PageSize := 0;
     FBar.Min := 0;
@@ -860,15 +869,15 @@ begin
     FBar.LargeChange := Page;
     FBar.SmallChange := RowHeight div 4 + 1;
     FBar.Position := FTopY;
-    FBar.Enabled := True;
+    if not FBar.Visible then
+    begin
+      FBar.Visible := True;
+      //(left of an alRight control that is already there, e.g. the list's own)
+      FBar.Left := Parent.ClientWidth;
+    end;
   end
-  else
-  begin
-    FBar.Position := 0;
-    FBar.PageSize := 0;
-    FBar.Max := 0;
-    FBar.Enabled := False;
-  end;
+  else if FBar.Visible then
+    FBar.Visible := False;
 end;
 
 procedure TQPCardView.SetTopY(Value : Integer);
@@ -883,7 +892,7 @@ begin
   if Value = FTopY then
     Exit;
   FTopY := Value;
-  if FBar.Enabled and (FBar.Position <> FTopY) then
+  if (FBar <> nil) and FBar.Visible and (FBar.Position <> FTopY) then
     FBar.Position := FTopY;
   Invalidate;
 end;
@@ -929,6 +938,11 @@ begin
      FVT.Selected[Node] then
     Exit;
   FSel := Index;
+  //the cards are drawn now, before the list selects the game: the media panel
+  //is filled in the same step, and with a key held down Windows would not
+  //get round to drawing the cards until the key is let go
+  Invalidate;
+  Update;
   //selected in the list: the media panel and all actions follow it
   FSelecting := True;
   try
