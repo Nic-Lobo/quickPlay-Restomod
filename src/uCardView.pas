@@ -1675,7 +1675,10 @@ begin
 
   if FButton = nil then
   begin
+    //created hidden: at its first place (left, at 0) it left a line on the
+    //bar in classic mode; shown once it has its own place (below)
     FButton := TSpeedButton.Create(Self);
+    FButton.Visible := False;
     FButton.Parent := After.Parent;
     FButton.Hint := 'Card View / List (Ctrl+K)';
     FButton.ShowHint := True;
@@ -1684,6 +1687,7 @@ begin
   if FImageBox = nil then
   begin
     FImageBox := TComboBox.Create(Self);
+    FImageBox.Visible := False;
     FImageBox.Parent := After.Parent;
     FImageBox.Style := csDropDownList;
     FImageBox.Items.CommaText := IMAGE_TYPES;
@@ -1725,7 +1729,8 @@ begin
   //slider and label move on to the right
   FSlider.Left := FImageBox.Left + FImageBox.Width + Gap;
   FSliderLabel.Left := FSlider.Left + FSlider.Width + 4;
-  SyncFilterBar;
+  FButton.Visible := True;
+  SyncFilterBar;   //(shows the picture box with the cards)
   //controls were moved after the bar was first drawn: draw it all again, so no
   //leftovers of the old places stay on screen
   if After.Parent is TWinControl then
