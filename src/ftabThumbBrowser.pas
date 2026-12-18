@@ -170,7 +170,7 @@ begin
                       // the full path is stored in Hint, this is a hack because when you try to set the filename
                       // the component tries to load it as a picture - and its not a picture!
                       NewImg.Hint := ImgName;
-                      NewImg.Picture.Graphic := AExGraphic;
+                      NewImg.Picture.Graphic := AGraphic;
                       newImg.Caption := ImgName;
                     finally
                       FreeAndNil(AGraphic);
