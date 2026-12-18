@@ -226,6 +226,9 @@ Function TFrmMigrate.GetFixedString(inStr : String; ForType : TQPArea) : String;
 var
   f : Integer;
 begin
+  //no problem fits: the path stays as it is.  (Without this the result was
+  //undefined - the path of the entry before, or empty.)
+  Result := inStr;
 
   //check to see if we can use the cached value.
   if (_cached > -1) and (AnsiContainsText(inStr, Problist[_cached].ProbDir)) then
@@ -528,6 +531,35 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+//Length of the start that both paths have in common, up to the last '\' or ':'.
+//Does the same as PathCommonPrefix of the JCL, but that one reads one character
+//behind the end of the shorter path: a range check error if the JCL is compiled
+//with range checking, as QuickPlay is.
+function CommonPathLength(const Path1, Path2 : String) : Integer;
+var
+  i, MinLen, LastSep : Integer;
+begin
+  MinLen := Length(Path1);
+  if Length(Path2) < MinLen then
+    MinLen := Length(Path2);
+
+  Result := 0;
+  LastSep := 0;
+  for i := 1 to MinLen do
+  begin
+    if Path1[i] <> Path2[i] then
+    begin
+      Result := LastSep;
+      Exit;
+    end;
+    Result := i;
+    if (Path1[i] = '\') or (Path1[i] = ':') then
+      LastSep := i;
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
 //Give a list of paths, this function loops through the paths, pulls out the
 //common paths and adds only those common paths to the internet problem list.
 
@@ -560,7 +592,7 @@ begin
       begin
         //we are trying to find the common start between our variable
         //and each entry in the paths stringlist.
-        SamePos := PathCommonPrefix(TempDir, Paths[e]);
+        SamePos := CommonPathLength(TempDir, Paths[e]);
         //if there is a match then overwrite the temp variable with this match.
         If SamePos > 3 then
           TempDir := Copy(TempDir, 0, SamePos);
