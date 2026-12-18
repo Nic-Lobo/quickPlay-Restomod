@@ -277,8 +277,8 @@ var
   SI: TStartupInfo;
   PI: TProcessInformation;
   Proc: THandle;
-  zFileName: array[0..255] of Char;
-  zCurrPath: array[0..255] of Char;
+  CmdBuf: String;
+  PCurrDir: PChar;
   PResult : Dword;
   PriorInt : Integer;
 begin
@@ -294,7 +294,14 @@ begin
   SI.cb := SizeOf(SI);
   SI.dwFlags:= StartF_UseShowWindow;
   SI.wShowWindow := Visibility;
-  StrPCopy(zFileName, AppPath);
+  //CreateProcess may write into the command line, so it needs its own copy.
+  //(No fixed buffer: command lines with two paths get longer than 255 characters.)
+  CmdBuf := AppPath;
+  UniqueString(CmdBuf);
+  if CurrDir <> '' then
+    PCurrDir := PChar(CurrDir)
+  else
+    PCurrDir := nil;
 
   case Priority of
     jprRealtime    : PriorInt := REALTIME_PRIORITY_CLASS;
@@ -307,17 +314,9 @@ begin
       PriorInt := NORMAL_PRIORITY_CLASS;
   end;
 
-  if CurrDir <> '' then
-  Begin
-    StrPCopy(zCurrPath, CurrDir);
-    if not CreateProcess(nil, zFileName,
-        nil, nil, false, CREATE_NEW_PROCESS_GROUP+PriorInt, nil, zCurrPath, SI, PI) then
-      Result := 'Create process failed';
-  end
-  else
-    if not CreateProcess(nil, zFileName,
-        nil, nil, false, CREATE_NEW_PROCESS_GROUP+PriorInt, nil, nil, SI, PI) then
-      Result := 'Create process failed';
+  if not CreateProcess(nil, PChar(CmdBuf),
+      nil, nil, false, CREATE_NEW_PROCESS_GROUP+PriorInt, nil, PCurrDir, SI, PI) then
+    Result := 'Create process failed';
 
   Proc := PI.hProcess;
   CloseHandle(PI.hThread);
@@ -349,8 +348,8 @@ var
   SI: TStartupInfo;
   PI: TProcessInformation;
   Proc: THandle;
-  zFileName: array[0..255] of Char;
-  zCurrPath: array[0..255] of Char;
+  CmdBuf: String;
+  PCurrDir: PChar;
   PResult : Dword;
   PriorInt : Integer;
 begin
@@ -366,7 +365,14 @@ begin
   SI.cb := SizeOf(SI);
   SI.dwFlags:= StartF_UseShowWindow;
   SI.wShowWindow := Visibility;
-  StrPCopy(zFileName, AppPath);
+  //CreateProcess may write into the command line, so it needs its own copy.
+  //(No fixed buffer: command lines with two paths get longer than 255 characters.)
+  CmdBuf := AppPath;
+  UniqueString(CmdBuf);
+  if CurrDir <> '' then
+    PCurrDir := PChar(CurrDir)
+  else
+    PCurrDir := nil;
 
   case Priority of
     jprRealtime    : PriorInt := REALTIME_PRIORITY_CLASS;
@@ -379,17 +385,9 @@ begin
       PriorInt := NORMAL_PRIORITY_CLASS;
   end;
 
-  if CurrDir <> '' then
-  Begin
-    StrPCopy(zCurrPath, CurrDir);
-    if not CreateProcess(nil, zFileName,
-        nil, nil, false, CREATE_NEW_PROCESS_GROUP+PriorInt, nil, zCurrPath, SI, PI) then
-      Result := False;
-  end
-  else
-    if not CreateProcess(nil, zFileName,
-        nil, nil, false, CREATE_NEW_PROCESS_GROUP+PriorInt, nil, nil, SI, PI) then
-      Result := False;
+  if not CreateProcess(nil, PChar(CmdBuf),
+      nil, nil, false, CREATE_NEW_PROCESS_GROUP+PriorInt, nil, PCurrDir, SI, PI) then
+    Result := False;
 
   Proc := PI.hProcess;
   CloseHandle(PI.hThread);
