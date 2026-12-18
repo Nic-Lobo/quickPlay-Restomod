@@ -117,6 +117,18 @@ begin
 
         for i := 0 to FileList.Count-1 do
         begin
+          //the viewer keeps its items from the game before: empty them first.  Icons
+          //(e.g. of .url files) and zipped images have no FileName, so their picture
+          //and caption stayed if the next game's file was set to the same item.
+          NewImg := jvThumb.Items[i];
+          if (NewImg.Caption <> '') or (NewImg.FileName <> FileList[i]) then
+          begin
+            NewImg.FileName := '';
+            NewImg.Picture := nil;
+            NewImg.Caption := '';
+            NewImg.Hint := '';
+          end;
+
           if FileList.Names[i] <> '' then
           begin
             //the image is inside a zip file, in the format ZIPFILE=IMAGENAME
@@ -185,15 +197,13 @@ begin
             begin
               MyBmp := TBitmap.Create;
               try
+                // the full path is stored in Hint, this is a hack because when you try to set the filename
+                // the component tries to load it as a picture - and its not a picture!
+                // (also without an icon, so that the file has its name and can be opened)
+                NewImg.Hint := FileList[i];
+                NewImg.Caption := ExtractFileName(FileList[i]);
                 if ujFile.GetEXEIconAsBmp(MyBmp, FileList[i]) then
-                begin
-                  NewImg := jvThumb.Items[i];
-                  // the full path is stored in Hint, this is a hack because when you try to set the filename
-                  // the component tries to load it as a picture - and its not a picture!
-                  NewImg.Hint := FileList[i];
                   NewImg.Picture.Bitmap.Assign(myBmp);
-                  newImg.Caption := ExtractFileName(FileList[i]);
-                end;
               finally
                 FreeAndNil(MyBmp);
               end;
