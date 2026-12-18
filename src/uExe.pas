@@ -583,8 +583,7 @@ end;
 
 {-----------------------------------------------------------------------------}
 
-{ Starts a process with a command line of any length (RunProcess in
-  ujProcesses copies it into a 256 character buffer).
+{ Starts a tool and tells whether that worked.
   Waits for the process to end if the exe is set to do so. }
 Function TQPExe.StartToolProcess(const CmdLine, CurrDir : String) : Boolean;
 var
