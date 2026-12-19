@@ -308,7 +308,10 @@ begin
       if aAllowWrite then
         ImportOldCsv(Lines);
       if AddMissingSection(Lines, SECTION) then
+      begin
+        AddMissingSection(Lines, SECTION_CUSTOM);
         Changed := True;
+      end;
       if AddMissingSection(Lines, SECTION_ROLES) then
         Changed := True;
       if Changed and aAllowWrite then
