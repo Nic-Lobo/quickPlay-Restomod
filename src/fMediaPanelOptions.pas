@@ -1413,8 +1413,8 @@ begin
   Row := MakeRow(TabPopulate);
   with MakeButton(Row, 'Get global folders', BtnGetFoldersClick) do
   begin
-    Hint := 'Adds the media folders that are missing below (Utilities -> Media Folders)' + #13#10 +
-            'and shows the ones that are not among them.  Nothing is removed.';
+    Hint := 'Takes the folder names from Utilities -> Media Folders: sets the folders of' + #13#10 +
+            'the tabs, adds missing ones and shows the ones that are not among them.';
     ShowHint := True;
   end;
   MakeLabel(Row, 'Lines without a tab (=folder) are not used: enter the tab before the =.');
@@ -2156,21 +2156,27 @@ begin
     end;
 end;
 
-// the line of a media folder that has none yet: with the tab of the same name,
-// if there is one, else without a tab ('=boxes') - the user enters it.
+// the line of a media folder: with its tab (see MediaTabOf: titlescreens, titles,
+// ... -> Titles) or the tab of the same name.  Without a tab ('=fanart') if there
+// is none or the tab has a folder already - the user enters it.
 function TFrmMediaPanelOptions.PopulateLineFor(const aFolder : String) : String;
 var
   i : Integer;
+  aTab : String;
 begin
   Result := '=' + aFolder;
   if MS = nil then
     Exit;
   for i := 0 to MS.TabCount-1 do
-    if SameText(Trim(MS.Tabs[i].Name), aFolder) and (PopulateFolderOf(MS.Tabs[i].Name) = '') then
+  begin
+    aTab := Trim(MS.Tabs[i].Name);
+    if (SameText(aTab, MediaTabOf(aFolder)) or SameText(aTab, aFolder)) and
+       (PopulateFolderOf(aTab) = '') then
     begin
-      Result := Trim(MS.Tabs[i].Name) + '=' + aFolder;
+      Result := aTab + '=' + aFolder;
       Exit;
     end;
+  end;
 end;
 
 procedure TFrmMediaPanelOptions.GetPopulateAllFolders(List : TStrings);
@@ -2226,13 +2232,17 @@ begin
   end;
 end;
 
-// 'Get global folders': the two lists against the media folders.  Missing ones
-// are added, unknown ones are only shown; saved with OK as before.
+// 'Get global folders': the two lists against the media folders.
+// - lines without a tab get their tab
+// - tabs with a folder that is not among them (other names were chosen) get the
+//   new folder, after asking
+// - missing folders are added, other unknown ones are only shown
+// Saved with OK as before.
 procedure TFrmMediaPanelOptions.BtnGetFoldersClick(Sender: TObject);
 var
-  List, Global, Unknown : TStringList;
-  i, P, Added : Integer;
-  S : String;
+  List, Global, Unknown, OldNames, NewNames : TStringList;
+  i, k, P, Added, Filled : Integer;
+  S, aTab, aFolder : String;
 
   function Has(Lst : TStrings; const aName : String) : Boolean;
   var
@@ -2253,11 +2263,75 @@ begin
   end;
 
   Added := 0;
+  Filled := 0;
   List := TStringList.Create;
   Global := TStringList.Create;
   Unknown := TStringList.Create;
+  OldNames := TStringList.Create;
+  NewNames := TStringList.Create;
   try
     GetMediaFolders(Global);
+
+    //tabs whose folder has another name now: ask
+    S := '';
+    for i := 0 to MemPopMap.Lines.Count-1 do
+    begin
+      P := Pos('=', MemPopMap.Lines[i]);
+      if P = 0 then
+        Continue;
+      aTab := Trim(Copy(MemPopMap.Lines[i], 1, P-1));
+      aFolder := Trim(Copy(MemPopMap.Lines[i], P+1, MaxInt));
+      if (MediaFolderOfTab(aTab) <> '') and not Has(Global, aFolder) then
+      begin
+        OldNames.Add(aFolder);
+        NewNames.Add(MediaFolderOfTab(aTab));
+        List.Add(IntToStr(i));
+        S := S + #13#10 + aTab + '=' + aFolder + '   ->   ' + aTab + '=' + MediaFolderOfTab(aTab);
+      end;
+    end;
+    if S <> '' then
+      if MessageDlg('These tabs have other folders than the global ones.  Change them?' + #13#10 + S,
+                    mtConfirmation, [mbYes, mbNo], 0) = mrYes then
+      begin
+        for i := 0 to List.Count-1 do
+        begin
+          k := StrToInt(List[i]);
+          P := Pos('=', MemPopMap.Lines[k]);
+          MemPopMap.Lines[k] := Trim(Copy(MemPopMap.Lines[k], 1, P-1)) + '=' + NewNames[i];
+        end;
+        //the same folders without a tab are not needed any more
+        for i := MemPopMap.Lines.Count-1 downto 0 do
+        begin
+          S := Trim(MemPopMap.Lines[i]);
+          if (Copy(S, 1, 1) = '=') and Has(NewNames, Trim(Copy(S, 2, MaxInt))) then
+            MemPopMap.Lines.Delete(i);
+        end;
+        //the tab that gets all folders
+        for i := 0 to MemPopAll.Lines.Count-1 do
+          for k := 0 to OldNames.Count-1 do
+            if SameText(Trim(MemPopAll.Lines[i]), OldNames[k]) then
+            begin
+              if not Has(MemPopAll.Lines, NewNames[k]) then
+                MemPopAll.Lines[i] := NewNames[k];
+              Break;
+            end;
+        Inc(Filled, NewNames.Count);
+      end;
+    List.Clear;
+
+    //lines without a tab
+    for i := 0 to MemPopMap.Lines.Count-1 do
+    begin
+      S := Trim(MemPopMap.Lines[i]);
+      if (Copy(S, 1, 1) <> '=') or not Has(Global, Trim(Copy(S, 2, MaxInt))) then
+        Continue;
+      aFolder := Trim(Copy(S, 2, MaxInt));
+      if PopulateLineFor(aFolder) <> '=' + aFolder then
+      begin
+        MemPopMap.Lines[i] := PopulateLineFor(aFolder);
+        Inc(Filled);
+      end;
+    end;
 
     //the folders of the tabs
     for i := 0 to MemPopMap.Lines.Count-1 do
@@ -2292,12 +2366,14 @@ begin
         Inc(Added);
       end;
 
-    S := Format('%d folders added.', [Added]);
+    S := Format('%d tabs set, %d folders added.', [Filled, Added]);
     if Unknown.Count > 0 then
       S := S + #13#10#13#10 + 'Not among the media folders (nothing was changed there):' +
            #13#10 + Unknown.Text;
     ShowMessage(S);
   finally
+    FreeAndNil(NewNames);
+    FreeAndNil(OldNames);
     FreeAndNil(Unknown);
     FreeAndNil(Global);
     FreeAndNil(List);

@@ -43,6 +43,12 @@ function MediaFoldersKnown : Boolean;
 //the folder name for an ES-DE media type, '' if it has none
 function MediaFolderOf(const aType : String) : String;
 
+//the tab of the media panel for a folder name, and the folder name for a tab.
+//Which media type belongs to which tab is the set 'QuickPlay' of the window
+//(NAMES_QP), whatever names are chosen.  '' if there is none.
+function MediaTabOf(const aFolder : String) : String;
+function MediaFolderOfTab(const aTab : String) : String;
+
 //all folder names in the order of the file, each once.  PicturesOnly: without
 //manuals and videos.
 procedure GetMediaFolders(List : TStrings; PicturesOnly : Boolean = False);
@@ -131,6 +137,36 @@ end;
 function MediaFolderOf(const aType : String) : String;
 begin
   Result := Folders.Values[aType];
+end;
+
+function MediaTabOf(const aFolder : String) : String;
+var
+  i : Integer;
+begin
+  Result := '';
+  if aFolder = '' then
+    Exit;
+  for i := 0 to MEDIA_TYPE_COUNT-1 do
+    if SameText(MediaFolderOf(MEDIA_TYPES[i]), aFolder) then
+    begin
+      Result := NAMES_QP[i];
+      Exit;
+    end;
+end;
+
+function MediaFolderOfTab(const aTab : String) : String;
+var
+  i : Integer;
+begin
+  Result := '';
+  if aTab = '' then
+    Exit;
+  for i := 0 to MEDIA_TYPE_COUNT-1 do
+    if SameText(NAMES_QP[i], aTab) then
+    begin
+      Result := MediaFolderOf(MEDIA_TYPES[i]);
+      Exit;
+    end;
 end;
 
 procedure GetMediaFolders(List : TStrings; PicturesOnly : Boolean);
