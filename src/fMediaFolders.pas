@@ -3,9 +3,9 @@ unit fMediaFolders;
 { The names of the media folders (snaps, boxes, ...) and their tabs in the media
   panel, for QuickPlay and the bundled tools.  No names in the code, they come from:
 
-  dats\media_type_mapping.csv     the media types and their folders
-    ES_type;QP_type               screenshots;snaps  (nothing after the ; : not used)
-  dats\MediaFolders.ini           everything else about the types
+  dats\MediaFolders.ini
+    [MediaFolders]                media type = folder on drive (empty: not used);
+                                  this section has the list of the media types
     [MediaTabs]                   media type = tab, for Populate
     [Link]                        media type = 0: not linked by the tool Softlinks
     [Roles]                       e.g. manual=manuals: the folder for the manual icon
@@ -13,16 +13,16 @@ unit fMediaFolders;
     [Custom]                      media type = own folder name, kept while the
                                   folders are named like the tabs or types
 
-  Missing files are made from the defaults (MediaTypes_txt and MediaFolders_txt in
-  defaults.RES, see 'Defaults Resource').
+  If it is missing it is made from the default (MediaFolders_txt in defaults.RES,
+  see 'Defaults Resource').
 
   The window (TFrmMediaFolders) has a row for each media type; it is step 3 of the
-  welcome wizard and in the menu Utilities -> Media Folders.  It writes only these
-  two files: folders on disk, links and paths are not touched.
+  welcome wizard and in the menu Utilities -> Media Folders.  It writes only
+  this file: folders on disk, links and paths are not touched.
 
   Read once at start and after saving (LoadMediaFolders).  Used by Populate
   (fMediaPanelOptions), the Card View and the manual icon of the image tabs;
-  the tools Softlinks_QP_ES and missing_media read the files too.
+  the tools Softlinks_QP_ES and missing_media read the file too.
 
   The form is made at run time (no .dfm). }
 
@@ -33,7 +33,7 @@ uses Classes, Controls, Forms, StdCtrls;
 type
   TMediaNames = array of String;    //one per media type, in the order of MediaTypes
 
-//reads the files in aCfgDir (dats).  aAllowWrite: makes the missing ones
+//reads the file in aCfgDir (dats).  aAllowWrite: makes it if it is missing
 procedure LoadMediaFolders(const aCfgDir : String; aAllowWrite : Boolean);
 
 //False: no media type has a folder name
@@ -93,11 +93,9 @@ uses Windows, SysUtils, Graphics, Dialogs, IniFiles, ujWindowsMisc;
 
 const
   FILE_NAME = 'MediaFolders.ini';
-  CSV_NAME = 'media_type_mapping.csv';
-  FILE_RES = 'MediaFolders_txt';    //the defaults in defaults.RES
-  CSV_RES = 'MediaTypes_txt';
-  COL_TYPE = 'ES_type';
-  COL_FOLDER = 'QP_type';
+  FILE_RES = 'MediaFolders_txt';    //the default in defaults.RES
+  OLD_CSV = 'media_type_mapping.csv';
+  SECTION = 'MediaFolders';
   SECTION_TABS = 'MediaTabs';
   SECTION_LINKS = 'Link';
   SECTION_ROLES = 'Roles';
@@ -108,7 +106,7 @@ const
 
 var
   CfgDir : String = '';
-  Readable : Boolean = False;       //False: a file could not be read
+  Readable : Boolean = False;       //False: the file could not be read
   Folders : TStringList = nil;      //media type=folder
   Tabs : TStringList = nil;         //media type=tab
   Links : TStringList = nil;        //media type=0/1
@@ -117,124 +115,15 @@ var
 
 {-----------------------------------------------------------------------------}
 
-procedure LoadDefault(const aResource : String; Lines : TStrings);
+procedure LoadDefault(Lines : TStrings);
 var
   Stream : TResourceStream;
 begin
-  Stream := TResourceStream.Create(HInstance, aResource, 'TEXT');
+  Stream := TResourceStream.Create(HInstance, FILE_RES, 'TEXT');
   try
     Lines.LoadFromStream(Stream);
   finally
     FreeAndNil(Stream);
-  end;
-end;
-
-//reads a file in dats; if it is missing the default is used (and saved)
-procedure LoadLines(const aName, aResource : String; aAllowWrite : Boolean; Lines : TStrings);
-begin
-  Lines.Clear;
-  if FileExists(CfgDir + aName) then
-  try
-    Lines.LoadFromFile(CfgDir + aName);
-  except
-    on E : Exception do
-    begin
-      //e.g. open in another program.  The defaults could be wrong here: no names
-      Lines.Clear;
-      Readable := False;
-      MessageDlg('The media folders could not be read:' + #13#10 + E.Message, mtWarning, [mbOK], 0);
-    end;
-  end
-  else
-  begin
-    LoadDefault(aResource, Lines);
-    if aAllowWrite then
-    try
-      Lines.SaveToFile(CfgDir + aName);
-    except
-      //tried again at the next start
-    end;
-  end;
-end;
-
-//the cells of a line of the csv.  False: an empty line or a comment
-function SplitCsvLine(const aLine : String; Cells : TStringList) : Boolean;
-begin
-  Result := (Trim(aLine) <> '') and (Copy(Trim(aLine), 1, 1) <> '#');
-  Cells.Delimiter := ';';
-  Cells.StrictDelimiter := True;
-  Cells.DelimitedText := aLine;
-end;
-
-//the types and folders in the lines of the csv.  The columns are found by their names.
-procedure ReadCsv(Lines : TStrings; List : TStringList);
-var
-  Cells : TStringList;
-  i, ColType, ColFolder : Integer;
-  aFolder : String;
-begin
-  List.Clear;
-  Cells := TStringList.Create;
-  try
-    ColType := -1;
-    ColFolder := -1;
-    for i := 0 to Lines.Count-1 do
-    begin
-      if not SplitCsvLine(Lines[i], Cells) then
-        Continue;
-      if ColType = -1 then
-      begin
-        //the first line: the names of the columns
-        ColType := Cells.IndexOf(COL_TYPE);
-        ColFolder := Cells.IndexOf(COL_FOLDER);
-        if (ColType = -1) or (ColFolder = -1) then
-          Exit;
-        Continue;
-      end;
-      if (ColType >= Cells.Count) or (Trim(Cells[ColType]) = '') then
-        Continue;
-      aFolder := '';
-      if ColFolder < Cells.Count then
-        aFolder := Trim(Cells[ColFolder]);
-      if List.IndexOfName(Trim(Cells[ColType])) = -1 then
-        List.Add(Trim(Cells[ColType]) + '=' + aFolder);
-    end;
-  finally
-    FreeAndNil(Cells);
-  end;
-end;
-
-//sets the folders in the lines of the csv.  Everything else stays as it is.
-procedure SetCsvFolders(Lines, List : TStrings);
-var
-  Cells : TStringList;
-  i, ColType, ColFolder : Integer;
-begin
-  Cells := TStringList.Create;
-  try
-    ColType := -1;
-    ColFolder := -1;
-    for i := 0 to Lines.Count-1 do
-    begin
-      if not SplitCsvLine(Lines[i], Cells) then
-        Continue;
-      if ColType = -1 then
-      begin
-        ColType := Cells.IndexOf(COL_TYPE);
-        ColFolder := Cells.IndexOf(COL_FOLDER);
-        if (ColType = -1) or (ColFolder = -1) then
-          Exit;
-        Continue;
-      end;
-      if (ColType >= Cells.Count) or (List.IndexOfName(Trim(Cells[ColType])) = -1) then
-        Continue;
-      while Cells.Count <= ColFolder do
-        Cells.Add('');
-      Cells[ColFolder] := List.Values[Trim(Cells[ColType])];
-      Lines[i] := Cells.DelimitedText;
-    end;
-  finally
-    FreeAndNil(Cells);
   end;
 end;
 
@@ -254,11 +143,13 @@ begin
   end;
 end;
 
-//the lines of a section (with its name), without the empty ones at the end
+//the lines of a section (with its name), without the empty ones and the comments
+//at the end (they belong to the next section)
 procedure GetSection(Lines : TStrings; const aSection : String; List : TStrings);
 var
   i : Integer;
   InSection : Boolean;
+  S : String;
 begin
   List.Clear;
   InSection := False;
@@ -269,50 +160,173 @@ begin
     if InSection then
       List.Add(Lines[i]);
   end;
-  while (List.Count > 0) and (Trim(List[List.Count-1]) = '') do
+  while List.Count > 0 do
+  begin
+    S := Trim(List[List.Count-1]);
+    if (S <> '') and (S[1] <> ';') then
+      Break;
     List.Delete(List.Count-1);
+  end;
+end;
+
+//adds a section as in the default if there is none.  True: added
+function AddMissingSection(Lines : TStrings; const aSection : String) : Boolean;
+var
+  Defaults, Part : TStringList;
+begin
+  Defaults := TStringList.Create;
+  Part := TStringList.Create;
+  try
+    GetSection(Lines, aSection, Part);
+    Result := Part.Count = 0;
+    if Result then
+    begin
+      LoadDefault(Defaults);
+      GetSection(Defaults, aSection, Part);
+      Lines.Add('');
+      Lines.AddStrings(Part);
+    end;
+  finally
+    FreeAndNil(Part);
+    FreeAndNil(Defaults);
+  end;
+end;
+
+//sets Key=Value in the section of an ini file given as text.  Everything else
+//stays as it is (TMemIniFile would drop the comments).
+procedure SetIniValue(Lines : TStrings; const aSection, aKey, aValue : String);
+var
+  i, P, InsertAt : Integer;
+  InSection : Boolean;
+  S : String;
+begin
+  InSection := False;
+  InsertAt := -1;
+  for i := 0 to Lines.Count-1 do
+  begin
+    S := Trim(Lines[i]);
+    if S = '' then
+      Continue;
+    if S[1] = '[' then
+    begin
+      InSection := SameText(S, '[' + aSection + ']');
+      if InSection then
+        InsertAt := i + 1;
+      Continue;
+    end;
+    if (not InSection) or (S[1] = ';') then
+      Continue;
+    InsertAt := i + 1;
+    P := Pos('=', S);
+    if (P > 0) and SameText(Trim(Copy(S, 1, P-1)), aKey) then
+    begin
+      Lines[i] := aKey + '=' + aValue;
+      Exit;
+    end;
+  end;
+
+  if InsertAt = -1 then
+  begin
+    Lines.Add('');
+    Lines.Add('[' + aSection + ']');
+    Lines.Add(aKey + '=' + aValue);
+  end
+  else
+    Lines.Insert(InsertAt, aKey + '=' + aValue);
+end;
+
+//the folder names were in dats\media_type_mapping.csv (ES_type;QP_type) before:
+//takes them over once, the csv is renamed to .bak then.
+procedure ImportOldCsv(Lines : TStrings);
+var
+  Csv : TStringList;
+  i, P : Integer;
+  FileName : String;
+begin
+  FileName := CfgDir + OLD_CSV;
+  if not FileExists(FileName) then
+    Exit;
+  Csv := TStringList.Create;
+  try
+    try
+      Csv.LoadFromFile(FileName);
+      if Csv.Count > 0 then
+        Csv.Delete(0);              //names of the columns
+      for i := 0 to Csv.Count-1 do
+      begin
+        P := Pos(';', Csv[i]);
+        if (P > 1) and (Trim(Csv[i])[1] <> '#') then
+          SetIniValue(Lines, SECTION, Trim(Copy(Csv[i], 1, P-1)), Trim(Copy(Csv[i], P+1, MaxInt)));
+      end;
+      //the comment about the csv
+      for i := Lines.Count-1 downto 0 do
+        if (Copy(Trim(Lines[i]), 1, 1) = ';') and (Pos(OLD_CSV, Lines[i]) > 0) then
+          Lines.Delete(i);
+      Lines.SaveToFile(CfgDir + FILE_NAME);
+      SysUtils.DeleteFile(FileName + '.bak');
+      if not RenameFile(FileName, FileName + '.bak') then
+        raise Exception.Create(FileName + ' could not be renamed to .bak');
+    except
+      on E : Exception do
+        MessageDlg('The old names of the media folders could not be taken over:' + #13#10 +
+                   E.Message, mtWarning, [mbOK], 0);
+    end;
+  finally
+    FreeAndNil(Csv);
+  end;
 end;
 
 procedure LoadMediaFolders(const aCfgDir : String; aAllowWrite : Boolean);
 var
   Ini : TMemIniFile;
-  Lines, Defaults, Section : TStringList;
+  Lines : TStringList;
+  Changed : Boolean;
 begin
   CfgDir := IncludeTrailingPathDelimiter(aCfgDir);
   Readable := True;
   Lines := TStringList.Create;
-  Defaults := TStringList.Create;
-  Section := TStringList.Create;
   Ini := TMemIniFile.Create('');
   try
-    LoadLines(CSV_NAME, CSV_RES, aAllowWrite, Lines);
-    ReadCsv(Lines, Folders);
+    Changed := not FileExists(CfgDir + FILE_NAME);
+    if Changed then
+      LoadDefault(Lines)
+    else
+    try
+      Lines.LoadFromFile(CfgDir + FILE_NAME);
+    except
+      on E : Exception do
+      begin
+        //e.g. open in another program.  The defaults could be wrong here: no names
+        Lines.Clear;
+        Readable := False;
+        MessageDlg('The media folders could not be read:' + #13#10 + E.Message, mtWarning, [mbOK], 0);
+      end;
+    end;
 
-    LoadLines(FILE_NAME, FILE_RES, aAllowWrite, Lines);
-    //a file without roles: adds the default ones
-    GetSection(Lines, SECTION_ROLES, Section);
-    if Readable and (Section.Count = 0) then
+    if Readable then
     begin
-      LoadDefault(FILE_RES, Defaults);
-      GetSection(Defaults, SECTION_ROLES, Section);
-      Lines.Add('');
-      Lines.AddStrings(Section);
       if aAllowWrite then
+        ImportOldCsv(Lines);
+      if AddMissingSection(Lines, SECTION) then
+        Changed := True;
+      if AddMissingSection(Lines, SECTION_ROLES) then
+        Changed := True;
+      if Changed and aAllowWrite then
       try
         Lines.SaveToFile(CfgDir + FILE_NAME);
       except
         //tried again at the next start
       end;
     end;
+
     Ini.SetStrings(Lines);
+    ReadIniSection(Ini, SECTION, Folders);
     ReadIniSection(Ini, SECTION_TABS, Tabs);
     ReadIniSection(Ini, SECTION_LINKS, Links);
     ReadIniSection(Ini, SECTION_ROLES, Roles);
     ReadIniSection(Ini, SECTION_CUSTOM, OwnNames);
   finally
     FreeAndNil(Ini);
-    FreeAndNil(Section);
-    FreeAndNil(Defaults);
     FreeAndNil(Lines);
   end;
 end;
@@ -449,14 +463,14 @@ begin
     Exit;
   end;
 
-  //the files may have been changed by hand
+  //the file may have been changed by hand
   LoadMediaFolders(CfgDir, aAllowWrite);
   if not Readable then
     Exit;     //(was shown)
   if Folders.Count = 0 then
   begin
-    MessageDlg('There are no media types: ' + CfgDir + CSV_NAME + ' is empty ' +
-               '(columns ' + COL_TYPE + ';' + COL_FOLDER + ').', mtWarning, [mbOK], 0);
+    MessageDlg('There are no media types: the section [' + SECTION + '] in ' + CfgDir +
+               FILE_NAME + ' is empty.', mtWarning, [mbOK], 0);
     Exit;
   end;
   Frm := TFrmMediaFolders.CreateFor(aOwner, aTabs);
@@ -470,49 +484,6 @@ begin
 end;
 
 {-----------------------------------------------------------------------------}
-
-//sets Key=Value in the section of an ini file given as text.  Everything else
-//stays as it is (TMemIniFile would drop the comments).
-procedure SetIniValue(Lines : TStrings; const aSection, aKey, aValue : String);
-var
-  i, P, InsertAt : Integer;
-  InSection : Boolean;
-  S : String;
-begin
-  InSection := False;
-  InsertAt := -1;
-  for i := 0 to Lines.Count-1 do
-  begin
-    S := Trim(Lines[i]);
-    if S = '' then
-      Continue;
-    if S[1] = '[' then
-    begin
-      InSection := SameText(S, '[' + aSection + ']');
-      if InSection then
-        InsertAt := i + 1;
-      Continue;
-    end;
-    if (not InSection) or (S[1] = ';') then
-      Continue;
-    InsertAt := i + 1;
-    P := Pos('=', S);
-    if (P > 0) and SameText(Trim(Copy(S, 1, P-1)), aKey) then
-    begin
-      Lines[i] := aKey + '=' + aValue;
-      Exit;
-    end;
-  end;
-
-  if InsertAt = -1 then
-  begin
-    Lines.Add('');
-    Lines.Add('[' + aSection + ']');
-    Lines.Add(aKey + '=' + aValue);
-  end
-  else
-    Lines.Insert(InsertAt, aKey + '=' + aValue);
-end;
 
 //removes a section with its comments
 procedure DeleteSection(Lines : TStrings; const aSection : String);
@@ -894,21 +865,14 @@ procedure TFrmMediaFolders.SaveNames;
 const
   ZERO_ONE : array[Boolean] of String = ('0', '1');
 var
-  Lines, List : TStringList;
+  Lines : TStringList;
   i : Integer;
 begin
   Lines := TStringList.Create;
-  List := TStringList.Create;
   try
-    for i := 0 to High(FEdits) do
-      List.Add(Folders.Names[i] + '=' + Trim(FEdits[i].Text));
-    Lines.LoadFromFile(CfgDir + CSV_NAME);
-    SetCsvFolders(Lines, List);
-    Lines.WriteBOM := True;     //the tools read it as UTF-8
-    Lines.SaveToFile(CfgDir + CSV_NAME, TEncoding.UTF8);
-
-    Lines.Clear;
     Lines.LoadFromFile(CfgDir + FILE_NAME);
+    for i := 0 to High(FEdits) do
+      SetIniValue(Lines, SECTION, Folders.Names[i], Trim(FEdits[i].Text));
     for i := 0 to High(FEdits) do
       SetIniValue(Lines, SECTION_TABS, Folders.Names[i], TabOf(i));
     for i := 0 to High(FEdits) do
@@ -925,7 +889,6 @@ begin
     end;
     Lines.SaveToFile(CfgDir + FILE_NAME);
   finally
-    FreeAndNil(List);
     FreeAndNil(Lines);
   end;
 end;

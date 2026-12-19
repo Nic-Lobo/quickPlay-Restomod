@@ -69,10 +69,10 @@ Vorgaben für neue Installationen liegen in `src\Defaults Resource\` und werden 
 `src\defaults.RES` eingebunden (beides zusammen ändern).
 
 - `dats\CardView.ini` – Einstellungen der Card View (bewusst nicht in `settings.ini`).
-- Medienordner: **keine Medientypen und Ordnernamen im Code.** `dats\media_type_mapping.csv`
-  (Typ;Ordner) und `dats\MediaFolders.ini` (`[MediaTabs]`, `[Link]`, `[Roles]` z. B. `manual=manuals`,
-  `[Custom]` eigene Namen, solange eine Vorgabe gewählt ist). Jede Angabe steht nur in einer der Dateien.
-  Beide schreibt das Fenster „Media Folders“; fehlende entstehen aus `src\Defaults Resource\`.
+- Medienordner: **keine Medientypen und Ordnernamen im Code.** `dats\MediaFolders.ini`
+  (`[MediaFolders]` Typ=Ordner, zugleich die Liste der Medientypen, `[MediaTabs]`, `[Link]`,
+  `[Roles]` z. B. `manual=manuals`, `[Custom]` eigene Namen, solange eine Vorgabe gewählt ist).
+  Geschrieben vom Fenster „Media Folders“; fehlt sie, entsteht sie aus `src\Defaults Resource\`.
   Fenster und Lesen in `fMediaFolders.pas`; gilt für Populate,
   Card View, Handbuch-Icon, Softlinks, missing_media. MixImages arbeitet bewusst unabhängig davon
   (`snaps`, `boxes`, `carts` fest, Ausgabeordner in `miximages.ini`). Abweichungen melden, nichts annehmen.

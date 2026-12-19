@@ -23,8 +23,7 @@ CONTENTS
   ..\system_mapping.csv        central table in the tools folder (used by all tools):
                                QP system (column QP_name) -> ES short name (column ES_name);
                                systems without an ES counterpart have an empty ES_name
-  <QP>\dats\media_type_mapping.csv
-                               ES-DE media type (ES_type) -> QP media folder (QP_type),
+  <QP>\dats\MediaFolders.ini   [MediaFolders] ES-DE media type = QP media folder,
                                set in QuickPlay: Utilities -> Media Folders
   check_mapping.bat            compares the mapping with dats\systems.dat and shows
                                systems that differ (e.g. after renaming); changes nothing,
@@ -85,7 +84,7 @@ For each entry:
      systeminfo.txt is copied into the ROM folder first.
   4. Media: <ES>\ES-DE\downloaded_media\<ES_name>\<type> -> QP folder
      The types and folders are the ones set in QuickPlay (Utilities -> Media
-     Folders, saved in dats\media_type_mapping.csv), e.g.:
+     Folders, saved in dats\MediaFolders.ini), e.g.:
 
        ES-DE type      QP folder
        3dboxes         3dboxes

@@ -5,8 +5,8 @@ Since 4.8.0 beta 2
   Card View, the manual icon and the tools Softlinks and Missing Media.
   For each media type: the tab of the media panel, the folder, and
   whether Softlinks links it. Own folders or the ones of another frontend.
-  Types and folders are in dats\media_type_mapping.csv (was in
-  tools\Softlinks_QP_ES), tabs and links in dats\MediaFolders.ini
+  Everything is in dats\MediaFolders.ini (was media_type_mapping.csv
+  in tools\Softlinks_QP_ES)
 * Softlinks: folders that are already in ES-DE are not touched
 * Populate settings: "Get Media Folders"; no fixed default folders any more
 * MixImages: the output folder can be set (default: miximages, was the fixed
