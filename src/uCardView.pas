@@ -230,7 +230,6 @@ const
   //choices of the picture box (tab caption or media folder, see FindImageTabs)
   //as long as the media folders are not set (dats\MediaFolders.ini)
   IMAGE_TYPES = 'Titles,Snaps,Boxes,Carts,Backs,MixImages';
-  MIX_IMAGES = 'MixImages';   //always there: found by the tab's name
   MAX_CACHE = 300;        //pictures kept (about 100 KB each at the default size)
 
 {-----------------------------------------------------------------------------}
@@ -1775,7 +1774,7 @@ begin
     Result := 'Snaps';
 end;
 
-//the choices: the media folders with pictures, and the MixImages tab
+//the choices: the media folders with pictures
 procedure TQPCardView.FillImageBox;
 var
   Names : TStringList;
@@ -1790,7 +1789,6 @@ begin
   Names := TStringList.Create;
   try
     GetMediaFolders(Names, True);
-    Names.Add(MIX_IMAGES);
     FImageBox.Items.Assign(Names);
   finally
     FreeAndNil(Names);
@@ -1837,7 +1835,7 @@ begin
   if p > 0 then
     First := Copy(First, 1, p - 1);
   First := Trim(First);
-  Found := SameText(First, MIX_IMAGES);
+  Found := MediaFolderOfTab(First) <> '';   //the name of a tab is found too
   Names := TStringList.Create;
   try
     GetMediaFolders(Names, True);

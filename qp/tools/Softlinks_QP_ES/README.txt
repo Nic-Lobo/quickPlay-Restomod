@@ -24,7 +24,7 @@ CONTENTS
                                QP system (column QP_name) -> ES short name (column ES_name);
                                systems without an ES counterpart have an empty ES_name
   ..\..\dats\MediaFolders.ini  ES-DE media type = QP media folder; set in QuickPlay with
-                               Utilities -> Media Folders; empty = not linked
+                               Utilities -> Media Folders
   check_mapping.bat            compares the mapping with dats\systems.dat and shows
                                systems that differ (e.g. after renaming); changes nothing,
                                the result is also in check_mapping.log
@@ -96,10 +96,14 @@ For each entry:
        screenshots     snaps
        titlescreens    titles
        videos          videos
-       miximages       (empty = not linked)
+       miximages       miximages
 
      To use other QP folder names: QuickPlay, Utilities -> Media Folders.
-     Types that are not in the file, or have an empty name, are not linked.
+     Types that are not in the file, have an empty name or no tick at "Link to
+     ES-DE" ([LinkToES] type=0) are not linked. A link made before stays: the
+     test run shows it, delete it by hand (only the link).
+     ES-DE can write into linked folders: if it creates its own miximages, it
+     can overwrite the ones of the tool MixImages. Remove the tick to avoid it.
      Missing QP folders are created.
 
   Choice of the media folder below <MediaDir>\<System>\ :

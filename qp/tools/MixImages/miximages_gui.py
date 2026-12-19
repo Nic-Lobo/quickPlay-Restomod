@@ -157,7 +157,7 @@ class EditorApp:
         self.system = system
         self.store = mx.LayoutStore()
         self.folders = folders
-        self.media = mx.MediaSet(base_folder, folders, self.store.output_folder())
+        self.media = mx.MediaSet(base_folder, folders)
         self.layout, self.source = self.store.layout_for_system(system)
         self.saved_layout = dict(self.layout)
 
@@ -291,13 +291,6 @@ class EditorApp:
         self.info_label = ttk.Label(gen, text=f"Folder: {self.media.output}",
                                     wraplength=320, foreground="#555555")
         self.info_label.grid(row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
-        output = ttk.Frame(gen)
-        output.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(4, 0))
-        output.columnconfigure(0, weight=1)
-        self.output_label = ttk.Label(output, text=f"Output folder: {self.media.output.name}")
-        self.output_label.grid(row=0, column=0, sticky="w")
-        ttk.Button(output, text="Change...", command=self.change_output).grid(
-            row=0, column=1, sticky="e")
 
     def fit_window(self) -> None:
         """Window as high as the side panel needs (but not higher than the screen)."""
@@ -875,52 +868,20 @@ class EditorApp:
 
     # --- generating ---
 
-    def change_output(self) -> None:
-        """Name of the output folder, for all systems (saved in miximages.ini)."""
-        if self.worker is not None and self.worker.is_alive():
-            messagebox.showinfo(TITLE, "Mix images are being created. Please wait or stop first.")
-            return
-        name = simpledialog.askstring(
-            TITLE, "Name of the folder for the mix images (for all systems),\n"
-            f"next to the folder {self.folders['screen']}.  Default: {mx.DEFAULT_OUTPUT}",
-            initialvalue=self.media.output.name, parent=self.root)
-        if name is None:
-            return
-        name = name.strip() or mx.DEFAULT_OUTPUT
-        problem = mx.check_output_name(name, self.folders)
-        if problem:
-            messagebox.showerror(TITLE, problem)
-            return
-        try:
-            self.store.save_output_folder(name)
-        except OSError as error:
-            messagebox.showerror(TITLE, f"Could not save miximages.ini:\n{error}")
-            return
-        self.media.output = self.media.base / name
-        self.output_label.config(text=f"Output folder: {name}")
-        self.set_info(f"Folder: {self.media.output}")
-        note = mx.output_note(name, self.folders)
-        if note:
-            messagebox.showwarning(TITLE, note)
-
     def generate(self) -> None:
         keys = self.media.keys()
         if not keys:
             messagebox.showinfo(TITLE, "There are no screenshots in the folder "
                                 f"{self.media.folders['screen']}.")
             return
-        problem = mx.check_output_name(self.media.output.name, self.folders)
-        if problem:
-            messagebox.showerror(TITLE, f"Output folder: {problem}")
-            return
         if not self.ask_save_changes():
             return
         text = (f"Create the mix images of {len(keys)} games in\n{self.media.output}?")
         if self.media.output.is_dir():
             text += "\n\nExisting images with the same name are overwritten."
-        note = mx.output_note(self.media.output.name, self.folders)
+        note = mx.output_note(self.folders)
         if note:
-            text += f"\n\nWarning: {note}"
+            text += f"\n\nNote: {note}"
         if not messagebox.askyesno(TITLE, text):
             return
         self.stop_flag.clear()

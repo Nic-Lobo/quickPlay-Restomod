@@ -70,7 +70,7 @@ Vorgaben für neue Installationen liegen in `src\Defaults Resource\` und werden 
 
 - `dats\CardView.ini` – Einstellungen der Card View (bewusst nicht in `settings.ini`).
 - `dats\MediaFolders.ini` – Namen der Medienordner (`[MediaFolders]` ES-Medientyp=Ordner,
-  `[MediaTabs]` ES-Medientyp=Tab für Populate), Fenster und
+  `[MediaTabs]` ES-Medientyp=Tab für Populate, `[LinkToES]` ES-Medientyp=0/1 für Softlinks), Fenster und
   Lesen in `fMediaFolders.pas`; gilt für Populate, Card View, Handbuch-Icon, Softlinks, MixImages,
   missing_media. Zuordnungen nur aus den Einstellungen, Abweichungen melden, nichts annehmen.
   `[MissingMedia] ExtraFolders` nur für missing_media.

@@ -9,6 +9,9 @@ unit fMediaFolders;
     [MediaTabs]           ES-DE media type = tab of the media panel, for Populate
     covers=Box            (nothing after the = : no tab)
     ...
+    [LinkToES]            ES-DE media type = 0: not linked to ES-DE by the tool
+    miximages=0           Softlinks (1 or no entry: linked)
+    ...
     [MissingMedia]        only for the tool missing_media, see the comment there
 
   The window (TFrmMediaFolders) offers two sets of names and own ones; it is
@@ -71,6 +74,7 @@ type
     FTabs : TStringList;            //the tabs that can be chosen
     FCombos : array[0..MEDIA_TYPE_COUNT-1] of TComboBox;
     FEdits : array[0..MEDIA_TYPE_COUNT-1] of TEdit;
+    FLinks : array[0..MEDIA_TYPE_COUNT-1] of TCheckBox;
     FCustom : TMediaFolderNames;    //own names (kept while a set is shown)
     FShowing : Boolean;             //the fields are being filled
     procedure BuildControls;
@@ -97,27 +101,28 @@ const
   FILE_NAME = 'MediaFolders.ini';
   SECTION = 'MediaFolders';
   SECTION_TABS = 'MediaTabs';
+  SECTION_LINKS = 'LinkToES';
   NO_TAB = '(none)';
   MISSING_TAB = ' (missing)';
 
   //the tabs as long as none were chosen (same order as MEDIA_TYPES)
   DEFAULT_TABS : TMediaFolderNames =
-    ('ScreenShots', 'Titles', 'Box', 'Back', 'Cart', '', '', '', 'Marquees', '', '');
+    ('ScreenShots', 'Titles', 'Box', 'Back', 'Cart', '', '', '', 'Marquees', '', 'MixImages');
 
   //the ES-DE names, and the start values of own names (same order).  The set
-  //'QuickPlay' is made of the chosen tabs, see NamesLikeTabs.  miximages is empty
-  //in all of them: the tool MixImages has its own output folder, which is not
-  //linked to ES-DE.
+  //'QuickPlay' is made of the chosen tabs, see NamesLikeTabs.  The tool MixImages
+  //saves its pictures in the folder of miximages.
   NAMES_ES : TMediaFolderNames =
     ('screenshots', 'titlescreens', 'covers', 'backcovers', 'physicalmedia',
-     '3dboxes', 'fanart', 'manuals', 'marquees', 'videos', '');
+     '3dboxes', 'fanart', 'manuals', 'marquees', 'videos', 'miximages');
   NAMES_CUSTOM : TMediaFolderNames =
     ('snaps', 'titles', 'boxes', 'backs', 'carts',
-     '3dboxes', 'fanart', 'manuals', 'marquees', 'videos', '');
+     '3dboxes', 'fanart', 'manuals', 'marquees', 'videos', 'miximages');
 
 var
   Folders : TStringList = nil;      //media type=folder, as in the file
   Tabs : TStringList = nil;         //media type=tab, as in the file
+  Links : TStringList = nil;        //media type=0/1, as in the file
 
 {-----------------------------------------------------------------------------}
 
@@ -129,6 +134,7 @@ var
 begin
   Folders.Clear;
   Tabs.Clear;
+  Links.Clear;
   if not FileExists(IncludeTrailingPathDelimiter(aCfgDir) + FILE_NAME) then
     Exit;
   Keys := TStringList.Create;
@@ -142,6 +148,10 @@ begin
       Ini.ReadSection(SECTION_TABS, Keys);
       for i := 0 to Keys.Count-1 do
         Tabs.Add(Trim(Keys[i]) + '=' + Trim(Ini.ReadString(SECTION_TABS, Keys[i], '')));
+      Keys.Clear;
+      Ini.ReadSection(SECTION_LINKS, Keys);
+      for i := 0 to Keys.Count-1 do
+        Links.Add(Trim(Keys[i]) + '=' + Trim(Ini.ReadString(SECTION_LINKS, Keys[i], '')));
     finally
       FreeAndNil(Ini);
     end;
@@ -321,10 +331,13 @@ begin
   Lines.Add('; ES-DE media type = tab of the media panel, for Populate (empty: no tab)');
   Lines.Add('[' + SECTION_TABS + ']');
   Lines.Add('');
+  Lines.Add('; ES-DE media type = linked to ES-DE by the tool Softlinks (1) or not (0)');
+  Lines.Add('[' + SECTION_LINKS + ']');
+  Lines.Add('');
   Lines.Add('[MissingMedia]');
   Lines.Add('; Only used by the tool missing_media: further folders to check.');
   Lines.Add('; Not used by QuickPlay, not linked to ES-DE. Separate them with ;');
-  Lines.Add('; e.g. ExtraFolders=miximages;maps');
+  Lines.Add('; e.g. ExtraFolders=maps;flyers');
   Lines.Add('ExtraFolders=');
 end;
 
@@ -425,14 +438,14 @@ begin
   for i := 0 to MEDIA_TYPE_COUNT-1 do
   begin
     Result[i] := NAMES_ES[i];
-    if (NAMES_ES[i] <> '') and (TabOf(i) <> '') then
+    if TabOf(i) <> '' then
       Result[i] := TabOf(i);
   end;
 end;
 
 procedure TFrmMediaFolders.BuildControls;
 var
-  Unit1, Margin, TabLeft, EditLeft, Y, RowH, i, W : Integer;
+  Unit1, Margin, TabLeft, EditLeft, LinkLeft, Y, RowH, i, W : Integer;
   F : TFont;
   Lbl : TLabel;
   Btn : TButton;
@@ -474,10 +487,11 @@ begin
   if Unit1 < 11 then
     Unit1 := 11;
   Margin := Unit1 + 2;
-  W := Unit1 * 42;
+  W := Unit1 * 51;
   RowH := Unit1 * 2 + 4;
   TabLeft := Margin + Unit1 * 12;
   EditLeft := Margin + Unit1 * 27;
+  LinkLeft := Margin + Unit1 * 42;
   ClientWidth := W + 2 * Margin;
 
   Y := Margin;
@@ -498,7 +512,9 @@ begin
   Lbl.Font.Style := [fsBold];
   Lbl := AddLabel('Tab in QuickPlay', TabLeft, Y, EditLeft - TabLeft, 1);
   Lbl.Font.Style := [fsBold];
-  Lbl := AddLabel('Folder on drive', EditLeft, Y, W + Margin - EditLeft, 1);
+  Lbl := AddLabel('Folder on drive', EditLeft, Y, LinkLeft - EditLeft, 1);
+  Lbl.Font.Style := [fsBold];
+  Lbl := AddLabel('Link to ES-DE', LinkLeft, Y, W + Margin - LinkLeft, 1);
   Lbl.Font.Style := [fsBold];
   Inc(Y, Unit1 * 2);
 
@@ -513,16 +529,23 @@ begin
     FCombos[i].OnChange := ComboChange;
     FEdits[i] := TEdit.Create(Self);
     FEdits[i].Parent := Self;
-    FEdits[i].SetBounds(EditLeft, Y, W + Margin - EditLeft, FEdits[i].Height);
+    FEdits[i].SetBounds(EditLeft, Y, LinkLeft - EditLeft - Unit1, FEdits[i].Height);
     FEdits[i].OnChange := EditChange;
+    FLinks[i] := TCheckBox.Create(Self);
+    FLinks[i].Parent := Self;
+    FLinks[i].Caption := '';
+    FLinks[i].Checked := Links.Values[MEDIA_TYPES[i]] <> '0';
+    FLinks[i].SetBounds(LinkLeft, Y + 2, Unit1 * 2, Unit1 * 3 div 2);
     Inc(Y, RowH);
   end;
 
-  Lbl := AddLabel('Empty folder: the type is not used and not linked to ES-DE.  Only the names are ' +
-                  'saved: folders on disk, links and paths in the media panel are not renamed.',
-                  Margin, Y + 4, W, 3);
+  Lbl := AddLabel('Link to ES-DE: used by the tool Softlinks.  ES-DE can write into linked folders, ' +
+                  'e.g. its own miximages over the ones of the tool MixImages.' + #13#10 +
+                  'Empty folder: the type is not used.  Only the settings are saved: folders on ' +
+                  'disk, links and paths in the media panel are not changed.',
+                  Margin, Y + 4, W, 4);
   Lbl.Font.Color := clGrayText;
-  Inc(Y, Unit1 * 5);
+  Inc(Y, Unit1 * 13 div 2);
 
   Btn := TButton.Create(Self);
   Btn.Parent := Self;
@@ -654,6 +677,11 @@ begin
       SetIniValue(Lines, SECTION, MEDIA_TYPES[i], Trim(FEdits[i].Text));
     for i := 0 to MEDIA_TYPE_COUNT-1 do
       SetIniValue(Lines, SECTION_TABS, MEDIA_TYPES[i], TabOf(i));
+    for i := 0 to MEDIA_TYPE_COUNT-1 do
+      if FLinks[i].Checked then
+        SetIniValue(Lines, SECTION_LINKS, MEDIA_TYPES[i], '1')
+      else
+        SetIniValue(Lines, SECTION_LINKS, MEDIA_TYPES[i], '0');
     Lines.SaveToFile(FFileName);
   finally
     FreeAndNil(Lines);
@@ -679,8 +707,10 @@ end;
 initialization
   Folders := TStringList.Create;
   Tabs := TStringList.Create;
+  Links := TStringList.Create;
 
 finalization
+  FreeAndNil(Links);
   FreeAndNil(Tabs);
   FreeAndNil(Folders);
 

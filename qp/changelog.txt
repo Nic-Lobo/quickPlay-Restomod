@@ -4,10 +4,11 @@ Since 4.8.0 beta 2
   names of the media folders are set in one place (dats\MediaFolders.ini)
   and used by Populate, Card View, the manual icon and the tools Softlinks,
   MixImages and Missing Media. Choose the QuickPlay tab names, the ES-DE
-  names or own ones, and the tab of the media panel for each media type
+  names or own ones, the tab of the media panel for each media type, and
+  whether Softlinks links it to ES-DE
 * Populate settings: "Get folders from .ini"; no fixed default folders any more
-* MixImages: the output folder can be set (default: miximages, was the fixed
-  name mix3images)
+* MixImages: saves in the folder set for miximages (was the fixed name
+  mix3images)
 * Own files of the tools (paths.ini, system_mapping.csv, ...) come as
   tools\defaults and are only copied if they are missing: updating does
   not reset them

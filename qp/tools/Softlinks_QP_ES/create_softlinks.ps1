@@ -14,8 +14,8 @@
     3. Link ES\ROMs\<short> -> ROM folder (systeminfo.txt is copied into the ROM folder first)
     4. Link ES\downloaded_media\<short>\<type> -> <MediaDir>\<System>\<Set>\<qp type>
        (types and QP folder names from <QP>\dats\MediaFolders.ini, set in QuickPlay with
-       Utilities -> Media Folders; missing QP folders are created; types with an empty name
-       or not in the file are not linked, e.g. miximages)
+       Utilities -> Media Folders; missing QP folders are created; types without a folder name
+       or without the tick 'Link to ES-DE' are not linked)
 
   Existing links (junction or /D symlink) are removed and created again (only the link, never the target).
   Empty ES folders are deleted, non-empty ones are renamed to <name>_old and reported.
@@ -70,6 +70,7 @@ function Read-ToolPaths([string]$Dir) {
 }
 function Read-MediaFolders([string]$File) {
     # [MediaFolders] of dats\MediaFolders.ini (written by QuickPlay): ES-DE media type -> QP folder name
+    # [LinkToES]: ES-DE media type = 0 -> $NotLinked
     $r = [ordered]@{}
     $section = ''
     foreach ($line in [System.IO.File]::ReadAllLines($File, [System.Text.Encoding]::Default)) {
@@ -80,6 +81,7 @@ function Read-MediaFolders([string]$File) {
         if ($p -lt 1) { continue }
         $key = $t.Substring(0, $p).Trim(); $value = $t.Substring($p + 1).Trim()
         if ($section -ieq 'MediaFolders' -and -not $r.Contains($key)) { $r[$key] = $value }
+        if ($section -ieq 'LinkToES' -and $value -eq '0') { $script:NotLinked += $key }
     }
     return $r
 }
@@ -116,12 +118,13 @@ Log "=== Softlinks QP <-> ES - $Mode - $(Get-Date) ===" 'Cyan'
 if (-not $QPDir)    { Stop-Script "QuickPlay folder not found - set QPDir= in tools\paths.ini" }
 if (-not $ESDir)    { Stop-Script "ES-DE folder missing - set ESDir= in tools\paths.ini" }
 if (-not $MediaDir) { Stop-Script "media folder missing - set MediaDir= in tools\paths.ini" }
-# media types: dats\MediaFolders.ini, empty folder name = not linked
+# media types: dats\MediaFolders.ini, without the empty folder names and the ones that are not linked
 $MediaFile = Join-Path $QPDir 'dats\MediaFolders.ini'
 if (-not (Test-Path -LiteralPath $MediaFile)) { Stop-Script "the media folders are not set - in QuickPlay: Utilities -> Media Folders (missing: $MediaFile)" }
+$NotLinked = @()
 $MediaFolders = Read-MediaFolders $MediaFile
-foreach ($es in $MediaFolders.Keys) { if ($MediaFolders[$es]) { $MediaTypes[$es] = $MediaFolders[$es] } }
-if ($MediaTypes.Count -eq 0) { Stop-Script "no media folders in $MediaFile - in QuickPlay: Utilities -> Media Folders" }
+foreach ($es in $MediaFolders.Keys) { if ($MediaFolders[$es] -and $NotLinked -notcontains $es) { $MediaTypes[$es] = $MediaFolders[$es] } }
+if ($MediaTypes.Count -eq 0) { Stop-Script "no media folders to link in $MediaFile - in QuickPlay: Utilities -> Media Folders" }
 $DataDir = Join-Path $QPDir 'data'
 $EmuIni  = Join-Path $QPDir 'dats\emulators.ini'
 foreach ($p in $DataDir, $EmuIni, $Mapping) { if (-not (Test-Path -LiteralPath $p)) { Stop-Script "missing: $p" } }
@@ -322,6 +325,10 @@ foreach ($line in $Entries) {
     Log "  Media  : $setMedia   [$($m.Info)]"
     $romNames = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     $e.Roms | ForEach-Object { [void]$romNames.Add($_) }
+    foreach ($esType in $NotLinked) {
+        $link = Join-Path (Join-Path $ESMedia $e.ES) $esType
+        if (Test-Link $link) { Log "  $esType is not to be linked, but the link still exists (not changed, delete only the link by hand): $link" 'Yellow' }
+    }
     foreach ($esType in $MediaTypes.Keys) {
         $qpFolder = Join-Path $setMedia $MediaTypes[$esType]
         $link = Join-Path (Join-Path $ESMedia $e.ES) $esType
