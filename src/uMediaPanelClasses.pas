@@ -1038,7 +1038,7 @@ begin
      not (aPage.Controls[0] is TtabImageViewer) then
     Exit;
   aTab := aSystem.Tabs[TabIndex];
-  Manuals := ManualsFolder;   //'' = not used
+  Manuals := MediaFolderOfRole('manual');   //'' = not used
 
   Dirs := TStringList.Create;
   try

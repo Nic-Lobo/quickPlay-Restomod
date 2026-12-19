@@ -9,12 +9,15 @@ Folders (the media folder of a system, e.g. <MediaDir>\<System>\<Set>):
     boxes\        boxes / covers       (optional, same file name as the snap)
     carts\        cartridges / discs   (optional, same file name as the snap)
     miximages\    the results (existing pictures are overwritten)
-These names are examples: the folders are the ones set in QuickPlay with
-Utilities -> Media Folders (screenshots, covers, physicalmedia, miximages).
+These names are examples: the folders are the ones of QuickPlay, Utilities ->
+Media Folders, or tools\media_type_mapping.csv if nothing is saved there. Which
+media type is the box, cartridge, ... is in tools\media_types.ini ([Roles]).
 
-ES-DE can create miximages too. If the folder is linked to ES-DE (tick "Link to
-ES-DE" there, used by the tool Softlinks), ES-DE can overwrite the pictures of
-this tool. To avoid it: remove the tick, or use another folder name.
+Another frontend can create mix images too, e.g. ES-DE in miximages. If it uses
+the same folder, it can overwrite the pictures of this tool. To avoid it:
+  - own folders, linked with the tool Softlinks: remove the tick "Link"
+  - QuickPlay uses the folders of the other frontend: choose Custom and
+    another folder name for miximages
 
 Needs Python 3 with Pillow:  pip install Pillow
 (tkinter for the editor window comes with the Python installer from python.org)

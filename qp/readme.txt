@@ -18,9 +18,12 @@ start QP.exe. Your settings stay as they are, also those of the tools
 (tools\paths.ini, tools\system_mapping.csv, ...). New versions of these
 files are in tools\defaults. To get one back as delivered, delete your
 file and start QuickPlay.
-After updating from 4.8.0 beta 2 or older: set the names of your media
+After updating from 4.8.0 beta 2 or older: check the names of your media
 folders once (Utilities -> Media Folders), the tools Softlinks, MixImages
-and Missing Media need them.
+and Missing Media use them.
+
+QuickPlay is not affiliated with ES-DE or LaunchBox. The tools work with
+your own installation, no files of these programs are included.
 
 
 Keys

@@ -13,11 +13,12 @@
        from the path (Good / merged sets are skipped)
     3. Link ES\ROMs\<short> -> ROM folder (systeminfo.txt is copied into the ROM folder first)
     4. Link ES\downloaded_media\<short>\<type> -> <MediaDir>\<System>\<Set>\<qp type>
-       (types and QP folder names from <QP>\dats\MediaFolders.ini, set in QuickPlay with
-       Utilities -> Media Folders; missing QP folders are created; types without a folder name
-       or without the tick 'Link to ES-DE' are not linked)
+       (types and QP folder names from ..\media_type_mapping.csv, or as chosen in QuickPlay with
+       Utilities -> Media Folders (<QP>\dats\MediaFolders.ini); missing QP folders are created;
+       types without a folder name or without the tick 'Link' are not linked)
 
   Existing links (junction or /D symlink) are removed and created again (only the link, never the target).
+  Folders that are already in ES (QuickPlay uses the ES folders) are skipped, nothing is changed.
   Empty ES folders are deleted, non-empty ones are renamed to <name>_old and reported.
 
   Paths: ESDir, MediaDir (and optionally QPDir) are set in paths.ini in the tools root folder
@@ -68,20 +69,28 @@ function Read-ToolPaths([string]$Dir) {
     }
     return $r
 }
-function Read-MediaFolders([string]$File) {
-    # [MediaFolders] of dats\MediaFolders.ini (written by QuickPlay): ES-DE media type -> QP folder name
-    # [LinkToES]: ES-DE media type = 0 -> $NotLinked
+function Read-MediaFolders([string]$Csv, [string]$Ini) {
+    # media type -> folder name: tools\media_type_mapping.csv (ES_type;QP_type), then what was chosen
+    # in QuickPlay: dats\MediaFolders.ini [MediaFolders]; [Link] media type = 0 -> $NotLinked
     $r = [ordered]@{}
-    $section = ''
-    foreach ($line in [System.IO.File]::ReadAllLines($File, [System.Text.Encoding]::Default)) {
-        $t = $line.Trim()
-        if ($t -eq '' -or $t.StartsWith(';')) { continue }
-        if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
-        $p = $t.IndexOf('=')
-        if ($p -lt 1) { continue }
-        $key = $t.Substring(0, $p).Trim(); $value = $t.Substring($p + 1).Trim()
-        if ($section -ieq 'MediaFolders' -and -not $r.Contains($key)) { $r[$key] = $value }
-        if ($section -ieq 'LinkToES' -and $value -eq '0') { $script:NotLinked += $key }
+    if (Test-Path -LiteralPath $Csv) {
+        foreach ($z in (Import-Csv -LiteralPath $Csv -Delimiter ';' -Encoding UTF8)) {
+            $key = ("" + $z.ES_type).Trim()
+            if ($key -and -not $key.StartsWith('#') -and -not $r.Contains($key)) { $r[$key] = ("" + $z.QP_type).Trim() }
+        }
+    }
+    if (Test-Path -LiteralPath $Ini) {
+        $section = ''
+        foreach ($line in [System.IO.File]::ReadAllLines($Ini, [System.Text.Encoding]::Default)) {
+            $t = $line.Trim()
+            if ($t -eq '' -or $t.StartsWith(';')) { continue }
+            if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
+            $p = $t.IndexOf('=')
+            if ($p -lt 1) { continue }
+            $key = $t.Substring(0, $p).Trim(); $value = $t.Substring($p + 1).Trim()
+            if ($section -ieq 'MediaFolders') { $r[$key] = $value }
+            if ($section -ieq 'Link' -and $value -eq '0') { $script:NotLinked += $key }
+        }
     }
     return $r
 }
@@ -106,7 +115,7 @@ function Log([string]$Text, [string]$Colour = 'Gray') { Write-Host $Text -Foregr
 function Save-Log { [System.IO.File]::WriteAllLines($LogFile, $Log, [System.Text.Encoding]::UTF8) }
 function Stop-Script([string]$t) { Log "`nCANCELLED: $t" 'Red'; Save-Log; Write-Host "Log: $LogFile" -ForegroundColor Cyan; exit 1 }
 
-# ES media: ES-DE type -> QP media type, from dats\MediaFolders.ini (see below, after loading the basics)
+# ES media: ES-DE type -> QP media type, see Read-MediaFolders (below, after loading the basics)
 $MediaTypes = [ordered]@{}
 
 $Latin1 = [System.Text.Encoding]::GetEncoding(28591)
@@ -118,13 +127,12 @@ Log "=== Softlinks QP <-> ES - $Mode - $(Get-Date) ===" 'Cyan'
 if (-not $QPDir)    { Stop-Script "QuickPlay folder not found - set QPDir= in tools\paths.ini" }
 if (-not $ESDir)    { Stop-Script "ES-DE folder missing - set ESDir= in tools\paths.ini" }
 if (-not $MediaDir) { Stop-Script "media folder missing - set MediaDir= in tools\paths.ini" }
-# media types: dats\MediaFolders.ini, without the empty folder names and the ones that are not linked
-$MediaFile = Join-Path $QPDir 'dats\MediaFolders.ini'
-if (-not (Test-Path -LiteralPath $MediaFile)) { Stop-Script "the media folders are not set - in QuickPlay: Utilities -> Media Folders (missing: $MediaFile)" }
+# media types, without the empty folder names and the ones that are not to be linked
+$MediaCsv = Join-Path (Split-Path $ScriptDir -Parent) 'media_type_mapping.csv'
 $NotLinked = @()
-$MediaFolders = Read-MediaFolders $MediaFile
+$MediaFolders = Read-MediaFolders $MediaCsv (Join-Path $QPDir 'dats\MediaFolders.ini')
 foreach ($es in $MediaFolders.Keys) { if ($MediaFolders[$es] -and $NotLinked -notcontains $es) { $MediaTypes[$es] = $MediaFolders[$es] } }
-if ($MediaTypes.Count -eq 0) { Stop-Script "no media folders to link in $MediaFile - in QuickPlay: Utilities -> Media Folders" }
+if ($MediaTypes.Count -eq 0) { Stop-Script "no media folders to link - check $MediaCsv and in QuickPlay: Utilities -> Media Folders" }
 $DataDir = Join-Path $QPDir 'data'
 $EmuIni  = Join-Path $QPDir 'dats\emulators.ini'
 foreach ($p in $DataDir, $EmuIni, $Mapping) { if (-not (Test-Path -LiteralPath $p)) { Stop-Script "missing: $p" } }
@@ -195,6 +203,15 @@ function Get-LinkTarget([string]$p) {
     $i = Get-Item -LiteralPath $p -Force
     $t = @($i.Target)[0]
     if ($t) { $t -replace '^\\\\\?\\', '' } else { '' }
+}
+
+# Is the folder in this parent folder (or the parent itself)? Compares only the paths.
+function Test-Inside([string]$folder, [string]$parent) {
+    try {
+        $f = [System.IO.Path]::GetFullPath($folder).TrimEnd('\') + '\'
+        $p = [System.IO.Path]::GetFullPath($parent).TrimEnd('\') + '\'
+    } catch { return $false }
+    return $f.StartsWith($p, [StringComparison]::OrdinalIgnoreCase)
 }
 
 # Plans what has to happen at a link location. Result: action + text
@@ -307,21 +324,30 @@ foreach ($line in $Entries) {
     if ($ESTaken.ContainsKey($e.ES)) { Log "  SKIPPED: ES system '$($e.ES)' is already used by '$($ESTaken[$e.ES])'" 'Yellow'; continue }
     $ESTaken[$e.ES] = $line
 
-    # ROM link
-    $romLink = Join-Path $ESRoms $e.ES
-    $rp = Plan-Link $romLink $e.RomDir
-    Log "  ROMs   : $romLink  ->  $($e.RomDir)   [$($rp.T)]"
-    $siSource = $null
-    if (Test-Path -LiteralPath (Join-Path $romLink 'systeminfo.txt')) { $siSource = Join-Path $romLink 'systeminfo.txt' }
-    $siTarget = Join-Path $e.RomDir 'systeminfo.txt'
-    if ($siSource -and ($rp.A -ne 'ok')) { Log "           systeminfo.txt is copied into the ROM folder" }
-    elseif (-not $siSource -and -not (Test-Path -LiteralPath $siTarget)) { Log "           Note: no systeminfo.txt found" 'Yellow' }
-    $Plan.Add([pscustomobject]@{ Link = $romLink; Target = $e.RomDir; P = $rp; SI = $siSource; SITarget = $siTarget; Create = $false })
+    # ROM link (a folder that is already in ES would be linked to itself)
+    if (Test-Inside $e.RomDir $ESRoms) {
+        Log "  ROMs   : already in the ES folder, nothing to link" 'Yellow'
+    }
+    else {
+        $romLink = Join-Path $ESRoms $e.ES
+        $rp = Plan-Link $romLink $e.RomDir
+        Log "  ROMs   : $romLink  ->  $($e.RomDir)   [$($rp.T)]"
+        $siSource = $null
+        if (Test-Path -LiteralPath (Join-Path $romLink 'systeminfo.txt')) { $siSource = Join-Path $romLink 'systeminfo.txt' }
+        $siTarget = Join-Path $e.RomDir 'systeminfo.txt'
+        if ($siSource -and ($rp.A -ne 'ok')) { Log "           systeminfo.txt is copied into the ROM folder" }
+        elseif (-not $siSource -and -not (Test-Path -LiteralPath $siTarget)) { Log "           Note: no systeminfo.txt found" 'Yellow' }
+        $Plan.Add([pscustomobject]@{ Link = $romLink; Target = $e.RomDir; P = $rp; SI = $siSource; SITarget = $siTarget; Create = $false })
+    }
 
     # media links
     $m = Find-Media $e.System $e.RomDir
     if (-not $m.Path) { Log "  Media  : SKIPPED - $($m.Info)" 'Yellow'; continue }
     $setMedia = $m.Path
+    if ((Test-Inside $setMedia $ESMedia) -or (Test-Inside (Join-Path $ESMedia $e.ES) $setMedia)) {
+        Log "  Media  : already in the ES folder, nothing to link ($setMedia)" 'Yellow'
+        continue
+    }
     Log "  Media  : $setMedia   [$($m.Info)]"
     $romNames = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     $e.Roms | ForEach-Object { [void]$romNames.Add($_) }

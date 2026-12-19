@@ -29,6 +29,8 @@ media and convenience features.
 - **Game controller support** (XInput)
 - **Not mentioned:** many, many small fixes and details
 
+QuickPlay is not affiliated with ES-DE or LaunchBox. The tools work with your own installation, no files of these programs are included.
+
 ## Download
 
 Builds of the Restomod Edition will be published under

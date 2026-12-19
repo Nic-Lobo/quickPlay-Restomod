@@ -69,11 +69,12 @@ Vorgaben für neue Installationen liegen in `src\Defaults Resource\` und werden 
 `src\defaults.RES` eingebunden (beides zusammen ändern).
 
 - `dats\CardView.ini` – Einstellungen der Card View (bewusst nicht in `settings.ini`).
-- `dats\MediaFolders.ini` – Namen der Medienordner (`[MediaFolders]` ES-Medientyp=Ordner,
-  `[MediaTabs]` ES-Medientyp=Tab für Populate, `[LinkToES]` ES-Medientyp=0/1 für Softlinks), Fenster und
-  Lesen in `fMediaFolders.pas`; gilt für Populate, Card View, Handbuch-Icon, Softlinks, MixImages,
-  missing_media. Zuordnungen nur aus den Einstellungen, Abweichungen melden, nichts annehmen.
-  `[MissingMedia] ExtraFolders` nur für missing_media.
+- Medienordner: **keine Medientypen und Ordnernamen im Code.** `tools\media_type_mapping.csv`
+  (Typ;Ordner) und `tools\media_types.ini` (`[MediaTabs]` Start-Tabs, `[Roles]` z. B. `box=covers`)
+  sind die Grundlage; `dats\MediaFolders.ini` (im Fenster „Media Folders“ gewählt: `[MediaFolders]`,
+  `[MediaTabs]`, `[Link]`) geht vor. Fenster und Lesen in `fMediaFolders.pas`; gilt für Populate,
+  Card View, Handbuch-Icon, Softlinks, MixImages, missing_media. Abweichungen melden, nichts annehmen.
+  `[MissingMedia] ExtraFolders` nur für missing_media. Oberfläche generisch („Frontend“), nicht „ES-DE“.
 - `dats\systems.dat` – Systemliste (eine Zeile pro System, Reihenfolge = Anzeige).
 - `dats\emulators.ini` – Emulatoren, `system=` verweist auf den Systemnamen.
 - `dats\MediaPanelCfg.ini` – je System `[<System>-CFG]` (Klartext: `SysImage`, `ShowAddInfo`,

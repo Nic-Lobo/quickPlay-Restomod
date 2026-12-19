@@ -1305,8 +1305,8 @@ begin
   MakeLabel(Row, 'ms');
   Row := MakeRow(TabIconConfig);
   Row.Height := 52;
-  Lbl := MakeLabel(Row, 'Manuals are looked for in the ''' + ManualsFolder + ''' folders of all tabs of the system' + #13#10 +
-                        '(e.g. ...\' + ManualsFolder + '\sf2.pdf), videos in the folders on the ''Video'' page.');
+  Lbl := MakeLabel(Row, 'Manuals are looked for in the ''' + MediaFolderOfRole('manual') + ''' folders of all tabs of the system' + #13#10 +
+                        '(e.g. ...\' + MediaFolderOfRole('manual') + '\sf2.pdf), videos in the folders on the ''Video'' page.');
   Lbl.WordWrap := True;
 
   //'Populate' next to the tab buttons
@@ -2139,9 +2139,6 @@ end;
 const
   PopSection = 'MediaPanelPopulate';
   PopDefaultAllTab = 'Image Panel';
-  //the media folders for the tab that gets all folders (types, see fMediaFolders)
-  PopAllTypes : array[0..5] of String =
-    ('screenshots', 'titlescreens', 'physicalmedia', 'covers', 'backcovers', 'manuals');
 
 function TFrmMediaPanelOptions.JoinedLines(Lines : TStrings) : String;
 var
@@ -2179,19 +2176,15 @@ begin
   end;
 end;
 
+// the media folders for the tab that gets all folders (tools\media_types.ini)
 procedure TFrmMediaPanelOptions.GetPopulateAllFolders(List : TStrings);
-var
-  i : Integer;
 begin
-  List.Clear;
-  for i := Low(PopAllTypes) to High(PopAllTypes) do
-    if MediaFolderOf(PopAllTypes[i]) <> '' then
-      List.Add(MediaFolderOf(PopAllTypes[i]));
+  GetFoldersOfRole('allfolders', List);
 end;
 
 // the populate settings are global and live in the QuickPlay settings file
 // (lines separated by '|').  As long as none are saved, they come from the
-// media folders (dats\MediaFolders.ini).
+// media folders (see fMediaFolders).
 procedure TFrmMediaPanelOptions.LoadPopulateSettings();
 var
   Ini : TMemIniFile;
@@ -2232,7 +2225,7 @@ begin
   end;
 end;
 
-// 'Get folders from .ini': the two lists against dats\MediaFolders.ini.
+// 'Get folders from .ini': the two lists against the media folders.
 // - lines without a tab get their tab
 // - tabs with another folder than there get that one, after asking
 // - missing folders are added, other unknown ones are only shown
@@ -2256,7 +2249,7 @@ var
 begin
   if not MediaFoldersKnown then
   begin
-    ShowMessage('The media folders are not set yet.  Close this window and set them with' + #13#10 +
+    ShowMessage('There are no media folders.  Close this window and set them with' + #13#10 +
                 'Utilities -> Media Folders.');
     Exit;
   end;
@@ -2289,7 +2282,7 @@ begin
       end;
     end;
     if S <> '' then
-      if MessageDlg('These tabs have other folders than in MediaFolders.ini.  Change them?' + #13#10 + S,
+      if MessageDlg('These tabs have other folders than set in Media Folders.  Change them?' + #13#10 + S,
                     mtConfirmation, [mbYes, mbNo], 0) = mrYes then
       begin
         for i := 0 to List.Count-1 do
@@ -2367,7 +2360,7 @@ begin
 
     S := Format('%d tabs set, %d folders added.', [Filled, Added]);
     if Unknown.Count > 0 then
-      S := S + #13#10#13#10 + 'Not in MediaFolders.ini (nothing was changed there):' +
+      S := S + #13#10#13#10 + 'Not in Media Folders (nothing was changed there):' +
            #13#10 + Unknown.Text;
     ShowMessage(S);
   finally

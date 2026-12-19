@@ -4481,7 +4481,7 @@ begin
 
     Settings.PathSetup;
     Settings.LoadIni;
-    LoadMediaFolders(Settings.Paths.CfgDir);   //(deleted with the dats folder)
+    LoadMediaFolders(Settings.Paths.CfgDir, Settings.Paths.AppDir + 'tools');   //(deleted with the dats folder)
     if _CardView <> nil then
       _CardView.MediaFoldersChanged;
     
@@ -4812,7 +4812,7 @@ begin
   Settings := TQPSettings.Create;
 
   //the names of the media folders (Populate, Card View, manual icon)
-  LoadMediaFolders(Settings.Paths.CfgDir);
+  LoadMediaFolders(Settings.Paths.CfgDir, Settings.Paths.AppDir + 'tools');
 
   //hide 'Check for updates' while the update check is disabled
   actCheckForUpdates.Visible := QPUpdateCheck;
@@ -7667,7 +7667,7 @@ begin
     for i := 0 to _MediaSearch.TabCount-1 do
       if _MediaSearch.Tabs[i].DefaultType in [jtabImages, jtabThumbnail] then
         TabNames.Add(_MediaSearch.Tabs[i].Name);
-    Result := EditMediaFolders(aOwner, Settings.Paths.CfgDir, Settings.AllowWrite, TabNames);
+    Result := EditMediaFolders(aOwner, Settings.AllowWrite, TabNames);
   finally
     FreeAndNil(TabNames);
   end;

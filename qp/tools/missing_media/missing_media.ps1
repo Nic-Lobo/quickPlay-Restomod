@@ -10,9 +10,9 @@
   Shows a summary per media type. On request (question Y/N) also writes a CSV
   (separator ;) to the subfolder results next to this script and opens it.
   One row per game, one column per media type: have = present, miss = missing.
-  The media types are the folder names of <QuickPlay>\dats\MediaFolders.ini (set in
-  QuickPlay: Utilities -> Media Folders) and the ExtraFolders= of its section
-  [MissingMedia].
+  The media types are the folder names of tools\media_type_mapping.csv or, if saved there,
+  of QuickPlay: Utilities -> Media Folders (<QuickPlay>\dats\MediaFolders.ini), and the
+  ExtraFolders= in the section [MissingMedia] of that file.
   Matching as in QuickPlay: file name (without extension) = MAME name, else the
   name inside the zip, else the ROM file name. The extension of the media file
   does not matter.
@@ -30,19 +30,28 @@ $ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyI
 
 function Stop-WithError([string]$Text) { Write-Host $Text -ForegroundColor Red; exit 1 }
 
-function Read-MediaFolders([string]$File) {
-    # [MediaFolders] of dats\MediaFolders.ini (written by QuickPlay): ES-DE media type -> QP folder name
+function Read-MediaFolders([string]$Csv, [string]$Ini) {
+    # media type -> folder name: tools\media_type_mapping.csv (ES_type;QP_type), then what was chosen
+    # in QuickPlay: dats\MediaFolders.ini [MediaFolders]
     $r = [ordered]@{}
-    $section = ''
-    foreach ($line in [System.IO.File]::ReadAllLines($File, [System.Text.Encoding]::Default)) {
-        $t = $line.Trim()
-        if ($t -eq '' -or $t.StartsWith(';')) { continue }
-        if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
-        $p = $t.IndexOf('=')
-        if ($p -lt 1) { continue }
-        $key = $t.Substring(0, $p).Trim(); $value = $t.Substring($p + 1).Trim()
-        if ($section -ieq 'MediaFolders' -and -not $r.Contains($key)) { $r[$key] = $value }
-        if ($section -ieq 'MissingMedia' -and $key -ieq 'ExtraFolders') { $script:ExtraFolders = $value }
+    if (Test-Path -LiteralPath $Csv) {
+        foreach ($z in (Import-Csv -LiteralPath $Csv -Delimiter ';' -Encoding UTF8)) {
+            $key = ("" + $z.ES_type).Trim()
+            if ($key -and -not $key.StartsWith('#') -and -not $r.Contains($key)) { $r[$key] = ("" + $z.QP_type).Trim() }
+        }
+    }
+    if (Test-Path -LiteralPath $Ini) {
+        $section = ''
+        foreach ($line in [System.IO.File]::ReadAllLines($Ini, [System.Text.Encoding]::Default)) {
+            $t = $line.Trim()
+            if ($t -eq '' -or $t.StartsWith(';')) { continue }
+            if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
+            $p = $t.IndexOf('=')
+            if ($p -lt 1) { continue }
+            $key = $t.Substring(0, $p).Trim(); $value = $t.Substring($p + 1).Trim()
+            if ($section -ieq 'MediaFolders') { $r[$key] = $value }
+            if ($section -ieq 'MissingMedia' -and $key -ieq 'ExtraFolders') { $script:ExtraFolders = $value }
+        }
     }
     return $r
 }
@@ -72,11 +81,11 @@ $Base = (Get-Item -LiteralPath (Join-Path $Media '..')).FullName
 # columns = folder names of the media types
 $MediaFile = Find-MediaFile
 if (-not $MediaFile) { Stop-WithError 'QuickPlay folder not found - set QPDir= in tools\paths.ini' }
-if (-not (Test-Path -LiteralPath $MediaFile)) { Stop-WithError "The media folders are not set - in QuickPlay: Utilities -> Media Folders (missing: $MediaFile)" }
 $ExtraFolders = ''
-$MediaFolders = Read-MediaFolders $MediaFile
+$MediaCsv = Join-Path (Split-Path $ScriptDir -Parent) 'media_type_mapping.csv'
+$MediaFolders = Read-MediaFolders $MediaCsv $MediaFile
 $Types = @(@($MediaFolders.Values) + @($ExtraFolders -split ';') | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Sort-Object -Unique)
-if ($Types.Count -eq 0) { Stop-WithError "No media folders in $MediaFile - in QuickPlay: Utilities -> Media Folders" }
+if ($Types.Count -eq 0) { Stop-WithError "No media folders - check $MediaCsv and in QuickPlay: Utilities -> Media Folders" }
 
 Write-Host "List  : $List"
 Write-Host "Media : $Base"

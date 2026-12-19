@@ -9,9 +9,9 @@ carts/) and saves it in the output folder next to them (existing files are
 overwritten). This file is the shared core of the layout editor
 (miximages_gui.py) and can also be run on its own without a window.
 
-The names of these folders come from <QuickPlay>/dats/MediaFolders.ini (set in
-QuickPlay: Utilities -> Media Folders): screenshots, covers, physicalmedia.
-The output folder is the one for miximages there.
+The names of these folders come from QuickPlay (Utilities -> Media Folders,
+dats/MediaFolders.ini) or, if nothing is saved there, tools/media_type_mapping.csv.
+Which media type is the screenshot, box, cartridge and output: tools/media_types.ini.
 
 The layout (positions, sizes, options) comes from miximages.ini in this
 folder. It holds a [Default] layout, one [System: <name>] layout per system
@@ -49,6 +49,8 @@ Requires:
 from pathlib import Path
 import argparse
 import configparser
+import csv
+import io
 import locale
 import math
 import sys
@@ -317,12 +319,12 @@ def read_media_dir() -> Optional[Path]:
 
 
 # ------------------------------------------------------------
-# Names of the media folders (dats/MediaFolders.ini, written by QuickPlay)
+# Names of the media folders
 # ------------------------------------------------------------
 
-# ES-DE media type of each element
-MEDIA_TYPES = {"screen": "screenshots", "box": "covers", "cart": "physicalmedia",
-               "output": "miximages"}
+MAPPING_CSV = SCRIPT_DIR.parent / "media_type_mapping.csv"  # media type -> folder
+TYPES_INI = SCRIPT_DIR.parent / "media_types.ini"           # [Roles]: what the types are for
+ROLES = {"screen": "screenshot", "box": "box", "cart": "cart", "output": "miximage"}
 HOW_TO_SET = "In QuickPlay: Utilities -> Media Folders"
 
 
@@ -338,54 +340,76 @@ def find_quickplay() -> Optional[Path]:
     return read_path("QPDir")
 
 
+def read_text(path: Path) -> str:
+    data = path.read_bytes()
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:  # QuickPlay writes ANSI
+        return data.decode(locale.getpreferredencoding(False), errors="replace")
+
+
+def read_ini(path: Path) -> configparser.ConfigParser:
+    """The ini file; empty if there is none."""
+    ini = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))
+    if path.is_file():
+        try:
+            ini.read_string(read_text(path))
+        except configparser.Error as error:
+            raise MediaFoldersError(f"{path} can't be read:\n{error}") from error
+    return ini
+
+
 def read_media_folders() -> dict:
     """{"screen": folder name, "box": ..., "cart": ..., "output": ...}.
 
-    '' = not set (box and cart only); "linked": is the output folder linked to ES-DE?"""
+    '' = not set (box and cart only); "types": the media type of each;
+    "linked": is the output folder to be linked into another frontend?"""
+    names = {}  # media type -> folder: the csv, then what was chosen in QuickPlay
+    if MAPPING_CSV.is_file():
+        for row in csv.DictReader(io.StringIO(read_text(MAPPING_CSV)), delimiter=";"):
+            media_type = (row.get("ES_type") or "").strip()
+            if media_type and not media_type.startswith("#"):
+                names.setdefault(media_type.lower(), (row.get("QP_type") or "").strip())
     quickplay = find_quickplay()
-    if quickplay is None:
-        raise MediaFoldersError("QuickPlay folder not found - set QPDir= in tools\\paths.ini")
-    path = quickplay / "dats" / "MediaFolders.ini"
-    if not path.is_file():
-        raise MediaFoldersError(f"The media folders are not set.\n{HOW_TO_SET}\n(missing: {path})")
-    data = path.read_bytes()
-    try:
-        text = data.decode("utf-8-sig")
-    except UnicodeDecodeError:  # QuickPlay writes ANSI
-        text = data.decode(locale.getpreferredencoding(False), errors="replace")
-    ini = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))
-    try:
-        ini.read_string(text)
-    except configparser.Error as error:
-        raise MediaFoldersError(f"{path} can't be read:\n{error}") from error
-    folders = {element: ini.get("MediaFolders", media_type, fallback="").strip()
-               for element, media_type in MEDIA_TYPES.items()}
-    if not folders["screen"]:
-        raise MediaFoldersError(f"No folder is set for the screenshots.\n{HOW_TO_SET}")
-    if not folders["output"]:
-        raise MediaFoldersError("No folder is set for 'miximages', the mix images can't be saved."
-                                f"\n{HOW_TO_SET}")
-    # the folders of other media must not be overwritten (the file can be edited by hand)
-    for key, value in ini.items("MediaFolders"):
-        if key != "miximages" and value.strip().casefold() == folders["output"].casefold():
-            raise MediaFoldersError(f"The folder '{folders['output']}' is set for miximages and for "
-                                    f"{key}. Its images would be overwritten.\n{HOW_TO_SET}")
-    folders["linked"] = ini.get("LinkToES", "miximages", fallback="1").strip() != "0"
+    chosen = read_ini(quickplay / "dats" / "MediaFolders.ini" if quickplay else Path("-"))
+    if chosen.has_section("MediaFolders"):
+        names.update({key: value.strip() for key, value in chosen.items("MediaFolders")})
+    if not any(names.values()):
+        raise MediaFoldersError(f"The media folders are not set.\n{HOW_TO_SET}\n(or {MAPPING_CSV})")
+
+    roles = read_ini(TYPES_INI)
+    types = {element: roles.get("Roles", role, fallback="").strip().lower()
+             for element, role in ROLES.items()}
+    folders = {element: names.get(media_type, "") for element, media_type in types.items()}
+    folders["types"] = types
+    for element, what in (("screen", "the screenshots"), ("output", "the mix images")):
+        if not types[element]:
+            raise MediaFoldersError(f"{TYPES_INI}: the media type of {what} is missing "
+                                    f"([Roles] {ROLES[element]}=).")
+        if not folders[element]:
+            raise MediaFoldersError(f"No folder is set for {what} ({types[element]}).\n{HOW_TO_SET}")
+    # the folders of other media must not be overwritten (the files can be edited by hand)
+    for media_type, name in names.items():
+        if media_type != types["output"] and name.casefold() == folders["output"].casefold():
+            raise MediaFoldersError(f"The folder '{name}' is set for {types['output']} and for "
+                                    f"{media_type}. Its images would be overwritten.\n{HOW_TO_SET}")
+    folders["linked"] = chosen.get("Link", types["output"], fallback="1").strip() != "0"
     return folders
 
 
 def folder_notes(folders: dict) -> list:
     """What the user should know: box or cartridge folders without a name."""
-    return [f"No folder is set for '{MEDIA_TYPES[element]}': the images have no {label}. {HOW_TO_SET}"
+    return [f"No folder is set for the {label} ({folders['types'][element] or 'no media type'}): "
+            f"the images have none. {HOW_TO_SET}"
             for element, label in (("box", "box"), ("cart", "cartridge"))
             if not folders[element]]
 
 
 def output_note(folders: dict) -> str:
-    """Note if the output folder is linked to ES-DE, else ''."""
+    """Note if another frontend can write into the output folder, else ''."""
     if folders["linked"]:
-        return ("The folder is set to be linked to ES-DE. If ES-DE creates its own miximages, it can "
-                "overwrite these images (tick 'Link to ES-DE' in Utilities -> Media Folders).")
+        return ("If another frontend uses this folder too (tick 'Link' in Utilities -> Media Folders, "
+                "or its own folder), it can overwrite these images with its own mix images.")
     return ""
 
 

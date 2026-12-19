@@ -228,7 +228,7 @@ const
   PAD = 8;                //space inside a card
   DEF_IMAGE_TABS = 'Titles;Snaps';
   //choices of the picture box (tab caption or media folder, see FindImageTabs)
-  //as long as the media folders are not set (dats\MediaFolders.ini)
+  //as long as there are no media folders (see fMediaFolders)
   IMAGE_TYPES = 'Titles,Snaps,Boxes,Carts,Backs,MixImages';
   MAX_CACHE = 300;        //pictures kept (about 100 KB each at the default size)
 
@@ -1762,14 +1762,14 @@ end;
 //the names for titles and snaps: their media folders, if set
 function TQPCardView.TitlesName : String;
 begin
-  Result := MediaFolderOf('titlescreens');
+  Result := MediaFolderOfRole('title');
   if Result = '' then
     Result := 'Titles';
 end;
 
 function TQPCardView.SnapsName : String;
 begin
-  Result := MediaFolderOf('screenshots');
+  Result := MediaFolderOfRole('screenshot');
   if Result = '' then
     Result := 'Snaps';
 end;
