@@ -109,8 +109,8 @@ begin
   Info.SetBounds(lblROMText.Left, lblROMText.Top, lblROMText.Width, lblROMText.Height);
   Info.Caption := 'Screenshots, boxes and other media are kept in one folder per type.  ' +
     'Choose how these folders are named: like the tabs of QuickPlay, like the media ' +
-    'folders of ES-DE, or with your own names.' + #13#10#13#10 +
-    'QuickPlay and the bundled tools use these names.  You can change them later ' +
+    'folders of ES-DE, or with your own names, and in which tab they are shown.' + #13#10#13#10 +
+    'Populate (Media Panel Options) and the bundled tools use these names.  You can change them later ' +
     'with ''Utilities/Media Folders''.';
 
   Btn := TButton.Create(Self);

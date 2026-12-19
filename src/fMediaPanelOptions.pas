@@ -1411,13 +1411,14 @@ begin
   MakeLabel(Row, 'Folder of each tab, one per line as  Tab name=folder  (e.g. ScreenShots=snaps):');
 
   Row := MakeRow(TabPopulate);
-  with MakeButton(Row, 'Get global folders', BtnGetFoldersClick) do
+  with MakeButton(Row, 'Get folders from .ini', BtnGetFoldersClick) do
   begin
-    Hint := 'Takes the folder names from Utilities -> Media Folders: sets the folders of' + #13#10 +
-            'the tabs, adds missing ones and shows the ones that are not among them.';
+    Hint := 'Sets the folders of the tabs as in dats\MediaFolders.ini, adds missing ones' + #13#10 +
+            'and shows the ones that are not in the file.';
     ShowHint := True;
   end;
-  MakeLabel(Row, 'Lines without a tab (=folder) are not used: enter the tab before the =.');
+  MakeLabel(Row, 'Tabs and folders are set in Utilities -> Media Folders (dats\MediaFolders.ini).  ' +
+                 'Lines without a tab (=folder) are not used.');
 
   MemPopMap := TMemo.Create(Self);
   MemPopMap.Parent := TabPopulate;
@@ -2156,9 +2157,9 @@ begin
     end;
 end;
 
-// the line of a media folder: with its tab (see MediaTabOf: titlescreens, titles,
-// ... -> Titles) or the tab of the same name.  Without a tab ('=fanart') if there
-// is none or the tab has a folder already - the user enters it.
+// the line of a media folder: with the tab chosen in Utilities -> Media Folders
+// (MediaTabOf).  Without a tab ('=fanart') if there is none or the tab has a
+// folder already - the user enters it.
 function TFrmMediaPanelOptions.PopulateLineFor(const aFolder : String) : String;
 var
   i : Integer;
@@ -2170,8 +2171,7 @@ begin
   for i := 0 to MS.TabCount-1 do
   begin
     aTab := Trim(MS.Tabs[i].Name);
-    if (SameText(aTab, MediaTabOf(aFolder)) or SameText(aTab, aFolder)) and
-       (PopulateFolderOf(aTab) = '') then
+    if SameText(aTab, MediaTabOf(aFolder)) and (PopulateFolderOf(aTab) = '') then
     begin
       Result := aTab + '=' + aFolder;
       Exit;
@@ -2232,10 +2232,9 @@ begin
   end;
 end;
 
-// 'Get global folders': the two lists against the media folders.
+// 'Get folders from .ini': the two lists against dats\MediaFolders.ini.
 // - lines without a tab get their tab
-// - tabs with a folder that is not among them (other names were chosen) get the
-//   new folder, after asking
+// - tabs with another folder than there get that one, after asking
 // - missing folders are added, other unknown ones are only shown
 // Saved with OK as before.
 procedure TFrmMediaPanelOptions.BtnGetFoldersClick(Sender: TObject);
@@ -2272,7 +2271,7 @@ begin
   try
     GetMediaFolders(Global);
 
-    //tabs whose folder has another name now: ask
+    //tabs with another folder: ask
     S := '';
     for i := 0 to MemPopMap.Lines.Count-1 do
     begin
@@ -2281,7 +2280,7 @@ begin
         Continue;
       aTab := Trim(Copy(MemPopMap.Lines[i], 1, P-1));
       aFolder := Trim(Copy(MemPopMap.Lines[i], P+1, MaxInt));
-      if (MediaFolderOfTab(aTab) <> '') and not Has(Global, aFolder) then
+      if (MediaFolderOfTab(aTab) <> '') and not SameText(MediaFolderOfTab(aTab), aFolder) then
       begin
         OldNames.Add(aFolder);
         NewNames.Add(MediaFolderOfTab(aTab));
@@ -2290,7 +2289,7 @@ begin
       end;
     end;
     if S <> '' then
-      if MessageDlg('These tabs have other folders than the global ones.  Change them?' + #13#10 + S,
+      if MessageDlg('These tabs have other folders than in MediaFolders.ini.  Change them?' + #13#10 + S,
                     mtConfirmation, [mbYes, mbNo], 0) = mrYes then
       begin
         for i := 0 to List.Count-1 do
@@ -2309,7 +2308,7 @@ begin
         //the tab that gets all folders
         for i := 0 to MemPopAll.Lines.Count-1 do
           for k := 0 to OldNames.Count-1 do
-            if SameText(Trim(MemPopAll.Lines[i]), OldNames[k]) then
+            if SameText(Trim(MemPopAll.Lines[i]), OldNames[k]) and not Has(Global, OldNames[k]) then
             begin
               if not Has(MemPopAll.Lines, NewNames[k]) then
                 MemPopAll.Lines[i] := NewNames[k];
@@ -2368,7 +2367,7 @@ begin
 
     S := Format('%d tabs set, %d folders added.', [Filled, Added]);
     if Unknown.Count > 0 then
-      S := S + #13#10#13#10 + 'Not among the media folders (nothing was changed there):' +
+      S := S + #13#10#13#10 + 'Not in MediaFolders.ini (nothing was changed there):' +
            #13#10 + Unknown.Text;
     ShowMessage(S);
   finally

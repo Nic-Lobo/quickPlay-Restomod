@@ -3,8 +3,11 @@ unit fMediaFolders;
 { The names of the media folders (snaps, boxes, ...), for QuickPlay and the
   bundled tools.  They are kept in one place, dats\MediaFolders.ini:
 
-    [MediaFolders]        ES-DE media type = folder name in QuickPlay
+    [MediaFolders]        ES-DE media type = folder on drive
     screenshots=snaps     (nothing after the = : type not used, not linked)
+    ...
+    [MediaTabs]           ES-DE media type = tab of the media panel, for Populate
+    covers=Box            (nothing after the = : no tab)
     ...
     [MissingMedia]        only for the tool missing_media, see the comment there
 
@@ -43,9 +46,8 @@ function MediaFoldersKnown : Boolean;
 //the folder name for an ES-DE media type, '' if it has none
 function MediaFolderOf(const aType : String) : String;
 
-//the tab of the media panel for a folder name, and the folder name for a tab.
-//Which media type belongs to which tab is the set 'QuickPlay' of the window
-//(NAMES_QP), whatever names are chosen.  '' if there is none.
+//the tab of the media panel for a folder name, and the folder name for a tab,
+//as chosen in the window ([MediaTabs]).  '' if there is none.
 function MediaTabOf(const aFolder : String) : String;
 function MediaFolderOfTab(const aTab : String) : String;
 
@@ -56,15 +58,18 @@ procedure GetMediaFolders(List : TStrings; PicturesOnly : Boolean = False);
 //the folder with the manuals; 'manuals' as long as there is no MediaFolders.ini
 function ManualsFolder : String;
 
-//shows the window.  True: new names were saved (and loaded)
+//shows the window.  aTabs: the tabs that can be chosen.  True: new names were
+//saved (and loaded)
 function EditMediaFolders(aOwner : TComponent; const aCfgDir : String;
-  aAllowWrite : Boolean) : Boolean;
+  aAllowWrite : Boolean; aTabs : TStrings) : Boolean;
 
 type
   TFrmMediaFolders = class(TForm)
   private
     FFileName : String;
     FRadQP, FRadES, FRadCustom : TRadioButton;
+    FTabs : TStringList;            //the tabs that can be chosen
+    FCombos : array[0..MEDIA_TYPE_COUNT-1] of TComboBox;
     FEdits : array[0..MEDIA_TYPE_COUNT-1] of TEdit;
     FCustom : TMediaFolderNames;    //own names (kept while a set is shown)
     FShowing : Boolean;             //the fields are being filled
@@ -72,11 +77,16 @@ type
     procedure ShowNames(const Names : TMediaFolderNames; CanEdit : Boolean);
     procedure ChoiceClick(Sender : TObject);
     procedure EditChange(Sender : TObject);
+    procedure ComboChange(Sender : TObject);
+    procedure FillCombo(Index : Integer);
+    function TabOf(Index : Integer) : String;
+    function NamesLikeTabs : TMediaFolderNames;
     procedure OKClick(Sender : TObject);
     function NamesValid : Boolean;
     procedure SaveNames;
   public
-    constructor CreateFor(aOwner : TComponent; const aFileName : String);
+    constructor CreateFor(aOwner : TComponent; const aFileName : String; aTabs : TStrings);
+    destructor Destroy; override;
   end;
 
 implementation
@@ -86,13 +96,18 @@ uses Windows, SysUtils, Graphics, Dialogs, IniFiles, ujWindowsMisc;
 const
   FILE_NAME = 'MediaFolders.ini';
   SECTION = 'MediaFolders';
+  SECTION_TABS = 'MediaTabs';
+  NO_TAB = '(none)';
+  MISSING_TAB = ' (missing)';
 
-  //the two sets of names that are offered, and the start values of own names
-  //(same order as MEDIA_TYPES).  miximages is empty in all of them: the tool
-  //MixImages has its own output folder, which is not linked to ES-DE.
-  NAMES_QP : TMediaFolderNames =
-    ('ScreenShots', 'Titles', 'Box', 'Back', 'Cart',
-     '3dboxes', 'fanart', 'manuals', 'marquees', 'videos', '');
+  //the tabs as long as none were chosen (same order as MEDIA_TYPES)
+  DEFAULT_TABS : TMediaFolderNames =
+    ('ScreenShots', 'Titles', 'Box', 'Back', 'Cart', '', '', '', 'Marquees', '', '');
+
+  //the ES-DE names, and the start values of own names (same order).  The set
+  //'QuickPlay' is made of the chosen tabs, see NamesLikeTabs.  miximages is empty
+  //in all of them: the tool MixImages has its own output folder, which is not
+  //linked to ES-DE.
   NAMES_ES : TMediaFolderNames =
     ('screenshots', 'titlescreens', 'covers', 'backcovers', 'physicalmedia',
      '3dboxes', 'fanart', 'manuals', 'marquees', 'videos', '');
@@ -102,6 +117,7 @@ const
 
 var
   Folders : TStringList = nil;      //media type=folder, as in the file
+  Tabs : TStringList = nil;         //media type=tab, as in the file
 
 {-----------------------------------------------------------------------------}
 
@@ -112,6 +128,7 @@ var
   i : Integer;
 begin
   Folders.Clear;
+  Tabs.Clear;
   if not FileExists(IncludeTrailingPathDelimiter(aCfgDir) + FILE_NAME) then
     Exit;
   Keys := TStringList.Create;
@@ -121,6 +138,10 @@ begin
       Ini.ReadSection(SECTION, Keys);
       for i := 0 to Keys.Count-1 do
         Folders.Add(Trim(Keys[i]) + '=' + Trim(Ini.ReadString(SECTION, Keys[i], '')));
+      Keys.Clear;
+      Ini.ReadSection(SECTION_TABS, Keys);
+      for i := 0 to Keys.Count-1 do
+        Tabs.Add(Trim(Keys[i]) + '=' + Trim(Ini.ReadString(SECTION_TABS, Keys[i], '')));
     finally
       FreeAndNil(Ini);
     end;
@@ -139,6 +160,20 @@ begin
   Result := Folders.Values[aType];
 end;
 
+//the tab of a media type: the chosen one, else the default one
+function TabOfType(const aType : String) : String;
+var
+  i : Integer;
+begin
+  Result := '';
+  if Tabs.IndexOfName(aType) <> -1 then
+    Result := Tabs.Values[aType]
+  else
+    for i := 0 to MEDIA_TYPE_COUNT-1 do
+      if SameText(MEDIA_TYPES[i], aType) then
+        Result := DEFAULT_TABS[i];
+end;
+
 function MediaTabOf(const aFolder : String) : String;
 var
   i : Integer;
@@ -146,10 +181,10 @@ begin
   Result := '';
   if aFolder = '' then
     Exit;
-  for i := 0 to MEDIA_TYPE_COUNT-1 do
-    if SameText(MediaFolderOf(MEDIA_TYPES[i]), aFolder) then
+  for i := 0 to Folders.Count-1 do
+    if SameText(Folders.ValueFromIndex[i], aFolder) then
     begin
-      Result := NAMES_QP[i];
+      Result := TabOfType(Folders.Names[i]);
       Exit;
     end;
 end;
@@ -161,10 +196,10 @@ begin
   Result := '';
   if aTab = '' then
     Exit;
-  for i := 0 to MEDIA_TYPE_COUNT-1 do
-    if SameText(NAMES_QP[i], aTab) then
+  for i := 0 to Folders.Count-1 do
+    if SameText(TabOfType(Folders.Names[i]), aTab) then
     begin
-      Result := MediaFolderOf(MEDIA_TYPES[i]);
+      Result := Folders.ValueFromIndex[i];
       Exit;
     end;
 end;
@@ -204,7 +239,7 @@ end;
 {-----------------------------------------------------------------------------}
 
 function EditMediaFolders(aOwner : TComponent; const aCfgDir : String;
-  aAllowWrite : Boolean) : Boolean;
+  aAllowWrite : Boolean; aTabs : TStrings) : Boolean;
 var
   Frm : TFrmMediaFolders;
 begin
@@ -218,7 +253,7 @@ begin
 
   //the file may have been changed by hand
   LoadMediaFolders(aCfgDir);
-  Frm := TFrmMediaFolders.CreateFor(aOwner, IncludeTrailingPathDelimiter(aCfgDir) + FILE_NAME);
+  Frm := TFrmMediaFolders.CreateFor(aOwner, IncludeTrailingPathDelimiter(aCfgDir) + FILE_NAME, aTabs);
   try
     Result := Frm.ShowModal = mrOk;
   finally
@@ -265,6 +300,7 @@ begin
 
   if InsertAt = -1 then
   begin
+    Lines.Add('');
     Lines.Add('[' + aSection + ']');
     Lines.Add(aKey + '=' + aValue);
   end
@@ -277,9 +313,13 @@ procedure NewFileText(Lines : TStrings);
 begin
   Lines.Clear;
   Lines.Add('; Names of the media folders, for QuickPlay and the bundled tools.');
-  Lines.Add('; ES-DE media type = folder name in QuickPlay (empty: not used, not linked)');
   Lines.Add('; Written by QuickPlay: Utilities -> Media Folders');
+  Lines.Add('');
+  Lines.Add('; ES-DE media type = folder on drive (empty: not used, not linked)');
   Lines.Add('[' + SECTION + ']');
+  Lines.Add('');
+  Lines.Add('; ES-DE media type = tab of the media panel, for Populate (empty: no tab)');
+  Lines.Add('[' + SECTION_TABS + ']');
   Lines.Add('');
   Lines.Add('[MissingMedia]');
   Lines.Add('; Only used by the tool missing_media: further folders to check.');
@@ -290,7 +330,8 @@ end;
 
 {-----------------------------------------------------------------------------}
 
-constructor TFrmMediaFolders.CreateFor(aOwner : TComponent; const aFileName : String);
+constructor TFrmMediaFolders.CreateFor(aOwner : TComponent; const aFileName : String;
+  aTabs : TStrings);
 var
   i : Integer;
   Now : TMediaFolderNames;
@@ -308,7 +349,11 @@ var
 begin
   inherited CreateNew(aOwner);    //no .dfm
   FFileName := aFileName;
+  FTabs := TStringList.Create;
+  FTabs.Assign(aTabs);
   BuildControls;
+  for i := 0 to MEDIA_TYPE_COUNT-1 do
+    FillCombo(i);
 
   //what is saved now; without a file the first set is shown
   FCustom := NAMES_CUSTOM;
@@ -318,7 +363,7 @@ begin
   begin
     for i := 0 to MEDIA_TYPE_COUNT-1 do
       Now[i] := MediaFolderOf(MEDIA_TYPES[i]);
-    if SameNames(Now, NAMES_QP) then
+    if SameNames(Now, NamesLikeTabs) then
       FRadQP.Checked := True
     else if SameNames(Now, NAMES_ES) then
       FRadES.Checked := True
@@ -331,9 +376,63 @@ begin
   ChoiceClick(nil);
 end;
 
+destructor TFrmMediaFolders.Destroy;
+begin
+  FreeAndNil(FTabs);
+  inherited;
+end;
+
+//the choices for a media type.  A chosen tab that does not exist (any more) is
+//shown as missing; a default one that does not exist is not used.
+procedure TFrmMediaFolders.FillCombo(Index : Integer);
+var
+  i, Found : Integer;
+  Current : String;
+begin
+  Current := TabOfType(MEDIA_TYPES[Index]);
+  Found := 0;
+  FCombos[Index].Items.Clear;
+  FCombos[Index].Items.Add(NO_TAB);
+  for i := 0 to FTabs.Count-1 do
+  begin
+    FCombos[Index].Items.Add(FTabs[i]);
+    if SameText(FTabs[i], Current) then
+      Found := i + 1;
+  end;
+  if (Found = 0) and (Current <> '') and (Tabs.IndexOfName(MEDIA_TYPES[Index]) <> -1) then
+    Found := FCombos[Index].Items.Add(Current + MISSING_TAB);
+  FCombos[Index].ItemIndex := Found;
+end;
+
+//the chosen tab ('' = none).  A missing one is the last entry.
+function TFrmMediaFolders.TabOf(Index : Integer) : String;
+var
+  i : Integer;
+begin
+  Result := '';
+  i := FCombos[Index].ItemIndex;
+  if i > FTabs.Count then
+    Result := TabOfType(MEDIA_TYPES[Index])
+  else if i > 0 then
+    Result := FTabs[i-1];
+end;
+
+//the set 'QuickPlay': named like the tabs, types without a tab as in ES-DE
+function TFrmMediaFolders.NamesLikeTabs : TMediaFolderNames;
+var
+  i : Integer;
+begin
+  for i := 0 to MEDIA_TYPE_COUNT-1 do
+  begin
+    Result[i] := NAMES_ES[i];
+    if (NAMES_ES[i] <> '') and (TabOf(i) <> '') then
+      Result[i] := TabOf(i);
+  end;
+end;
+
 procedure TFrmMediaFolders.BuildControls;
 var
-  Unit1, Margin, EditLeft, Y, RowH, i, W : Integer;
+  Unit1, Margin, TabLeft, EditLeft, Y, RowH, i, W : Integer;
   F : TFont;
   Lbl : TLabel;
   Btn : TButton;
@@ -375,31 +474,43 @@ begin
   if Unit1 < 11 then
     Unit1 := 11;
   Margin := Unit1 + 2;
-  W := Unit1 * 38;
+  W := Unit1 * 42;
   RowH := Unit1 * 2 + 4;
-  EditLeft := Margin + Unit1 * 13;
+  TabLeft := Margin + Unit1 * 12;
+  EditLeft := Margin + Unit1 * 27;
   ClientWidth := W + 2 * Margin;
 
   Y := Margin;
-  AddLabel('How are the folders with your screenshots, boxes, ... named?  QuickPlay ' +
-           'and its tools (Softlinks, MixImages, Missing Media) use these names.',
-           Margin, Y, W, 3);
-  Inc(Y, Unit1 * 5);
+  AddLabel('How are the folders with your screenshots, boxes, ... named, and in which tab ' +
+           'of the media panel are they shown?' + #13#10 +
+           'Used in QuickPlay by Populate (Media Panel Options, path configuration), by the ' +
+           'choice of pictures in the Card View and by the manual icon.  Used by the tools ' +
+           'Softlinks, MixImages and Missing Media (folders only).',
+           Margin, Y, W, 5);
+  Inc(Y, Unit1 * 8);
 
   FRadQP := AddRadio('&QuickPlay: named like the tabs of the media panel');
   FRadES := AddRadio('&ES-DE: named like the ES-DE media folders');
   FRadCustom := AddRadio('&Custom: own names');
   Inc(Y, Unit1 div 2);
 
-  Lbl := AddLabel('ES-DE media type', Margin, Y, EditLeft - Margin, 1);
+  Lbl := AddLabel('ES-DE media type', Margin, Y, TabLeft - Margin, 1);
   Lbl.Font.Style := [fsBold];
-  Lbl := AddLabel('Folder in QuickPlay', EditLeft, Y, W + Margin - EditLeft, 1);
+  Lbl := AddLabel('Tab in QuickPlay', TabLeft, Y, EditLeft - TabLeft, 1);
+  Lbl.Font.Style := [fsBold];
+  Lbl := AddLabel('Folder on drive', EditLeft, Y, W + Margin - EditLeft, 1);
   Lbl.Font.Style := [fsBold];
   Inc(Y, Unit1 * 2);
 
   for i := 0 to MEDIA_TYPE_COUNT-1 do
   begin
-    AddLabel(MEDIA_TYPES[i], Margin, Y + 4, EditLeft - Margin, 1);
+    AddLabel(MEDIA_TYPES[i], Margin, Y + 4, TabLeft - Margin, 1);
+    FCombos[i] := TComboBox.Create(Self);
+    FCombos[i].Parent := Self;
+    FCombos[i].Style := csDropDownList;
+    FCombos[i].DropDownCount := 20;
+    FCombos[i].SetBounds(TabLeft, Y, EditLeft - TabLeft - Unit1, FCombos[i].Height);
+    FCombos[i].OnChange := ComboChange;
     FEdits[i] := TEdit.Create(Self);
     FEdits[i].Parent := Self;
     FEdits[i].SetBounds(EditLeft, Y, W + Margin - EditLeft, FEdits[i].Height);
@@ -407,7 +518,7 @@ begin
     Inc(Y, RowH);
   end;
 
-  Lbl := AddLabel('Empty: the type is not used and not linked to ES-DE.  Only the names are ' +
+  Lbl := AddLabel('Empty folder: the type is not used and not linked to ES-DE.  Only the names are ' +
                   'saved: folders on disk, links and paths in the media panel are not renamed.',
                   Margin, Y + 4, W, 3);
   Lbl.Font.Color := clGrayText;
@@ -449,11 +560,18 @@ end;
 procedure TFrmMediaFolders.ChoiceClick(Sender : TObject);
 begin
   if FRadQP.Checked then
-    ShowNames(NAMES_QP, False)
+    ShowNames(NamesLikeTabs, False)
   else if FRadES.Checked then
     ShowNames(NAMES_ES, False)
   else if FRadCustom.Checked then
     ShowNames(FCustom, True);
+end;
+
+//the folders of the set 'QuickPlay' follow the tabs
+procedure TFrmMediaFolders.ComboChange(Sender : TObject);
+begin
+  if FRadQP.Checked then
+    ShowNames(NamesLikeTabs, False);
 end;
 
 //own names are kept when another set is looked at
@@ -479,6 +597,20 @@ begin
   Result := False;
   for i := 0 to MEDIA_TYPE_COUNT-1 do
   begin
+    if FCombos[i].ItemIndex > FTabs.Count then
+    begin
+      MessageDlg('The tab "' + TabOf(i) + '" (' + MEDIA_TYPES[i] + ') does not exist in the media ' +
+                 'panel.  Please choose another one or ' + NO_TAB + '.', mtWarning, [mbOK], 0);
+      Exit;
+    end;
+    for k := 0 to i-1 do
+      if (TabOf(i) <> '') and SameText(TabOf(i), TabOf(k)) then
+      begin
+        MessageDlg('The tab "' + TabOf(i) + '" is used twice (' + MEDIA_TYPES[k] + ', ' +
+                   MEDIA_TYPES[i] + ').', mtWarning, [mbOK], 0);
+        Exit;
+      end;
+
     S := Trim(FEdits[i].Text);
     for k := 1 to Length(BAD_CHARS) do
       if Pos(BAD_CHARS[k], S) > 0 then
@@ -520,6 +652,8 @@ begin
       NewFileText(Lines);
     for i := 0 to MEDIA_TYPE_COUNT-1 do
       SetIniValue(Lines, SECTION, MEDIA_TYPES[i], Trim(FEdits[i].Text));
+    for i := 0 to MEDIA_TYPE_COUNT-1 do
+      SetIniValue(Lines, SECTION_TABS, MEDIA_TYPES[i], TabOf(i));
     Lines.SaveToFile(FFileName);
   finally
     FreeAndNil(Lines);
@@ -544,8 +678,10 @@ end;
 
 initialization
   Folders := TStringList.Create;
+  Tabs := TStringList.Create;
 
 finalization
+  FreeAndNil(Tabs);
   FreeAndNil(Folders);
 
 end.
