@@ -2,15 +2,15 @@ Since 4.8.0 beta 2
 
 * Media Folders (Utilities menu and step 3 of the welcome wizard): the
   names of the media folders are set in one place and used by Populate,
-  Card View, the manual icon and the tools Softlinks, MixImages and Missing
-  Media. For each media type: the tab of the media panel, the folder, and
+  Card View, the manual icon and the tools Softlinks and Missing Media.
+  For each media type: the tab of the media panel, the folder, and
   whether Softlinks links it. Own folders or the ones of another frontend.
   The media types come from tools\media_type_mapping.csv and
   tools\media_types.ini, the choice is saved in dats\MediaFolders.ini
 * Softlinks: folders that are already in ES-DE are not touched
 * Populate settings: "Get folders from .ini"; no fixed default folders any more
-* MixImages: saves in the folder set for miximages (was the fixed name
-  mix3images)
+* MixImages: the output folder can be set (default: miximages, was the fixed
+  name mix3images)
 * Own files of the tools (paths.ini, system_mapping.csv, ...) come as
   tools\defaults and are only copied if they are missing: updating does
   not reset them

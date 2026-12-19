@@ -7,7 +7,7 @@ unit fMediaFolders;
     ES_type;QP_type               screenshots;snaps  (nothing after the ; : not used)
   tools\media_types.ini           what the types are for
     [MediaTabs]                   media type = tab (start values)
-    [Roles]                       e.g. box=covers: the tools find the box pictures
+    [Roles]                       e.g. manual=manuals: the folder for the manual icon
   dats\MediaFolders.ini           what was chosen in the window, goes first
     [MediaFolders]                media type = folder on drive
     [MediaTabs]                   media type = tab, for Populate
@@ -22,7 +22,7 @@ unit fMediaFolders;
 
   Read once at start and after saving (LoadMediaFolders).  Used by Populate
   (fMediaPanelOptions), the Card View and the manual icon of the image tabs;
-  the tools Softlinks_QP_ES, MixImages and missing_media read the files too.
+  the tools Softlinks_QP_ES and missing_media read the files too.
 
   The form is made at run time (no .dfm). }
 
@@ -633,7 +633,7 @@ begin
            'to its folders, no links are needed.', Margin, Y, W, 2);
   Inc(Y, Unit1 * 7 div 2);
   AddLabel(Self, 'Used by Populate (Media Panel Options, path configuration), the Card View, the ' +
-           'manual icon and the tools Softlinks, MixImages and Missing Media.',
+           'manual icon and the tools Softlinks and Missing Media.',
            Margin, Y, W, 2);
   Inc(Y, Unit1 * 4);
 

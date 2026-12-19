@@ -9,15 +9,13 @@ Folders (the media folder of a system, e.g. <MediaDir>\<System>\<Set>):
     boxes\        boxes / covers       (optional, same file name as the snap)
     carts\        cartridges / discs   (optional, same file name as the snap)
     miximages\    the results (existing pictures are overwritten)
-These names are examples: the folders are the ones of QuickPlay, Utilities ->
-Media Folders, or tools\media_type_mapping.csv if nothing is saved there. Which
-media type is the box, cartridge, ... is in tools\media_types.ini ([Roles]).
+
+Output folder: miximages, or your own name: editor, "Output folder" -> Change...
+(for all systems, saved in miximages.ini as [Output] folder=<name>). Use the same
+name in QuickPlay, Utilities -> Media Folders, so that QuickPlay shows the pictures.
 
 Another frontend can create mix images too, e.g. ES-DE in miximages. If it uses
-the same folder, it can overwrite the pictures of this tool. To avoid it:
-  - own folders, linked with the tool Softlinks: remove the tick "Link"
-  - QuickPlay uses the folders of the other frontend: choose Custom and
-    another folder name for miximages
+the same folder, it can overwrite the pictures of this tool: use another name then.
 
 Needs Python 3 with Pillow:  pip install Pillow
 (tkinter for the editor window comes with the Python installer from python.org)
@@ -61,7 +59,7 @@ Without window (create_miximages_nogui.bat -> miximages.py)
 -----------------------------------------------------------
     create_miximages_nogui.bat "<screenshot folder>" ["<system>"]
     python miximages.py "<media folder>" [--system "<system>"]
-                        [--ask]
+                        [--output "<folder>"] [--ask]
 Uses the layout saved in miximages.ini (the system's own, otherwise the default).
 
 

@@ -19,8 +19,8 @@ start QP.exe. Your settings stay as they are, also those of the tools
 files are in tools\defaults. To get one back as delivered, delete your
 file and start QuickPlay.
 After updating from 4.8.0 beta 2 or older: check the names of your media
-folders once (Utilities -> Media Folders), the tools Softlinks, MixImages
-and Missing Media use them.
+folders once (Utilities -> Media Folders), the tools Softlinks and
+Missing Media use them.
 
 QuickPlay is not affiliated with ES-DE or LaunchBox. The tools work with
 your own installation, no files of these programs are included.

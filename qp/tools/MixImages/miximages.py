@@ -4,14 +4,12 @@
 miximages.py - mix images for QuickPlay (snap + box + cart in one picture)
 
 Creates a uniform 1280x960 game view from images with the same name in
-the folders for screenshots, boxes and cartridges (e.g. snaps/, boxes/ and
-carts/) and saves it in the output folder next to them (existing files are
+snaps/, boxes/ and carts/ and saves it in the output folder next to them (existing files are
 overwritten). This file is the shared core of the layout editor
 (miximages_gui.py) and can also be run on its own without a window.
 
-The names of these folders come from QuickPlay (Utilities -> Media Folders,
-dats/MediaFolders.ini) or, if nothing is saved there, tools/media_type_mapping.csv.
-Which media type is the screenshot, box, cartridge and output: tools/media_types.ini.
+The output folder is miximages/ or the name in miximages.ini ([Output] folder=...,
+set in the layout editor); --output gives another name for one run.
 
 The layout (positions, sizes, options) comes from miximages.ini in this
 folder. It holds a [Default] layout, one [System: <name>] layout per system
@@ -35,8 +33,8 @@ Version: 2026-12-14-upscale
 
 Usage:
     python miximages.py "<media folder>" [--system "<QuickPlay system>"]
-                        [--ask]
-    (<media folder> contains the folders for screenshots, boxes and cartridges)
+                        [--output "<folder name>"] [--ask]
+    (<media folder> contains snaps, boxes and carts)
 
 Without --system the system name is taken from the folder
 (<MediaDir>\\<System>\\<Set> with MediaDir from ..\\paths.ini, otherwise the
@@ -49,9 +47,6 @@ Requires:
 from pathlib import Path
 import argparse
 import configparser
-import csv
-import io
-import locale
 import math
 import sys
 from typing import Optional
@@ -65,6 +60,8 @@ INI_FILE = SCRIPT_DIR / "miximages.ini"
 PATHS_INI = SCRIPT_DIR.parent / "paths.ini"
 
 CANVAS_SIZE = (1280, 960)
+FOLDERS = {"screen": "snaps", "box": "boxes", "cart": "carts"}
+DEFAULT_OUTPUT = "miximages"  # output folder, see LayoutStore.output_folder
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 
 ELEMENTS = ("screen", "box", "cart")
@@ -128,6 +125,7 @@ DEFAULT_LAYOUT = {
 }
 
 DEFAULT_SECTION = "Default"
+OUTPUT_SECTION = "Output"
 SYSTEM_PREFIX = "System: "
 PRESET_PREFIX = "Preset: "
 
@@ -248,7 +246,18 @@ class LayoutStore:
         base.update(self._section_layout(PRESET_PREFIX + name))
         return normalize_layout(base)
 
+    def output_folder(self) -> str:
+        """Name of the output folder ([Output] folder=), else the default."""
+        return self.ini.get(OUTPUT_SECTION, "folder", fallback="").strip() or DEFAULT_OUTPUT
+
     # --- writing ---
+
+    def save_output_folder(self, name: str) -> None:
+        self.ini.remove_section(OUTPUT_SECTION)
+        if name != DEFAULT_OUTPUT:
+            self.ini.add_section(OUTPUT_SECTION)
+            self.ini.set(OUTPUT_SECTION, "folder", name)
+        self.write()
 
     def _put(self, section: str, layout: dict) -> None:
         if self.ini.has_section(section):
@@ -292,7 +301,9 @@ class LayoutStore:
         temp = self.path.with_suffix(".tmp")
         with open(temp, "w", encoding="utf-8", newline="\r\n") as handle:
             handle.write("; Layouts of the MixImages tool (edit them with miximages_gui.py).\n")
-            handle.write("; [Default] applies to every system without its own [System: <name>].\n\n")
+            handle.write("; [Default] applies to every system without its own [System: <name>].\n")
+            handle.write(f"; [Output] folder=<name>: where the mix images are saved "
+                         f"(default: {DEFAULT_OUTPUT}).\n\n")
             ordered.write(handle)
         temp.replace(self.path)
 
@@ -301,8 +312,7 @@ class LayoutStore:
 # Folders and system name
 # ------------------------------------------------------------
 
-def read_path(key: str) -> Optional[Path]:
-    """A folder from [Paths] in tools/paths.ini, None if it is not set."""
+def read_media_dir() -> Optional[Path]:
     if not PATHS_INI.is_file():
         return None
     ini = configparser.ConfigParser(interpolation=None)
@@ -310,106 +320,16 @@ def read_path(key: str) -> Optional[Path]:
         ini.read(PATHS_INI, encoding="utf-8-sig")
     except (configparser.Error, UnicodeDecodeError):
         return None
-    value = ini.get("Paths", key, fallback="").strip().strip('"')
+    value = ini.get("Paths", "MediaDir", fallback="").strip().strip('"')
     return Path(value) if value else None
 
 
-def read_media_dir() -> Optional[Path]:
-    return read_path("MediaDir")
-
-
-# ------------------------------------------------------------
-# Names of the media folders
-# ------------------------------------------------------------
-
-MAPPING_CSV = SCRIPT_DIR.parent / "media_type_mapping.csv"  # media type -> folder
-TYPES_INI = SCRIPT_DIR.parent / "media_types.ini"           # [Roles]: what the types are for
-ROLES = {"screen": "screenshot", "box": "box", "cart": "cart", "output": "miximage"}
-HOW_TO_SET = "In QuickPlay: Utilities -> Media Folders"
-
-
-class MediaFoldersError(Exception):
-    """The media folders are not set (the message is for the user)."""
-
-
-def find_quickplay() -> Optional[Path]:
-    """The QuickPlay folder above this script, else QPDir from tools/paths.ini."""
-    for folder in SCRIPT_DIR.parents:
-        if (folder / "dats" / "systems.dat").is_file():
-            return folder
-    return read_path("QPDir")
-
-
-def read_text(path: Path) -> str:
-    data = path.read_bytes()
-    try:
-        return data.decode("utf-8-sig")
-    except UnicodeDecodeError:  # QuickPlay writes ANSI
-        return data.decode(locale.getpreferredencoding(False), errors="replace")
-
-
-def read_ini(path: Path) -> configparser.ConfigParser:
-    """The ini file; empty if there is none."""
-    ini = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))
-    if path.is_file():
-        try:
-            ini.read_string(read_text(path))
-        except configparser.Error as error:
-            raise MediaFoldersError(f"{path} can't be read:\n{error}") from error
-    return ini
-
-
-def read_media_folders() -> dict:
-    """{"screen": folder name, "box": ..., "cart": ..., "output": ...}.
-
-    '' = not set (box and cart only); "types": the media type of each;
-    "linked": is the output folder to be linked into another frontend?"""
-    names = {}  # media type -> folder: the csv, then what was chosen in QuickPlay
-    if MAPPING_CSV.is_file():
-        for row in csv.DictReader(io.StringIO(read_text(MAPPING_CSV)), delimiter=";"):
-            media_type = (row.get("ES_type") or "").strip()
-            if media_type and not media_type.startswith("#"):
-                names.setdefault(media_type.lower(), (row.get("QP_type") or "").strip())
-    quickplay = find_quickplay()
-    chosen = read_ini(quickplay / "dats" / "MediaFolders.ini" if quickplay else Path("-"))
-    if chosen.has_section("MediaFolders"):
-        names.update({key: value.strip() for key, value in chosen.items("MediaFolders")})
-    if not any(names.values()):
-        raise MediaFoldersError(f"The media folders are not set.\n{HOW_TO_SET}\n(or {MAPPING_CSV})")
-
-    roles = read_ini(TYPES_INI)
-    types = {element: roles.get("Roles", role, fallback="").strip().lower()
-             for element, role in ROLES.items()}
-    folders = {element: names.get(media_type, "") for element, media_type in types.items()}
-    folders["types"] = types
-    for element, what in (("screen", "the screenshots"), ("output", "the mix images")):
-        if not types[element]:
-            raise MediaFoldersError(f"{TYPES_INI}: the media type of {what} is missing "
-                                    f"([Roles] {ROLES[element]}=).")
-        if not folders[element]:
-            raise MediaFoldersError(f"No folder is set for {what} ({types[element]}).\n{HOW_TO_SET}")
-    # the folders of other media must not be overwritten (the files can be edited by hand)
-    for media_type, name in names.items():
-        if media_type != types["output"] and name.casefold() == folders["output"].casefold():
-            raise MediaFoldersError(f"The folder '{name}' is set for {types['output']} and for "
-                                    f"{media_type}. Its images would be overwritten.\n{HOW_TO_SET}")
-    folders["linked"] = chosen.get("Link", types["output"], fallback="1").strip() != "0"
-    return folders
-
-
-def folder_notes(folders: dict) -> list:
-    """What the user should know: box or cartridge folders without a name."""
-    return [f"No folder is set for the {label} ({folders['types'][element] or 'no media type'}): "
-            f"the images have none. {HOW_TO_SET}"
-            for element, label in (("box", "box"), ("cart", "cartridge"))
-            if not folders[element]]
-
-
-def output_note(folders: dict) -> str:
-    """Note if another frontend can write into the output folder, else ''."""
-    if folders["linked"]:
-        return ("If another frontend uses this folder too (tick 'Link' in Utilities -> Media Folders, "
-                "or its own folder), it can overwrite these images with its own mix images.")
+def check_output_name(name: str) -> str:
+    """'' if the name can be used for the output folder, else what is wrong with it."""
+    if not name or name.strip() != name or name.endswith(".") or any(c in '\\/:*?"<>|' for c in name):
+        return f"'{name}' is not a folder name."
+    if name.casefold() in FOLDERS.values():
+        return f"'{name}' is one of the source folders. Its images would be overwritten."
     return ""
 
 
@@ -442,19 +362,17 @@ def image_index(folder: Path) -> dict:
 
 
 class MediaSet:
-    """The screenshots/boxes/cartridges of one media folder."""
+    """The snaps/boxes/carts of one media folder."""
 
-    def __init__(self, base_folder: Path, folders: dict):
+    def __init__(self, base_folder: Path, output: str):
         self.base = Path(base_folder)
-        self.folders = folders  # names, see read_media_folders
         self.snaps = self.images("screen")
         self.boxes = self.images("box")
         self.carts = self.images("cart")
-        self.output = self.base / folders["output"]
+        self.output = self.base / output
 
     def images(self, element: str) -> dict:
-        name = self.folders[element]
-        return image_index(self.base / name) if name else {}
+        return image_index(self.base / FOLDERS[element])
 
     def keys(self) -> list:
         return sorted(self.snaps)
@@ -780,26 +698,22 @@ def main() -> int:
     print()
 
     parser = argparse.ArgumentParser(
-        description="Creates mix images from screenshots, boxes and cartridges.")
+        description="Creates mix images from snaps, boxes and carts.")
     parser.add_argument("folder", nargs="?",
-                        help="media folder with the folders for screenshots, boxes and cartridges")
+                        help="media folder with snaps, boxes and carts")
     parser.add_argument("--system", default="",
                         help="QuickPlay system name (chooses the layout)")
+    parser.add_argument("--output", default="",
+                        help="name of the output folder for this run "
+                             f"(else the one in miximages.ini, default: {DEFAULT_OUTPUT})")
     parser.add_argument("--ask", action="store_true",
                         help="ask before writing into an existing output folder")
     args = parser.parse_args()
 
     base_folder = (Path(args.folder).expanduser().resolve() if args.folder
                    else Path.cwd())
-    try:
-        folders = read_media_folders()
-    except MediaFoldersError as error:
-        print(f"Error: {error}", file=sys.stderr)
-        return 1
-    for note in folder_notes(folders):
-        print(f"Note: {note}")
-    if not (base_folder / folders["screen"]).is_dir():
-        print(f"Error: folder not found: {base_folder / folders['screen']}", file=sys.stderr)
+    if not (base_folder / FOLDERS["screen"]).is_dir():
+        print(f"Error: folder not found: {base_folder / FOLDERS['screen']}", file=sys.stderr)
         return 1
 
     system = guess_system(base_folder, args.system)
@@ -810,18 +724,21 @@ def main() -> int:
     print(f"System: {system}  (layout: {'own' if source == 'system' else 'default'})")
     print(f"Media folder: {base_folder}")
 
-    print(f"Output folder: {folders['output']}")
-    if output_note(folders):
-        print(f"Note: {output_note(folders)}")
+    output = args.output.strip() or store.output_folder()
+    problem = check_output_name(output)
+    if problem:
+        print(f"Error: output folder: {problem}", file=sys.stderr)
+        return 1
+    print(f"Output folder: {output}")
     print()
 
-    media = MediaSet(base_folder, folders)
+    media = MediaSet(base_folder, output)
     if not media.snaps:
-        print(f"No screenshot images found in the folder {folders['screen']}.")
+        print(f"No screenshot images found in the folder {FOLDERS['screen']}.")
         return 0
 
     if args.ask and media.output.is_dir():
-        print(f"WARNING: the folder {media.output.name} already exists.")
+        print(f"WARNING: the folder {output} already exists.")
         print("Existing images with the same name will be overwritten.")
         try:
             answer = input("Continue anyway? (Y/N) ").strip().lower()
