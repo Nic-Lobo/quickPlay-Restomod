@@ -811,11 +811,11 @@ end;
 
 {-----------------------------------------------------------------------------}
 
-// a square in BackColor with a symbol in SymbolColor: a book (manual) or a
-// play triangle (video)
+// a square in BackColor with a symbol in SymbolColor: a book (manual), a play
+// triangle (video) or four arrows to the corners (full screen: another frontend)
 procedure TJMediaIcon.Paint;
 var
-  W, H, i : Integer;
+  W, H, i, M, Head, Tail : Integer;
 
   function PX(F : Double) : Integer;
   begin
@@ -825,6 +825,16 @@ var
   function PY(F : Double) : Integer;
   begin
     Result := Round(H * F);
+  end;
+
+  //an arrow to the corner X, Y.  DX, DY: the direction back to the centre
+  procedure Arrow(X, Y, DX, DY : Integer);
+  begin
+    Canvas.MoveTo(X + DX * Tail, Y + DY * Tail);
+    Canvas.LineTo(X, Y);
+    Canvas.MoveTo(X + DX * Head, Y);
+    Canvas.LineTo(X, Y);
+    Canvas.LineTo(X, Y + DY * Head);
   end;
 
 begin
@@ -840,14 +850,15 @@ begin
   Canvas.Pen.Color := SymbolColor;
   if Kind = 2 then
   begin
-    //the letters ES
-    Canvas.Brush.Style := bsClear;
-    Canvas.Font.Name := 'Arial';
-    Canvas.Font.Style := [fsBold];
-    Canvas.Font.Color := SymbolColor;
-    Canvas.Font.Height := -Round(H * 0.45);
-    Canvas.TextOut((W - Canvas.TextWidth('ES')) div 2, (H - Canvas.TextHeight('ES')) div 2, 'ES');
-    Canvas.Brush.Style := bsSolid;
+    //full screen
+    Canvas.Pen.Width := Max(2, W div 14);
+    M := PX(0.24);
+    Head := PX(0.16);
+    Tail := PX(0.19);
+    Arrow(M, M, 1, 1);
+    Arrow(W - M, M, -1, 1);
+    Arrow(M, H - M, 1, -1);
+    Arrow(W - M, H - M, -1, -1);
   end
   else if Kind = 1 then
   begin

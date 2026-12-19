@@ -23,8 +23,9 @@ CONTENTS
   ..\system_mapping.csv        central table in the tools folder (used by all tools):
                                QP system (column QP_name) -> ES short name (column ES_name);
                                systems without an ES counterpart have an empty ES_name
-  media_type_mapping.csv       ES-DE media type (column ES_type) -> QP media folder
-                               (column QP_type); empty QP_type = not linked
+  <QP>\dats\MediaFolders.ini   [MediaFolders] media type = QP media folder,
+                               [Frontend ES-DE] media type = ES-DE folder,
+                               set in QuickPlay: Utilities -> Media Folders
   check_mapping.bat            compares the mapping with dats\systems.dat and shows
                                systems that differ (e.g. after renaming); changes nothing,
                                the result is also in check_mapping.log
@@ -83,9 +84,10 @@ For each entry:
   3. ROMs:  <ES>\ROMs\<ES_name>  ->  ROM folder
      systeminfo.txt is copied into the ROM folder first.
   4. Media: <ES>\ES-DE\downloaded_media\<ES_name>\<type> -> QP folder
-     The types come from media_type_mapping.csv (ES_type;QP_type):
+     The types and folders are the ones set in QuickPlay (Utilities -> Media
+     Folders, saved in dats\MediaFolders.ini), e.g.:
 
-       ES_type         QP_type
+       ES-DE type      QP folder
        3dboxes         3dboxes
        backcovers      backs
        covers          boxes
@@ -96,11 +98,14 @@ For each entry:
        screenshots     snaps
        titlescreens    titles
        videos          videos
-       miximages       (empty = not linked)
+       miximages       miximages
 
-     To link another type or use another QP folder name, change or
-     add a line there. Types that are not in the file, or have an empty
-     QP_type, are not linked. Lines starting with # are ignored.
+     To use other QP folder names: QuickPlay, Utilities -> Media Folders.
+     Types that are not in the file, have an empty name or no tick at "Link"
+     ([Link] type=0 in dats\MediaFolders.ini) are not linked. A link made before stays: the
+     test run shows it, delete it by hand (only the link).
+     ES-DE can write into linked folders: if it creates its own miximages, it
+     can overwrite the ones of the tool MixImages. Remove the tick to avoid it.
      Missing QP folders are created.
 
   Choice of the media folder below <MediaDir>\<System>\ :
@@ -111,6 +116,11 @@ For each entry:
      4. else: no subfolder -> the system folder
      5. several sets, none matches -> media are skipped,
         the ROMs are linked anyway
+
+Two ways to use QuickPlay and ES-DE together:
+  - own folders for ROMs and media: this tool links them into ES-DE
+  - QuickPlay uses the folders of an ES-DE installation: no links needed.
+    The tool sees that the folders are already in ES-DE and changes nothing
 
 Rules for existing ES folders:
   - existing link (junction or /D symlink) -> only the link is

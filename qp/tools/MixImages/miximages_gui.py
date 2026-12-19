@@ -153,9 +153,9 @@ class EditorApp:
 
     def __init__(self, root: tk.Tk, base_folder: Path, system: str):
         self.root = root
-        self.media = mx.MediaSet(base_folder)
         self.system = system
         self.store = mx.LayoutStore()
+        self.media = mx.MediaSet(base_folder, self.store.output_folder())
         self.layout, self.source = self.store.layout_for_system(system)
         self.saved_layout = dict(self.layout)
 
@@ -289,6 +289,13 @@ class EditorApp:
         self.info_label = ttk.Label(gen, text=f"Folder: {self.media.output}",
                                     wraplength=320, foreground="#555555")
         self.info_label.grid(row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        output = ttk.Frame(gen)
+        output.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        output.columnconfigure(0, weight=1)
+        self.output_label = ttk.Label(output, text=f"Output folder: {self.media.output.name}")
+        self.output_label.grid(row=0, column=0, sticky="w")
+        ttk.Button(output, text="Change...", command=self.change_output).grid(
+            row=0, column=1, sticky="e")
 
     def fit_window(self) -> None:
         """Window as high as the side panel needs (but not higher than the screen)."""
@@ -453,7 +460,7 @@ class EditorApp:
         self.game_combo["values"] = [self.media.snaps[k].stem for k in keys]
         if not keys:
             self.current_key = None
-            self.game_var.set("(no screenshots in snaps)")
+            self.game_var.set(f"(no screenshots in {mx.FOLDERS['screen']})")
             self.schedule_render(0)
             return
         if self.current_key not in keys:
@@ -866,10 +873,40 @@ class EditorApp:
 
     # --- generating ---
 
+    def change_output(self) -> None:
+        """Name of the output folder, for all systems (saved in miximages.ini)."""
+        if self.worker is not None and self.worker.is_alive():
+            messagebox.showinfo(TITLE, "Mix images are being created. Please wait or stop first.")
+            return
+        name = simpledialog.askstring(
+            TITLE, "Name of the folder for the mix images (for all systems),\n"
+            f"next to the folder {mx.FOLDERS['screen']}.  Default: {mx.DEFAULT_OUTPUT}",
+            initialvalue=self.media.output.name, parent=self.root)
+        if name is None:
+            return
+        name = name.strip() or mx.DEFAULT_OUTPUT
+        problem = mx.check_output_name(name)
+        if problem:
+            messagebox.showerror(TITLE, problem)
+            return
+        try:
+            self.store.save_output_folder(name)
+        except OSError as error:
+            messagebox.showerror(TITLE, f"Could not save miximages.ini:\n{error}")
+            return
+        self.media.output = self.media.base / name
+        self.output_label.config(text=f"Output folder: {name}")
+        self.set_info(f"Folder: {self.media.output}")
+
     def generate(self) -> None:
         keys = self.media.keys()
         if not keys:
-            messagebox.showinfo(TITLE, "There are no screenshots in the snaps folder.")
+            messagebox.showinfo(TITLE, "There are no screenshots in the folder "
+                                f"{mx.FOLDERS['screen']}.")
+            return
+        problem = mx.check_output_name(self.media.output.name)
+        if problem:
+            messagebox.showerror(TITLE, f"Output folder: {problem}")
             return
         if not self.ask_save_changes():
             return
@@ -967,9 +1004,9 @@ def main() -> int:
                              "miximages_gui.py \"<media folder>\" [\"<system>\"]")
         return 1
     base = Path(args[0].strip().strip('"')).expanduser().resolve()
-    if not (base / "snaps").is_dir():
+    if not (base / mx.FOLDERS["screen"]).is_dir():
         root.withdraw()
-        messagebox.showerror(TITLE, f"Folder not found:\n{base / 'snaps'}")
+        messagebox.showerror(TITLE, f"Folder not found:\n{base / mx.FOLDERS['screen']}")
         return 1
     system = mx.guess_system(base, args[1] if len(args) > 1 else "")
 

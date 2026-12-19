@@ -26,7 +26,8 @@ unit uCardView;
 
   Filter bar (PlaceInFilterBar): a button to switch ('Cards' in the list,
   'List' with the cards), a box for the picture on the cards (Titles, Snaps,
-  Boxes...: first that, then titles, then snaps), and the 'Row Height' slider
+  Boxes...: first that, then titles, then snaps; the names are the ones of the
+  media folders, see fMediaFolders), and the 'Row Height' slider
   becomes 'Card Size' while the cards are shown.
 
   Background: the ROM list's background picture (its folder's or the default
@@ -120,6 +121,9 @@ type
     procedure ButtonClick(Sender : TObject);
     procedure ImageBoxChange(Sender : TObject);
     procedure SelectImageBox;
+    procedure FillImageBox;
+    function TitlesName : String;
+    function SnapsName : String;
     procedure PaintBackground;
     procedure SliderMouseUp(Sender : TObject; Button : TMouseButton; Shift : TShiftState; X, Y : Integer);
     function SliderToWidth(Pos : Integer) : Integer;
@@ -200,6 +204,8 @@ type
     procedure PlaceInFilterBar(After : TControl; Slider : TTrackBar; SliderLabel : TLabel);
     //the media panel settings changed: all pictures are searched again
     procedure RefreshImages;
+    //the names of the media folders changed (fMediaFolders)
+    procedure MediaFoldersChanged;
     //Space without a quick search going on
     property OnInfoKey : TNotifyEvent read FOnInfoKey write FOnInfoKey;
   end;
@@ -208,7 +214,8 @@ implementation
 
 uses Winapi.CommCtrl, System.IniFiles, System.SyncObjs, System.Generics.Defaults, System.StrUtils, System.Math,
      Winapi.GDIPAPI, Winapi.GDIPOBJ,
-     uRom, uJVirtualTree, uStyle, uMediaTabClass, uMediaMiscTypes, uPngAlpha;
+     uRom, uJVirtualTree, uStyle, uMediaTabClass, uMediaMiscTypes, uPngAlpha,
+     Vcl.Dialogs, fMediaFolders;
 
 const
   SETTINGS_FILE = 'CardView.ini';
@@ -221,6 +228,7 @@ const
   PAD = 8;                //space inside a card
   DEF_IMAGE_TABS = 'Titles;Snaps';
   //choices of the picture box (tab caption or media folder, see FindImageTabs)
+  //as long as there are no media folders (see fMediaFolders)
   IMAGE_TYPES = 'Titles,Snaps,Boxes,Carts,Backs,MixImages';
   MAX_CACHE = 300;        //pictures kept (about 100 KB each at the default size)
 
@@ -1694,7 +1702,7 @@ begin
     FImageBox.Visible := False;
     FImageBox.Parent := After.Parent;
     FImageBox.Style := csDropDownList;
-    FImageBox.Items.CommaText := IMAGE_TYPES;
+    FillImageBox;
     FImageBox.Hint := 'Picture on the cards';
     FImageBox.ShowHint := True;
     FImageBox.TabStop := False;
@@ -1751,6 +1759,97 @@ begin
     TWinControl(After.Parent).Invalidate;
 end;
 
+//the names for titles and snaps: their media folders, if set
+function TQPCardView.TitlesName : String;
+begin
+  Result := MediaFolderOfRole('title');
+  if Result = '' then
+    Result := 'Titles';
+end;
+
+function TQPCardView.SnapsName : String;
+begin
+  Result := MediaFolderOfRole('screenshot');
+  if Result = '' then
+    Result := 'Snaps';
+end;
+
+//the choices: the media folders with pictures
+procedure TQPCardView.FillImageBox;
+var
+  Names : TStringList;
+begin
+  if FImageBox = nil then
+    Exit;
+  if not MediaFoldersKnown then
+  begin
+    FImageBox.Items.CommaText := IMAGE_TYPES;
+    Exit;
+  end;
+  Names := TStringList.Create;
+  try
+    GetMediaFolders(Names, True);
+    FImageBox.Items.Assign(Names);
+  finally
+    FreeAndNil(Names);
+  end;
+end;
+
+//the names of the media folders were changed: new choices.  A picture that was
+//chosen and is not among them any more is reported, not replaced.
+procedure TQPCardView.MediaFoldersChanged;
+var
+  First : String;
+  Names : TStringList;
+  Measure : Vcl.Graphics.TBitmap;
+  p, i, W : Integer;
+  Found : Boolean;
+begin
+  //the cards were not used yet: their default follows the names
+  if (not FActive) and SameText(FImageTabs, DEF_IMAGE_TABS) then
+    FImageTabs := TitlesName + ';' + SnapsName;
+
+  if FImageBox <> nil then
+  begin
+    FillImageBox;
+    SelectImageBox;
+    //the box keeps its place and width until the next start: longer names can
+    //be read in its list
+    W := FImageBox.Width;
+    Measure := Vcl.Graphics.TBitmap.Create;
+    try
+      Measure.Canvas.Font.Assign(FImageBox.Font);
+      for i := 0 to FImageBox.Items.Count - 1 do
+        W := Max(W, Measure.Canvas.TextWidth(FImageBox.Items[i]) + 32);
+    finally
+      FreeAndNil(Measure);
+    end;
+    SendMessage(FImageBox.Handle, CB_SETDROPPEDWIDTH, W, 0);
+  end;
+  RefreshImages;
+
+  if not (FActive and MediaFoldersKnown) then
+    Exit;
+  First := FImageTabs;
+  p := Pos(';', First);
+  if p > 0 then
+    First := Copy(First, 1, p - 1);
+  First := Trim(First);
+  Found := MediaFolderOfTab(First) <> '';   //the name of a tab is found too
+  Names := TStringList.Create;
+  try
+    GetMediaFolders(Names, True);
+    for i := 0 to Names.Count - 1 do
+      if SameText(Names[i], First) then
+        Found := True;
+  finally
+    FreeAndNil(Names);
+  end;
+  if not Found then
+    ShowMessage('Card View: the picture "' + First + '" is not one of the media folders.' +
+                #13#10 + 'Please choose another one in the box next to the button ''List''.');
+end;
+
 //the box shows the first entry of ImageTabs (an own one from the ini is added)
 procedure TQPCardView.SelectImageBox;
 var
@@ -1774,18 +1873,20 @@ end;
 
 procedure TQPCardView.ImageBoxChange(Sender : TObject);
 var
-  Choice : String;
+  Choice, Titles, Snaps : String;
 begin
   if (FImageBox = nil) or (FImageBox.ItemIndex < 0) then
     Exit;
   Choice := FImageBox.Items[FImageBox.ItemIndex];
   //the choice first, then titles and snaps for games without it
-  if SameText(Choice, 'Titles') then
-    FImageTabs := 'Titles;Snaps'
-  else if SameText(Choice, 'Snaps') then
-    FImageTabs := 'Snaps;Titles'
+  Titles := TitlesName;
+  Snaps := SnapsName;
+  if SameText(Choice, Titles) then
+    FImageTabs := Titles + ';' + Snaps
+  else if SameText(Choice, Snaps) then
+    FImageTabs := Snaps + ';' + Titles
   else
-    FImageTabs := Choice + ';Titles;Snaps';
+    FImageTabs := Choice + ';' + Titles + ';' + Snaps;
   SaveSettings;
   RefreshImages;
   //the keys go back to the cards

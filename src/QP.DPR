@@ -31,6 +31,7 @@ uses
   fScanRecursive in 'fScanRecursive.pas' {RecursiveFrm},
   fTxtEditor in 'fTxtEditor.pas' {EditCfgForm},
   fWelcome in 'fWelcome.pas' {FrmWelcome},
+  fMediaFolders in 'fMediaFolders.pas',
   fZip in 'fZip.pas' {FrmCompressionTools},
   uEmuUtils in 'uEmuUtils.pas',
   uRom in 'uRom.pas',

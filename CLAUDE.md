@@ -7,22 +7,30 @@ Oberflächentexte in QuickPlay auf Englisch (wie der übrige Code).
 
 ## Arbeitsweise
 
-- **Hauptlinie ist der Branch `restomod`** (Standard-Branch, hieß früher
-  `feature/info-text-in-image-tabs`), nicht `master`
+- **Hauptlinie ist der Branch `restomod`** (Standard-Branch), nicht `master`
   (`master` ist noch der alte Stand des Original-QuickPlay).
 - Gearbeitet wird **direkt auf `restomod`**.
   **Neue Branches nur nach Rücksprache** mit dem Nutzer. Gibt es doch einmal einen
   eigenen Branch, wird erst gemergt, wenn der Nutzer es getestet hat und es sagt.
-- **Claude kann nicht kompilieren.** Der Nutzer baut selbst in Delphi (`src\QP.dproj`)
+  - In `restomod` übernommen: `feature/dark-style`, `feature/card-view` (dort nicht weiterarbeiten).
+  - Noch offen: `relative-paths` (portables QuickPlay, alle Pfade relativ). Korrekturen aus
+    `restomod` kommen per Merge dorthin, nie durch Kopieren einzelner Dateien.
+- **Vor dem Pushen fragen**, wenn der Auftrag das Hochladen nicht schon enthält. Vor der
+  Arbeit den neuesten Stand holen: es laufen oft mehrere Sitzungen parallel, und der
+  Nutzer ändert selbst Dateien auf GitHub.
+- **Claude kann nicht kompilieren.** Der Nutzer baut selbst in Delphi 13 (`src\QP.dproj`)
   und meldet Compilerfehler. Deshalb: sorgfältig schreiben, Methoden-Deklarationen und
-  -Implementierungen abgleichen, `begin`/`end` prüfen, im Commit (bzw. PR) „nicht kompiliert“ vermerken.
-- Der Nutzer hat wenig Git-Erfahrung: er arbeitet sonst nur mit `git pull` und
-  `git checkout -- src/QP.dproj` (verwirft Delphis Änderungen an der Datei), Branches
-  wechselt er normalerweise nicht.
-  Git-Schritte für ihn kurz und konkret erklären, mit den genauen Befehlen.
+  -Implementierungen abgleichen, `begin`/`end` prüfen, im Commit (bzw. PR) „Not compiled.“ vermerken.
+- Der Nutzer holt Änderungen mit `git pull`; blockiert `QP.dproj`, vorher
+  `git checkout -- src/QP.dproj` (verwirft Delphis Änderungen an der Datei).
 - Lokale Arbeitskopie des Nutzers: `D:\WIP\Quickplay\Quickplay_master`.
   Dort gibt es oft uncommittete Änderungen (u. a. `QP.dproj`, `QP.RES`, die Delphi
   selbst schreibt) – nicht verwerfen.
+- **So wenig wie möglich am QuickPlay-Kern ändern.** Zusatzfunktionen gehören eher in
+  externe Tools (`qp\tools`, Reiter Tools) oder in eine eigene Unit.
+- Vorher fragen, wenn eine Änderung die Wartung aufwendiger macht (z. B. zusätzliche
+  Spalten in Tabellen, fest eingebaute Namenslisten).
+- Fehler, die nebenbei auffallen, melden und erst nach Rücksprache mit beheben.
 
 ## Code-Konventionen
 
@@ -34,9 +42,42 @@ Oberflächentexte in QuickPlay auf Englisch (wie der übrige Code).
   Schlüssel ablegen (so wie `InfoTab<n>` und `VideoPaths<n>` in der `-CFG`-Sektion).
 - Die Media-Panel-Optionen ändern die Objekte direkt; Cancel lädt die Konfiguration neu,
   gespeichert wird nur mit OK (`fMain.actMediaOptionsExecute`).
+- Quelldateien sind teils Latin-1 (z. B. `¬` in `uRom.pas`): beim Bearbeiten Kodierung und
+  Zeilenenden erhalten, nicht nach UTF-8 umwandeln.
+- **Scrollen muss schnell bleiben:** nichts einbauen, was beim Blättern in der Liste bremst.
+- **Dark Mode:** alles für die VCL-Styles liegt in `uStyle.pas`. Ohne Style darf sich am
+  ursprünglichen Aussehen nichts ändern (`StyleActive` prüfen). Neues in beiden Ansichten bedenken.
+- **Card View:** bleibt in `uCardView.pas`, mit dem übrigen Code so wenig wie möglich vermischt.
+- Keine undokumentierten Windows-Funktionen.
+- Skripte, Dateinamen und Meldungen der Tools auf Englisch; keine Pfade vom PC des Nutzers
+  in Code und Tools (lokale Pfade stehen in `qp\tools\paths.ini`, im Repo leer).
+
+### Typische Fehlerquellen
+
+- Das Projekt baut mit Bereichs- und Überlaufprüfung: Zugriffe hinter das Ende eines
+  Strings oder Arrays, die früher folgenlos blieben, brechen jetzt ab.
+- VirtualTreeView ohne Spalten fragt `OnGetText` schon beim Anlegen des Fensters ab:
+  die Daten dafür vorher erzeugen.
+- `Result` einer String-Funktion ist nicht vorbelegt: immer zuerst setzen.
+- Die Thumbnails (`TJvImagesViewer`) verwenden ihre Einträge beim Spielwechsel weiter:
+  vor dem Füllen leeren.
 
 ## Wichtige Dateien und Formate
 
+`dats\` und `data\` entstehen erst beim Start von QuickPlay und sind nicht im Repo. Die
+Vorgaben für neue Installationen liegen in `src\Defaults Resource\` und werden über
+`src\defaults.RES` eingebunden (beides zusammen ändern).
+
+- `dats\CardView.ini` – Einstellungen der Card View (bewusst nicht in `settings.ini`).
+- Medienordner: **keine Medientypen und Ordnernamen im Code.** `dats\MediaFolders.ini`
+  (`[MediaFolders]` Typ=Ordner, zugleich die Liste der Medientypen,
+  `[Frontend <Name>]` Typ=Ordner im Frontend für die Auswahlliste im Fenster, `[MediaTabs]`, `[Link]`,
+  `[Roles]` z. B. `manual=manuals`, `[Custom]` eigene Namen, solange eine Vorgabe gewählt ist).
+  Geschrieben vom Fenster „Media Folders“; fehlt sie, entsteht sie aus `src\Defaults Resource\`.
+  Fenster und Lesen in `fMediaFolders.pas`; gilt für Populate,
+  Card View, Handbuch-Icon, Softlinks, missing_media. MixImages arbeitet bewusst unabhängig davon
+  (`snaps`, `boxes`, `carts` fest, Ausgabeordner in `miximages.ini`). Abweichungen melden, nichts annehmen.
+  `[MissingMedia] ExtraFolders` nur für missing_media. Oberfläche generisch („Frontend“), nicht „ES-DE“.
 - `dats\systems.dat` – Systemliste (eine Zeile pro System, Reihenfolge = Anzeige).
 - `dats\emulators.ini` – Emulatoren, `system=` verweist auf den Systemnamen.
 - `dats\MediaPanelCfg.ini` – je System `[<System>-CFG]` (Klartext: `SysImage`, `ShowAddInfo`,
@@ -47,9 +88,10 @@ Oberflächentexte in QuickPlay auf Englisch (wie der übrige Code).
   Die Pfadliste hat eine Längenangabe – nie per Suchen/Ersetzen im Hex-Teil ändern.
 - `dats\SystemFileExts.ini` – je System `[<System>]`.
 - `data\...\ROMData.dat` – ROM-Listen, Felder getrennt durch `¬` (0xAC):
-  1 Name, 2–4 (Parent/Zip/MAME-Name), **5 Pfad**, **6 Emulator**, 7 Firma, 8 Jahr,
-  **9 Spieltyp**, 10 Bewertung, **11 Sprache**, … (Zeile 1 ist der Kopf
-  `ROM DataFile Version : 1.1`).
+  1 Name, 2 MAME-Name, 3 Parent, 4 Datei im ZIP, **5 Pfad**, **6 Emulator**, 7 Firma, 8 Jahr,
+  **9 Spieltyp**, 10 Bewertung, **11 Sprache**, 12 Parameter, 13 Kommentar, 14 Anzahl Starts,
+  15 Parameter-Modus, dann `<IPS>` … `</IPS>`, Spieler, GoodMerge-Standard (Zeile 1 ist der
+  Kopf `ROM DataFile Version : 1.1`; maßgeblich ist `TQPROM.ToString`).
 - `efind\*.ini` – Vorlagen für „Find Emulators“, `System=`.
 
 Pfade stehen in allen diesen Dateien (auch `folders.ini`, `settings.ini`) entweder absolut oder,
@@ -61,18 +103,40 @@ Der Systemname ist überall reiner Text-Schlüssel. Umbenennen nur über
 **General Options → Core File Editor → „Rename...“**, nicht von Hand (sonst verwaisen
 Emulatoren, Media-Panel-Sektionen usw.). Gleiches gilt für Spieltypen und Sprachen.
 
+## Tools (`qp\tools`)
+
+- Dateien, die der Nutzer ändert, liegen im Repo nur unter `qp\tools\defaults\...` (gleicher
+  Unterpfad). QuickPlay kopiert beim Start fehlende nach `qp\tools` und überschreibt nie
+  (`TQPSettings.CreateToolFiles`); die Kopien stehen in `.gitignore`.
+- `paths.ini` – gemeinsame lokale Pfade (`ESDir`, `MediaDir`, `LaunchBoxDir`, `QPDir`).
+- `system_mapping.csv` – zentrale Zuordnung QP-System → ES-DE, ScreenScraper, LaunchBox,
+  statt eigener Tabellen je Tool. Keine zusätzlichen Spalten ohne Rücksprache.
+- Mitgeliefert: `ESDE`, `Infoscraper_QP`, `missing_media`, `MixImages`, `Multiloader`,
+  `Softlinks_QP_ES`, `SystemImages`, `ThemeSwitcher`, `WebSearch`, `Show Media Directory.bat`.
+- QuickPlay übergibt das gewählte Spiel über Variablen wie `%ROMDATA%`, `%GAMENAME%`,
+  `%SYSTEM%`, `%MEDIADIR:<Tab>%` (siehe `uExe.pas`).
+
+## Release
+
+- Versionen: `4.8.0 beta N`, Tag `v4.8.0-beta.N`, als Pre-release auf GitHub.
+  Anzeigename: `QPDisplayVer` in `fMain.PAS`; dazu `qp\readme.txt`, `qp\changelog.txt`, `README.md`.
+- ZIP und Veröffentlichung macht der Nutzer; `makeRelease.bat` stammt vom Original und passt nicht.
+- `Carbon.vsf` gehört ins Release-ZIP, aber nicht ins Repo (Lizenz, siehe `qp\styles\readme.txt`).
+- In Copyright-Hinweisen „Nic Lobo“ schreiben.
+
 ## Umgebung des Nutzers
 
-- QuickPlay aktiv: `E:\Frontends\Quickplay`, Testinstallation: `D:\WIP\Quickplay\Test`
+- QuickPlay aktiv: `E:\Frontends\Quickplay` (nicht zum Testen).
+- **Der Testordner wechselt je nach Aufgabe** – den in der Anfrage genannten nehmen, sonst
+  nachfragen. Üblich unter `D:\WIP\Quickplay\Test\`: `qp` (frische Installation) und
+  `qp_configured` (Abbild der aktiven Installation). Der Branch `relative-paths` hat eine
+  eigene Arbeitskopie samt Test in `D:\WIP\Quickplay\QP_relative Pfade\`.
 - EmulationStation (ES-DE) aktiv: `E:\Frontends\EmulationStation`
   (ROMs `…\ROMs`, Medien `…\ES-DE\downloaded_media`)
-- Emulatoren: `E:\emulators`, Medien: `E:\emu media`, ROMs: `E:\emu roms`
-- QP-Systemnamen = ES-DE-Anzeigenamen (`<fullname>`); Zuordnung zum ES-Kurznamen in
-  `D:\WIP\Quickplay\QP und ES abgleichen\Systemnamen_Zuordnung.csv`.
+- Emulatoren: `E:\emulators`, Medien: `E:\emu media`, ROMs: `E:\emu roms`,
+  RetroArch: `E:\Frontends\RetroArch`, LaunchBox: `E:\Frontends\LaunchBox`
+- QP-Systemnamen = ES-DE-Anzeigenamen (`<fullname>`); Systeme ohne ES-Gegenstück
+  behalten ihren eigenen Namen (z. B. `Pinball`).
 - Medienordner unter `E:\emu media\<System>\<Set>\`: Sets `No-Intro`, `TOSEC`,
   `Good<xyz>` (ohne Versionsnummer); Medientypen klein und Mehrzahl:
   `snaps`, `titles`, `boxes`, `carts`, `backs`, `manuals`, `videos`, …
-- Hilfsskripte (PowerShell, je mit TEST- und AUSFUEHREN-Batch) und eine Anleitung
-  liegen in `D:\WIP\Quickplay\QP und ES abgleichen\`
-  (`Anleitung_QP_ES_abgleichen.txt`). Verlinkung QP ↔ ES per Junction mit dem Skript
-  aus `Softlinks_QP_ES\` (zum Einfügen in den QuickPlay-Ordner gedacht).

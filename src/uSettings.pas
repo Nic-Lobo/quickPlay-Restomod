@@ -171,6 +171,7 @@ Type
       Procedure LoadLastROM();
       procedure RestoreData(DataFile : TFileName);
       procedure PathSetup();
+      procedure CreateToolFiles(const SubDir : String = '');
       procedure Ratings(var strList : TStrings);overload;
       procedure Ratings(Cmb : TComboBox);overload;
       Procedure SaveAllSettings();
@@ -1134,7 +1135,45 @@ begin
       raise Exception.Create(J_CREATE_DIR_FAILED);
   end;
 
+  //the files of the tools that the user changes (paths.ini, ...)
+  CreateToolFiles();
+
  end;
+
+{-----------------------------------------------------------------------------}
+
+// Files of the bundled tools that belong to the user (paths.ini, tables, ...)
+// come with QuickPlay only as tools\defaults\...  The ones that are missing in
+// the tools folder are copied from there; existing ones are never overwritten,
+// so a new version of the tools folder can be copied over the old one.
+procedure TQPSettings.CreateToolFiles(const SubDir : String);
+var
+  SR : TSearchRec;
+  Source, Target : String;
+begin
+  Source := Paths.AppDir + 'tools\defaults\' + SubDir;
+  Target := Paths.AppDir + 'tools\' + SubDir;
+  if (not _AllowWrite) or (not DirectoryExists(Source)) then
+    Exit;
+  if SysUtils.FindFirst(Source + '*', faAnyFile, SR) = 0 then
+  try
+    repeat
+      if (SR.Attr and faDirectory) <> 0 then
+      begin
+        if (SR.Name <> '.') and (SR.Name <> '..') then
+          CreateToolFiles(SubDir + SR.Name + '\');
+      end
+      else if not FileExists(Target + SR.Name) then
+      begin
+        SysUtils.ForceDirectories(Target);
+        //True: fails if the file exists.  Can't be copied: the tool says so
+        Windows.CopyFile(PChar(Source + SR.Name), PChar(Target + SR.Name), True);
+      end;
+    until SysUtils.FindNext(SR) <> 0;
+  finally
+    SysUtils.FindClose(SR);
+  end;
+end;
 
 {-----------------------------------------------------------------------------}
 

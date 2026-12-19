@@ -81,3 +81,17 @@ qp/tools/Infoscraper_QP/ss_systems.json
 qp/tools/Infoscraper_QP/*.log
 qp/tools/Infoscraper_QP/*/
 qp/tools/**/__pycache__/
+
+#Other tools: own presets and layouts, logs and results
+qp/tools/ThemeSwitcher/themes.ini
+qp/tools/MixImages/miximages.ini
+qp/tools/Softlinks_QP_ES/*.log
+qp/tools/Softlinks_QP_ES/softlinks_analysis.csv
+qp/tools/missing_media/results/
+
+#Tools: files of the user, made by QuickPlay from qp/tools/defaults if missing
+qp/tools/paths.ini
+qp/tools/system_mapping.csv
+qp/tools/Multiloader/Multiloader.ini
+qp/tools/WebSearch/websearch_change_systems.csv
+qp/tools/Softlinks_QP_ES/systems_for_softlinks.txt
