@@ -7657,20 +7657,8 @@ end;
 {-----------------------------------------------------------------------------}
 
 function TMainFrm.SetMediaFolders(aOwner : TComponent) : Boolean;
-var
-  TabNames : TStringList;
-  i : Integer;
 begin
-  TabNames := TStringList.Create;
-  try
-    //Populate fills image and thumbnail tabs
-    for i := 0 to _MediaSearch.TabCount-1 do
-      if _MediaSearch.Tabs[i].DefaultType in [jtabImages, jtabThumbnail] then
-        TabNames.Add(_MediaSearch.Tabs[i].Name);
-    Result := EditMediaFolders(aOwner, Settings.AllowWrite, TabNames);
-  finally
-    FreeAndNil(TabNames);
-  end;
+  Result := EditMediaFolders(aOwner, Settings.AllowWrite, _MediaSearch);
   if Result and (_CardView <> nil) then
     _CardView.MediaFoldersChanged;
 end;

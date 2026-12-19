@@ -30,7 +30,7 @@ unit fMediaFolders;
 
 interface
 
-uses Classes, Controls, Forms, StdCtrls;
+uses Classes, Controls, Forms, StdCtrls, uMediaPanelClasses;
 
 type
   TMediaNames = array of String;    //one per media type, in the order of MediaTypes
@@ -58,9 +58,9 @@ function MediaFolderOfTab(const aTab : String) : String;
 //the ones of the roles manual and video.
 procedure GetMediaFolders(List : TStrings; PicturesOnly : Boolean = False);
 
-//shows the window.  aTabs: the tabs that can be chosen.  True: new names were
-//saved (and loaded)
-function EditMediaFolders(aOwner : TComponent; aAllowWrite : Boolean; aTabs : TStrings) : Boolean;
+//shows the window.  aMedia: has the tabs that can be chosen.  True: new names
+//were saved (and loaded)
+function EditMediaFolders(aOwner : TComponent; aAllowWrite : Boolean; aMedia : TJMediaSearch) : Boolean;
 
 type
   TFrmMediaFolders = class(TForm)
@@ -95,7 +95,7 @@ type
 
 implementation
 
-uses Windows, SysUtils, Graphics, Dialogs, IniFiles, ujWindowsMisc;
+uses Windows, SysUtils, Graphics, Dialogs, IniFiles, ujWindowsMisc, uMediaMiscTypes;
 
 const
   FILE_NAME = 'MediaFolders.ini';
@@ -512,9 +512,34 @@ end;
 
 {-----------------------------------------------------------------------------}
 
-function EditMediaFolders(aOwner : TComponent; aAllowWrite : Boolean; aTabs : TStrings) : Boolean;
+//the tabs that Populate fills (image and thumbnail tabs).  The default type of a
+//tab is only for new systems: it also counts if a system uses it for pictures.
+procedure GetPictureTabs(aMedia : TJMediaSearch; List : TStrings);
+var
+  i, k, n : Integer;
+  IsPicture : Boolean;
+begin
+  List.Clear;
+  for i := 0 to aMedia.TabCount-1 do
+  begin
+    IsPicture := aMedia.Tabs[i].DefaultType in [jtabImages, jtabThumbnail];
+    for k := 0 to aMedia.SystemCount-1 do
+    begin
+      if IsPicture then
+        Break;
+      n := aMedia.Systems[k].IndexOf(aMedia.Tabs[i].Name);
+      if n <> -1 then
+        IsPicture := aMedia.Systems[k].Tabs[n].TabType in [jtabImages, jtabThumbnail];
+    end;
+    if IsPicture then
+      List.Add(aMedia.Tabs[i].Name);
+  end;
+end;
+
+function EditMediaFolders(aOwner : TComponent; aAllowWrite : Boolean; aMedia : TJMediaSearch) : Boolean;
 var
   Frm : TFrmMediaFolders;
+  TabNames : TStringList;
 begin
   Result := False;
   if not aAllowWrite then
@@ -534,11 +559,15 @@ begin
                FILE_NAME + ' is empty.', mtWarning, [mbOK], 0);
     Exit;
   end;
-  Frm := TFrmMediaFolders.CreateFor(aOwner, aTabs);
+  Frm := nil;
+  TabNames := TStringList.Create;
   try
+    GetPictureTabs(aMedia, TabNames);
+    Frm := TFrmMediaFolders.CreateFor(aOwner, TabNames);
     Result := Frm.ShowModal = mrOk;
   finally
     FreeAndNil(Frm);
+    FreeAndNil(TabNames);
   end;
   if Result then
     LoadMediaFolders(CfgDir, aAllowWrite);
