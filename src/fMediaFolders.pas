@@ -709,7 +709,6 @@ begin
       FTypes[i].Caption := Names[i]
     else
       FTypes[i].Caption := '(' + Folders.Names[i] + ')';
-  FRadFrontend.Caption := '&Frontend: use the folders of ' + FCmbFrontend.Text;
 end;
 
 procedure TFrmMediaFolders.FrontendChange(Sender : TObject);
@@ -778,7 +777,7 @@ begin
   ClientWidth := W + 2 * Margin;
 
   Y := Margin;
-  AddHead('Where are your media?', 0, W);
+  AddHead('Where is your media?', 0, W);
   Inc(Y, Unit1 * 7 div 4);
   AddLabel(Self, 'In your own folders: choose QuickPlay or Custom.  The tool Softlinks can link the ' +
            'ticked folders into another frontend.', Margin, Y, W, 2);
@@ -793,7 +792,7 @@ begin
 
   FRadQP := AddRadio('&QuickPlay: own folders, named like the tabs');
   FRadCustom := AddRadio('&Custom: own folders, own names');
-  FRadFrontend := AddRadio('&Frontend');
+  FRadFrontend := AddRadio('&Frontend: use the folders of the frontend selected below');
   Inc(Y, Unit1 div 2);
 
   HeadTop := Y;
