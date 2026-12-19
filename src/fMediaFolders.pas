@@ -485,7 +485,7 @@ begin
            'of the media panel are they shown?' + #13#10 +
            'Used in QuickPlay by Populate (Media Panel Options, path configuration), by the ' +
            'choice of pictures in the Card View and by the manual icon.  Used by the tools ' +
-           'Softlinks, MixImages and Missing Media (folders only).',
+           'Softlinks, MixImages and Missing Media.',
            Margin, Y, W, 5);
   Inc(Y, Unit1 * 8);
 
