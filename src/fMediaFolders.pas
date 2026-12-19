@@ -6,6 +6,8 @@ unit fMediaFolders;
   dats\MediaFolders.ini
     [MediaFolders]                media type = folder on drive (empty: not used);
                                   this section has the list of the media types
+    [Frontend <name>]             media type = folder name in this frontend; one
+                                  section for each entry of the list in the window
     [MediaTabs]                   media type = tab, for Populate
     [Link]                        media type = 0: not linked by the tool Softlinks
     [Roles]                       e.g. manual=manuals: the folder for the manual icon
@@ -64,6 +66,8 @@ type
   TFrmMediaFolders = class(TForm)
   private
     FRadQP, FRadCustom, FRadFrontend : TRadioButton;
+    FCmbFrontend : TComboBox;       //title of the first column
+    FTypes : array of TLabel;       //the names in the frontend
     FTabs : TStringList;            //the tabs that can be chosen
     FCombos : array of TComboBox;   //these: one per media type
     FEdits : array of TEdit;
@@ -78,7 +82,9 @@ type
     procedure FillCombo(Index : Integer);
     function TabOf(Index : Integer) : String;
     function NamesLikeTabs : TMediaNames;
-    function NamesLikeTypes : TMediaNames;
+    function NamesLikeFrontend : TMediaNames;
+    procedure ShowFrontend;
+    procedure FrontendChange(Sender : TObject);
     procedure OKClick(Sender : TObject);
     function NamesValid : Boolean;
     procedure SaveNames;
@@ -96,6 +102,7 @@ const
   FILE_RES = 'MediaFolders_txt';    //the default in defaults.RES
   OLD_CSV = 'media_type_mapping.csv';
   SECTION = 'MediaFolders';
+  SECTION_FRONTEND = 'Frontend ';   //and its name
   SECTION_TABS = 'MediaTabs';
   SECTION_LINKS = 'Link';
   SECTION_ROLES = 'Roles';
@@ -108,6 +115,7 @@ var
   CfgDir : String = '';
   Readable : Boolean = False;       //False: the file could not be read
   Folders : TStringList = nil;      //media type=folder
+  Frontends : TStringList = nil;    //names, with the folders (TStringList) as objects
   Tabs : TStringList = nil;         //media type=tab
   Links : TStringList = nil;        //media type=0/1
   Roles : TStringList = nil;        //role=media type(s)
@@ -235,6 +243,46 @@ begin
     Lines.Insert(InsertAt, aKey + '=' + aValue);
 end;
 
+//the names of the frontends ([Frontend <name>])
+procedure GetFrontends(Lines, List : TStrings);
+var
+  i : Integer;
+  S : String;
+begin
+  List.Clear;
+  for i := 0 to Lines.Count-1 do
+  begin
+    S := Trim(Lines[i]);
+    if SameText(Copy(S, 1, Length(SECTION_FRONTEND) + 1), '[' + SECTION_FRONTEND) and
+       (S[Length(S)] = ']') then
+      List.Add(Copy(S, Length(SECTION_FRONTEND) + 2, Length(S) - Length(SECTION_FRONTEND) - 2));
+  end;
+end;
+
+//adds the default ones if there is none.  True: added
+function AddMissingFrontends(Lines : TStrings) : Boolean;
+var
+  Defaults, Names : TStringList;
+  i : Integer;
+begin
+  Defaults := TStringList.Create;
+  Names := TStringList.Create;
+  try
+    GetFrontends(Lines, Names);
+    Result := Names.Count = 0;
+    if Result then
+    begin
+      LoadDefault(Defaults);
+      GetFrontends(Defaults, Names);
+      for i := 0 to Names.Count-1 do
+        AddMissingSection(Lines, SECTION_FRONTEND + Names[i]);
+    end;
+  finally
+    FreeAndNil(Names);
+    FreeAndNil(Defaults);
+  end;
+end;
+
 //the folder names were in dats\media_type_mapping.csv (ES_type;QP_type) before:
 //takes them over once, the csv is renamed to .bak then.
 procedure ImportOldCsv(Lines : TStrings);
@@ -279,8 +327,9 @@ end;
 procedure LoadMediaFolders(const aCfgDir : String; aAllowWrite : Boolean);
 var
   Ini : TMemIniFile;
-  Lines : TStringList;
+  Lines, Part : TStringList;
   Changed : Boolean;
+  i : Integer;
 begin
   CfgDir := IncludeTrailingPathDelimiter(aCfgDir);
   Readable := True;
@@ -312,6 +361,8 @@ begin
         AddMissingSection(Lines, SECTION_CUSTOM);
         Changed := True;
       end;
+      if AddMissingFrontends(Lines) then
+        Changed := True;
       if AddMissingSection(Lines, SECTION_ROLES) then
         Changed := True;
       if Changed and aAllowWrite then
@@ -324,6 +375,13 @@ begin
 
     Ini.SetStrings(Lines);
     ReadIniSection(Ini, SECTION, Folders);
+    GetFrontends(Lines, Frontends);
+    for i := 0 to Frontends.Count-1 do
+    begin
+      Part := TStringList.Create;
+      Frontends.Objects[i] := Part;
+      ReadIniSection(Ini, SECTION_FRONTEND + Frontends[i], Part);
+    end;
     ReadIniSection(Ini, SECTION_TABS, Tabs);
     ReadIniSection(Ini, SECTION_LINKS, Links);
     ReadIniSection(Ini, SECTION_ROLES, Roles);
@@ -545,14 +603,28 @@ begin
   end;
   if SameNames(Current, NamesLikeTabs) then
     FRadQP.Checked := True
-  else if SameNames(Current, NamesLikeTypes) then
-    FRadFrontend.Checked := True
   else
+  begin
+    //is it the set of one of the frontends?
+    for i := 0 to Frontends.Count-1 do
+    begin
+      FCmbFrontend.ItemIndex := i;
+      if SameNames(Current, NamesLikeFrontend) then
+      begin
+        FRadFrontend.Checked := True;
+        Break;
+      end;
+    end;
+    if not FRadFrontend.Checked then
+      FCmbFrontend.ItemIndex := 0;
+  end;
+  if not (FRadQP.Checked or FRadFrontend.Checked) then
   begin
     for i := 0 to High(Current) do
       FCustom[i] := Current[i];
     FRadCustom.Checked := True;
   end;
+  ShowFrontend;
   ChoiceClick(nil);
 end;
 
@@ -602,25 +674,54 @@ function TFrmMediaFolders.NamesLikeTabs : TMediaNames;
 var
   i : Integer;
 begin
-  Result := NamesLikeTypes;
+  SetLength(Result, Folders.Count);
   for i := 0 to High(Result) do
     if TabOf(i) <> '' then
-      Result[i] := TabOf(i);
+      Result[i] := TabOf(i)
+    else
+      Result[i] := Folders.Names[i];
 end;
 
-//the set 'Frontend': named like the media types
-function TFrmMediaFolders.NamesLikeTypes : TMediaNames;
+//the set 'Frontend': the folders of the frontend chosen in the title
+function TFrmMediaFolders.NamesLikeFrontend : TMediaNames;
 var
   i : Integer;
 begin
   SetLength(Result, Folders.Count);
   for i := 0 to High(Result) do
-    Result[i] := Folders.Names[i];
+  begin
+    Result[i] := '';
+    if FCmbFrontend.ItemIndex >= 0 then
+      Result[i] := TStringList(Frontends.Objects[FCmbFrontend.ItemIndex]).Values[Folders.Names[i]];
+  end;
+end;
+
+//the first column: the folders of the frontend.  In brackets: it does not have
+//this media type
+procedure TFrmMediaFolders.ShowFrontend;
+var
+  i : Integer;
+  Names : TMediaNames;
+begin
+  Names := NamesLikeFrontend;
+  for i := 0 to High(FTypes) do
+    if Names[i] <> '' then
+      FTypes[i].Caption := Names[i]
+    else
+      FTypes[i].Caption := '(' + Folders.Names[i] + ')';
+  FRadFrontend.Caption := '&Frontend: use the folders of ' + FCmbFrontend.Text;
+end;
+
+procedure TFrmMediaFolders.FrontendChange(Sender : TObject);
+begin
+  ShowFrontend;
+  if FRadFrontend.Checked then
+    ChoiceClick(nil);
 end;
 
 procedure TFrmMediaFolders.BuildControls;
 var
-  Unit1, Margin, TabLeft, EditLeft, LinkLeft, Y, RowH, i, W, Rows : Integer;
+  Unit1, Margin, TabLeft, EditLeft, LinkLeft, Y, RowH, HeadTop, i, W, Rows : Integer;
   F : TFont;
   Lbl : TLabel;
   Btn : TButton;
@@ -692,16 +793,18 @@ begin
 
   FRadQP := AddRadio('&QuickPlay: own folders, named like the tabs');
   FRadCustom := AddRadio('&Custom: own folders, own names');
-  FRadFrontend := AddRadio('&Frontend: folders of another frontend, named like the media types');
+  FRadFrontend := AddRadio('&Frontend');
   Inc(Y, Unit1 div 2);
 
-  AddHead('Media type', 0, TabLeft);
+  HeadTop := Y;
+  Inc(Y, 4);
   AddHead('Tab in QuickPlay', TabLeft, EditLeft - TabLeft);
   AddHead('Folder on drive', EditLeft, LinkLeft - EditLeft);
   AddHead('Link', LinkLeft, Unit1 * 4);
-  Inc(Y, Unit1 * 2);
+  Inc(Y, Unit1 * 5 div 2);
 
   //the rows
+  SetLength(FTypes, Folders.Count);
   SetLength(FCombos, Folders.Count);
   SetLength(FEdits, Folders.Count);
   SetLength(FLinks, Folders.Count);
@@ -715,7 +818,7 @@ begin
   Box.SetBounds(Margin, Y, W, Rows * RowH);
   for i := 0 to Folders.Count-1 do
   begin
-    AddLabel(Box, Folders.Names[i], 0, i * RowH + 4, TabLeft, 1);
+    FTypes[i] := AddLabel(Box, Folders.Names[i], 0, i * RowH + 4, TabLeft, 1);
 
     FCombos[i] := TComboBox.Create(Self);
     FCombos[i].Parent := Box;
@@ -736,6 +839,18 @@ begin
     FLinks[i].SetBounds(LinkLeft, i * RowH + 2, Unit1 * 2, Unit1 * 3 div 2);
   end;
   Inc(Y, Rows * RowH);
+
+  //title of the first column
+  FCmbFrontend := TComboBox.Create(Self);
+  FCmbFrontend.Parent := Self;
+  FCmbFrontend.Style := csDropDownList;
+  FCmbFrontend.Font.Style := [fsBold];
+  FCmbFrontend.SetBounds(Margin, HeadTop, TabLeft - Unit1, FCmbFrontend.Height);
+  for i := 0 to Frontends.Count-1 do
+    FCmbFrontend.Items.Add(Frontends[i]);
+  FCmbFrontend.ItemIndex := 0;
+  FCmbFrontend.OnChange := FrontendChange;
+  FCmbFrontend.TabOrder := Box.TabOrder;
 
   Lbl := AddLabel(Self, 'Link: used by the tool Softlinks.  The other frontend can write into linked ' +
                   'folders, e.g. overwrite your mix images.' + #13#10 +
@@ -787,7 +902,7 @@ begin
   if FRadQP.Checked then
     ShowNames(NamesLikeTabs, False)
   else if FRadFrontend.Checked then
-    ShowNames(NamesLikeTypes, False)
+    ShowNames(NamesLikeFrontend, False)
   else if FRadCustom.Checked then
     ShowNames(FCustom, True);
 end;
@@ -914,6 +1029,8 @@ end;
 
 initialization
   Folders := TStringList.Create;
+  Frontends := TStringList.Create;
+  Frontends.OwnsObjects := True;
   Tabs := TStringList.Create;
   Links := TStringList.Create;
   Roles := TStringList.Create;
@@ -924,6 +1041,7 @@ finalization
   FreeAndNil(Roles);
   FreeAndNil(Links);
   FreeAndNil(Tabs);
+  FreeAndNil(Frontends);
   FreeAndNil(Folders);
 
 end.

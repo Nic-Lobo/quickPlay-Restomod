@@ -70,7 +70,8 @@ Vorgaben für neue Installationen liegen in `src\Defaults Resource\` und werden 
 
 - `dats\CardView.ini` – Einstellungen der Card View (bewusst nicht in `settings.ini`).
 - Medienordner: **keine Medientypen und Ordnernamen im Code.** `dats\MediaFolders.ini`
-  (`[MediaFolders]` Typ=Ordner, zugleich die Liste der Medientypen, `[MediaTabs]`, `[Link]`,
+  (`[MediaFolders]` Typ=Ordner, zugleich die Liste der Medientypen,
+  `[Frontend <Name>]` Typ=Ordner im Frontend für die Auswahlliste im Fenster, `[MediaTabs]`, `[Link]`,
   `[Roles]` z. B. `manual=manuals`, `[Custom]` eigene Namen, solange eine Vorgabe gewählt ist).
   Geschrieben vom Fenster „Media Folders“; fehlt sie, entsteht sie aus `src\Defaults Resource\`.
   Fenster und Lesen in `fMediaFolders.pas`; gilt für Populate,

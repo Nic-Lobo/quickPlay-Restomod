@@ -4,7 +4,8 @@ Since 4.8.0 beta 2
   names of the media folders are set in one place and used by Populate,
   Card View, the manual icon and the tools Softlinks and Missing Media.
   For each media type: the tab of the media panel, the folder, and
-  whether Softlinks links it. Own folders or the ones of another frontend.
+  whether Softlinks links it. Own folders or the ones of another frontend
+  (ES-DE; further ones can be added as [Frontend <name>]).
   Everything is in dats\MediaFolders.ini (was media_type_mapping.csv
   in tools\Softlinks_QP_ES)
 * Softlinks: folders that are already in ES-DE are not touched

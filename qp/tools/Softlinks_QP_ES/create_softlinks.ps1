@@ -71,6 +71,7 @@ function Read-ToolPaths([string]$Dir) {
 }
 function Read-MediaFolders([string]$Ini) {
     # dats\MediaFolders.ini: [MediaFolders] media type = folder name;
+    # [Frontend ES-DE] media type = folder name in ES-DE -> $ESNames;
     # [Link] media type = 0 -> $NotLinked
     $r = [ordered]@{}
     if (Test-Path -LiteralPath $Ini) {
@@ -83,6 +84,7 @@ function Read-MediaFolders([string]$Ini) {
             if ($p -lt 1) { continue }
             $key = $t.Substring(0, $p).Trim(); $value = $t.Substring($p + 1).Trim()
             if ($section -ieq 'MediaFolders') { $r[$key] = $value }
+            if ($section -ieq 'Frontend ES-DE') { $script:ESNames[$key] = $value }
             if ($section -ieq 'Link' -and $value -eq '0') { $script:NotLinked += $key }
         }
     }
@@ -124,8 +126,13 @@ if (-not $MediaDir) { Stop-Script "media folder missing - set MediaDir= in tools
 # media types, without the empty folder names and the ones that are not to be linked
 $MediaFile = Join-Path $QPDir 'dats\MediaFolders.ini'
 $NotLinked = @()
+$ESNames = @{}
 $MediaFolders = Read-MediaFolders $MediaFile
-foreach ($es in $MediaFolders.Keys) { if ($MediaFolders[$es] -and $NotLinked -notcontains $es) { $MediaTypes[$es] = $MediaFolders[$es] } }
+if ($ESNames.Count -eq 0) { foreach ($type in $MediaFolders.Keys) { $ESNames[$type] = $type } }   # file of an older version
+foreach ($type in $MediaFolders.Keys) {
+    if ($MediaFolders[$type] -and $ESNames[$type] -and $NotLinked -notcontains $type) { $MediaTypes[$ESNames[$type]] = $MediaFolders[$type] }
+}
+$NotLinked = @($NotLinked | ForEach-Object { $ESNames[$_] } | Where-Object { $_ })   # from here on: ES names
 if ($MediaTypes.Count -eq 0) { Stop-Script "no media folders to link ($MediaFile) - start QuickPlay once and check Utilities -> Media Folders" }
 $DataDir = Join-Path $QPDir 'data'
 $EmuIni  = Join-Path $QPDir 'dats\emulators.ini'
