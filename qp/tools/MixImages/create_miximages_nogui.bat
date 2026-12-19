@@ -9,24 +9,12 @@ if "%~1"=="" goto :NOARG
 for %%I in ("%~1\..") do set "BASE=%%~fI"
 echo Media folder: "%BASE%"
 echo.
-if not exist "%BASE%\mix3images\" goto :RUN
-echo WARNING: the folder mix3images already exists.
-echo Existing images with the same name will be overwritten.
-echo.
-choice /c YN /m "Continue anyway"
-if errorlevel 2 goto :CANCEL
-echo.
-:RUN
 set "PY="
 python -c "import PIL" >nul 2>&1 && set "PY=python"
 if not defined PY py -3 -c "import PIL" >nul 2>&1 && set "PY=py -3"
 if not defined PY goto :NOPIL
-%PY% "%~dp0miximages.py" "%BASE%" --system "%~2"
+%PY% "%~dp0miximages.py" "%BASE%" --system "%~2" --ask
 echo.
-pause
-exit /b 0
-:CANCEL
-echo Cancelled, nothing was changed.
 pause
 exit /b 0
 :NOPIL

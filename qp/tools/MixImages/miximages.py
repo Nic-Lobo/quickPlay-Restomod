@@ -5,11 +5,14 @@ miximages.py - mix images for QuickPlay (snap + box + cart in one picture)
 
 Creates a uniform 1280x960 game view from images with the same name in
 the folders for screenshots, boxes and cartridges (e.g. snaps/, boxes/ and
-carts/) and saves it in mix3images/ (existing files are overwritten). This file is the shared core of the layout editor
+carts/) and saves it in the output folder next to them (existing files are
+overwritten). This file is the shared core of the layout editor
 (miximages_gui.py) and can also be run on its own without a window.
 
 The names of these folders come from <QuickPlay>/dats/MediaFolders.ini (set in
 QuickPlay: Utilities -> Media Folders): screenshots, covers, physicalmedia.
+The output folder is miximages/ or the name in miximages.ini ([Output] folder=...,
+set in the layout editor); --output gives another name for one run.
 
 The layout (positions, sizes, options) comes from miximages.ini in this
 folder. It holds a [Default] layout, one [System: <name>] layout per system
@@ -33,6 +36,7 @@ Version: 2026-12-14-upscale
 
 Usage:
     python miximages.py "<media folder>" [--system "<QuickPlay system>"]
+                        [--output "<folder name>"] [--ask]
     (<media folder> contains the folders for screenshots, boxes and cartridges)
 
 Without --system the system name is taken from the folder
@@ -60,7 +64,7 @@ INI_FILE = SCRIPT_DIR / "miximages.ini"
 PATHS_INI = SCRIPT_DIR.parent / "paths.ini"
 
 CANVAS_SIZE = (1280, 960)
-OUTPUT_FOLDER = "mix3images"
+DEFAULT_OUTPUT = "miximages"  # output folder, see LayoutStore.output_folder
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 
 ELEMENTS = ("screen", "box", "cart")
@@ -124,6 +128,7 @@ DEFAULT_LAYOUT = {
 }
 
 DEFAULT_SECTION = "Default"
+OUTPUT_SECTION = "Output"
 SYSTEM_PREFIX = "System: "
 PRESET_PREFIX = "Preset: "
 
@@ -244,7 +249,18 @@ class LayoutStore:
         base.update(self._section_layout(PRESET_PREFIX + name))
         return normalize_layout(base)
 
+    def output_folder(self) -> str:
+        """Name of the output folder ([Output] folder=), else the default."""
+        return self.ini.get(OUTPUT_SECTION, "folder", fallback="").strip() or DEFAULT_OUTPUT
+
     # --- writing ---
+
+    def save_output_folder(self, name: str) -> None:
+        self.ini.remove_section(OUTPUT_SECTION)
+        if name != DEFAULT_OUTPUT:
+            self.ini.add_section(OUTPUT_SECTION)
+            self.ini.set(OUTPUT_SECTION, "folder", name)
+        self.write()
 
     def _put(self, section: str, layout: dict) -> None:
         if self.ini.has_section(section):
@@ -288,7 +304,9 @@ class LayoutStore:
         temp = self.path.with_suffix(".tmp")
         with open(temp, "w", encoding="utf-8", newline="\r\n") as handle:
             handle.write("; Layouts of the MixImages tool (edit them with miximages_gui.py).\n")
-            handle.write("; [Default] applies to every system without its own [System: <name>].\n\n")
+            handle.write("; [Default] applies to every system without its own [System: <name>].\n")
+            handle.write(f"; [Output] folder=<name>: where the mix images are saved "
+                         f"(default: {DEFAULT_OUTPUT}).\n\n")
             ordered.write(handle)
         temp.replace(self.path)
 
@@ -355,6 +373,11 @@ def read_media_folders() -> dict:
         raise MediaFoldersError(f"{path} can't be read:\n{error}") from error
     folders = {element: ini.get("MediaFolders", media_type, fallback="").strip()
                for element, media_type in MEDIA_TYPES.items()}
+    # for the output folder: the one linked to miximages of ES-DE, and all others
+    folders["es_miximages"] = ini.get("MediaFolders", "miximages", fallback="").strip()
+    folders["in_use"] = [value.strip() for key, value in
+                         (ini.items("MediaFolders") if ini.has_section("MediaFolders") else [])
+                         if key != "miximages" and value.strip()]
     if not folders["screen"]:
         raise MediaFoldersError(f"No folder is set for the screenshots.\n{HOW_TO_SET}")
     return folders
@@ -365,6 +388,25 @@ def folder_notes(folders: dict) -> list:
     return [f"No folder is set for '{MEDIA_TYPES[element]}': the images have no {label}. {HOW_TO_SET}"
             for element, label in (("box", "box"), ("cart", "cartridge"))
             if not folders[element]]
+
+
+def check_output_name(name: str, folders: dict) -> str:
+    """'' if the name can be used for the output folder, else what is wrong with it."""
+    if not name or name.strip() != name or name.endswith(".") or any(c in '\\/:*?"<>|' for c in name):
+        return f"'{name}' is not a folder name."
+    if name.casefold() in (used.casefold() for used in folders["in_use"]):
+        return (f"'{name}' is the folder of other media (Utilities -> Media Folders). "
+                "Its images would be overwritten.")
+    return ""
+
+
+def output_note(name: str, folders: dict) -> str:
+    """Warning if ES-DE uses the output folder too, else ''."""
+    if folders["es_miximages"] and name.casefold() == folders["es_miximages"].casefold():
+        return (f"The output folder '{name}' is the one for miximages of ES-DE "
+                "(Utilities -> Media Folders). If it is linked, ES-DE can overwrite these "
+                "images with its own ones.")
+    return ""
 
 
 def guess_system(base_folder: Path, explicit: str = "") -> str:
@@ -398,13 +440,13 @@ def image_index(folder: Path) -> dict:
 class MediaSet:
     """The screenshots/boxes/cartridges of one media folder."""
 
-    def __init__(self, base_folder: Path, folders: dict):
+    def __init__(self, base_folder: Path, folders: dict, output: str):
         self.base = Path(base_folder)
         self.folders = folders  # names, see read_media_folders
         self.snaps = self.images("screen")
         self.boxes = self.images("box")
         self.carts = self.images("cart")
-        self.output = self.base / OUTPUT_FOLDER
+        self.output = self.base / output
 
     def images(self, element: str) -> dict:
         name = self.folders[element]
@@ -739,6 +781,11 @@ def main() -> int:
                         help="media folder with the folders for screenshots, boxes and cartridges")
     parser.add_argument("--system", default="",
                         help="QuickPlay system name (chooses the layout)")
+    parser.add_argument("--output", default="",
+                        help="name of the output folder for this run "
+                             f"(else the one in miximages.ini, default: {DEFAULT_OUTPUT})")
+    parser.add_argument("--ask", action="store_true",
+                        help="ask before writing into an existing output folder")
     args = parser.parse_args()
 
     base_folder = (Path(args.folder).expanduser().resolve() if args.folder
@@ -761,12 +808,34 @@ def main() -> int:
     layout, source = store.layout_for_system(system)
     print(f"System: {system}  (layout: {'own' if source == 'system' else 'default'})")
     print(f"Media folder: {base_folder}")
+
+    output = args.output.strip() or store.output_folder()
+    problem = check_output_name(output, folders)
+    if problem:
+        print(f"Error: output folder: {problem}", file=sys.stderr)
+        return 1
+    print(f"Output folder: {output}")
+    note = output_note(output, folders)
+    if note:
+        print(f"WARNING: {note}")
     print()
 
-    media = MediaSet(base_folder, folders)
+    media = MediaSet(base_folder, folders, output)
     if not media.snaps:
         print(f"No screenshot images found in the folder {folders['screen']}.")
         return 0
+
+    if args.ask and media.output.is_dir():
+        print(f"WARNING: the folder {output} already exists.")
+        print("Existing images with the same name will be overwritten.")
+        try:
+            answer = input("Continue anyway? (Y/N) ").strip().lower()
+        except EOFError:
+            answer = ""
+        if answer not in ("y", "yes"):
+            print("Cancelled, nothing was changed.")
+            return 0
+        print()
 
     created = copied = errors = 0
     for key in media.keys():

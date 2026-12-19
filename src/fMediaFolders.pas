@@ -83,7 +83,7 @@ const
 
   //the two sets of names that are offered, and the start values of own names
   //(same order as MEDIA_TYPES).  miximages is empty in all of them: the tool
-  //MixImages writes to mix3images, which is not linked to ES-DE.
+  //MixImages has its own output folder, which is not linked to ES-DE.
   NAMES_QP : TMediaFolderNames =
     ('ScreenShots', 'Titles', 'Box', 'Back', 'Cart',
      '3dboxes', 'fanart', 'manuals', 'marquees', 'videos', '');
@@ -248,7 +248,7 @@ begin
   Lines.Add('[MissingMedia]');
   Lines.Add('; Only used by the tool missing_media: further folders to check.');
   Lines.Add('; Not used by QuickPlay, not linked to ES-DE. Separate them with ;');
-  Lines.Add('; e.g. ExtraFolders=mix3images;maps');
+  Lines.Add('; e.g. ExtraFolders=miximages;maps');
   Lines.Add('ExtraFolders=');
 end;
 

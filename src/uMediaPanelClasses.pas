@@ -780,7 +780,7 @@ begin
   try
     tmpStr.Capacity := 22;
     //Restomod order: the media tabs first, the folder names fit the
-    //'Populate settings' (snaps, titles, carts, boxes, backs, mix3images).
+    //'Populate settings' (see fMediaFolders).
     tmpStr.Add('MixImages=0');
     tmpStr.Add('ScreenShots=0');
     tmpStr.Add('Titles=0');

@@ -8,12 +8,18 @@ Folders (the media folder of a system, e.g. <MediaDir>\<System>\<Set>):
     snaps\        screenshots (required)
     boxes\        boxes / covers       (optional, same file name as the snap)
     carts\        cartridges / discs   (optional, same file name as the snap)
-    mix3images\   the results (existing pictures are overwritten)
+    miximages\    the results (existing pictures are overwritten)
 snaps, boxes and carts are examples: the names are the ones set in QuickPlay with
-Utilities -> Media Folders (screenshots, covers, physicalmedia). mix3images is fixed.
-To show the results: enter MixImages=mix3images in the Media Panel Options, page
-"Populate settings". To check them with Missing Media: ExtraFolders=mix3images in
-<QuickPlay>\dats\MediaFolders.ini.
+Utilities -> Media Folders (screenshots, covers, physicalmedia).
+
+Output folder: miximages, or your own name: editor, "Output folder" -> Change...
+(for all systems, saved in miximages.ini as [Output] folder=<name>).
+ES-DE creates pictures in its own miximages folder. Softlinks does not link it as
+long as miximages is empty in Utilities -> Media Folders. If you enter the output
+folder there, ES-DE can overwrite the pictures of this tool; the tool warns you.
+To show the results: enter MixImages=<output folder> in the Media Panel Options,
+page "Populate settings". To check them with Missing Media:
+ExtraFolders=<output folder> in <QuickPlay>\dats\MediaFolders.ini.
 
 Needs Python 3 with Pillow:  pip install Pillow
 (tkinter for the editor window comes with the Python installer from python.org)
@@ -57,6 +63,7 @@ Without window (create_miximages_nogui.bat -> miximages.py)
 -----------------------------------------------------------
     create_miximages_nogui.bat "<screenshot folder>" ["<system>"]
     python miximages.py "<media folder>" [--system "<system>"]
+                        [--output "<folder>"] [--ask]
 Uses the layout saved in miximages.ini (the system's own, otherwise the default).
 
 

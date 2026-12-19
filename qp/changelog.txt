@@ -6,6 +6,8 @@ Since 4.8.0 beta 2
   MixImages and Missing Media. Choose the QuickPlay tab names, the ES-DE
   names or own ones
 * Populate settings: "Get global folders"; no fixed default folders any more
+* MixImages: the output folder can be set (default: miximages, was the fixed
+  name mix3images)
 * Own files of the tools (paths.ini, system_mapping.csv, ...) come as
   tools\defaults and are only copied if they are missing: updating does
   not reset them
