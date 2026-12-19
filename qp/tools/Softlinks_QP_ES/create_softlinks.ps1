@@ -13,8 +13,8 @@
        from the path (Good / merged sets are skipped)
     3. Link ES\ROMs\<short> -> ROM folder (systeminfo.txt is copied into the ROM folder first)
     4. Link ES\downloaded_media\<short>\<type> -> <MediaDir>\<System>\<Set>\<qp type>
-       (types and QP folder names from ..\media_type_mapping.csv, or as chosen in QuickPlay with
-       Utilities -> Media Folders (<QP>\dats\MediaFolders.ini); missing QP folders are created;
+       (types and QP folder names as set in QuickPlay with Utilities -> Media Folders
+       (<QP>\dats\media_type_mapping.csv, MediaFolders.ini); missing QP folders are created;
        types without a folder name or without the tick 'Link' are not linked)
 
   Existing links (junction or /D symlink) are removed and created again (only the link, never the target).
@@ -70,8 +70,8 @@ function Read-ToolPaths([string]$Dir) {
     return $r
 }
 function Read-MediaFolders([string]$Csv, [string]$Ini) {
-    # media type -> folder name: tools\media_type_mapping.csv (ES_type;QP_type), then what was chosen
-    # in QuickPlay: dats\MediaFolders.ini [MediaFolders]; [Link] media type = 0 -> $NotLinked
+    # media type -> folder name: dats\media_type_mapping.csv (ES_type;QP_type);
+    # dats\MediaFolders.ini: [Link] media type = 0 -> $NotLinked
     $r = [ordered]@{}
     if (Test-Path -LiteralPath $Csv) {
         foreach ($z in (Import-Csv -LiteralPath $Csv -Delimiter ';' -Encoding UTF8)) {
@@ -88,7 +88,6 @@ function Read-MediaFolders([string]$Csv, [string]$Ini) {
             $p = $t.IndexOf('=')
             if ($p -lt 1) { continue }
             $key = $t.Substring(0, $p).Trim(); $value = $t.Substring($p + 1).Trim()
-            if ($section -ieq 'MediaFolders') { $r[$key] = $value }
             if ($section -ieq 'Link' -and $value -eq '0') { $script:NotLinked += $key }
         }
     }
@@ -128,7 +127,7 @@ if (-not $QPDir)    { Stop-Script "QuickPlay folder not found - set QPDir= in to
 if (-not $ESDir)    { Stop-Script "ES-DE folder missing - set ESDir= in tools\paths.ini" }
 if (-not $MediaDir) { Stop-Script "media folder missing - set MediaDir= in tools\paths.ini" }
 # media types, without the empty folder names and the ones that are not to be linked
-$MediaCsv = Join-Path (Split-Path $ScriptDir -Parent) 'media_type_mapping.csv'
+$MediaCsv = Join-Path $QPDir 'dats\media_type_mapping.csv'
 $NotLinked = @()
 $MediaFolders = Read-MediaFolders $MediaCsv (Join-Path $QPDir 'dats\MediaFolders.ini')
 foreach ($es in $MediaFolders.Keys) { if ($MediaFolders[$es] -and $NotLinked -notcontains $es) { $MediaTypes[$es] = $MediaFolders[$es] } }

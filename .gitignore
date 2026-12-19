@@ -92,8 +92,6 @@ qp/tools/missing_media/results/
 #Tools: files of the user, made by QuickPlay from qp/tools/defaults if missing
 qp/tools/paths.ini
 qp/tools/system_mapping.csv
-qp/tools/media_type_mapping.csv
-qp/tools/media_types.ini
 qp/tools/Multiloader/Multiloader.ini
 qp/tools/WebSearch/websearch_change_systems.csv
 qp/tools/Softlinks_QP_ES/systems_for_softlinks.txt

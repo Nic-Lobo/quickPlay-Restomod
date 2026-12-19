@@ -1411,13 +1411,13 @@ begin
   MakeLabel(Row, 'Folder of each tab, one per line as  Tab name=folder  (e.g. ScreenShots=snaps):');
 
   Row := MakeRow(TabPopulate);
-  with MakeButton(Row, 'Get folders from .ini', BtnGetFoldersClick) do
+  with MakeButton(Row, 'Get Media Folders', BtnGetFoldersClick) do
   begin
-    Hint := 'Sets the folders of the tabs as in dats\MediaFolders.ini, adds missing ones' + #13#10 +
-            'and shows the ones that are not in the file.';
+    Hint := 'Sets the folders of the tabs as in Utilities -> Media Folders, adds' + #13#10 +
+            'missing ones and shows the ones that are not there.';
     ShowHint := True;
   end;
-  MakeLabel(Row, 'Tabs and folders are set in Utilities -> Media Folders (dats\MediaFolders.ini).  ' +
+  MakeLabel(Row, 'Tabs and folders are set in Utilities -> Media Folders.  ' +
                  'Lines without a tab (=folder) are not used.');
 
   MemPopMap := TMemo.Create(Self);
@@ -2176,7 +2176,7 @@ begin
   end;
 end;
 
-// the media folders for the tab that gets all folders (tools\media_types.ini)
+// the media folders for the tab that gets all folders ([Roles] in dats\MediaFolders.ini)
 procedure TFrmMediaPanelOptions.GetPopulateAllFolders(List : TStrings);
 begin
   GetFoldersOfRole('allfolders', List);
@@ -2225,7 +2225,7 @@ begin
   end;
 end;
 
-// 'Get folders from .ini': the two lists against the media folders.
+// 'Get Media Folders': the two lists against the media folders.
 // - lines without a tab get their tab
 // - tabs with another folder than there get that one, after asking
 // - missing folders are added, other unknown ones are only shown
