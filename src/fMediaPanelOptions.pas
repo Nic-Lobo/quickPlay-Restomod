@@ -162,6 +162,7 @@ type
     MemPopMap, MemPopAll : TMemo;
     EdtPopAllTab : TEdit;
     BtnPopulate : TButton;
+    _PopAutoMap, _PopAutoAll : String; //filled from the media folders, not changed by the user ('' = saved ones)
     //'Icons' page of image tabs (made at run time)
     TabIconConfig : TTabSheet;
     ChkIconManual, ChkIconVideo : TCheckBox;
@@ -212,6 +213,10 @@ type
     procedure LoadPopulateSettings();
     procedure SavePopulateSettings();
     function PopulateFolderOf(const TabName : String) : String;
+    function JoinedLines(Lines : TStrings) : String;
+    function PopulateLineFor(const aFolder : String) : String;
+    procedure GetPopulateAllFolders(List : TStrings);
+    procedure BtnGetFoldersClick(Sender: TObject);
     procedure ShowCopyDialog(CopyFrom : Boolean);
     function CopyTabsBetween(Src, Dst : TJMediaSystem; const OnlyTab : String;
       SwapNames, SettingsOnly, SkipMissing : Boolean) : Integer;
@@ -229,7 +234,7 @@ type
 implementation
 
 uses JCLStrings, IniFiles, fMain, fMediaAddDefaultTab, ujImages,
-     uFolderDialog, uStyle;
+     uFolderDialog, uStyle, fMediaFolders;
 
 {$R *.dfm}
 
@@ -596,7 +601,6 @@ begin
   end;
 
   BuildEditorControls();
-  LoadPopulateSettings();
 end;
 
 {-----------------------------------------------------------------------------}
@@ -633,6 +637,8 @@ begin
   //above the bottom of the page, whatever its real height is (it depends on
   //the Windows font scaling) - otherwise the last systems can't be reached
   FitGeneralPage();
+
+  LoadPopulateSettings();   //(needs MS)
 
   if MS <> nil then
   begin
@@ -1299,8 +1305,8 @@ begin
   MakeLabel(Row, 'ms');
   Row := MakeRow(TabIconConfig);
   Row.Height := 52;
-  Lbl := MakeLabel(Row, 'Manuals are looked for in the ''manuals'' folders of all tabs of the system' + #13#10 +
-                        '(e.g. ...\manuals\sf2.pdf), videos in the folders on the ''Video'' page.');
+  Lbl := MakeLabel(Row, 'Manuals are looked for in the ''' + ManualsFolder + ''' folders of all tabs of the system' + #13#10 +
+                        '(e.g. ...\' + ManualsFolder + '\sf2.pdf), videos in the folders on the ''Video'' page.');
   Lbl.WordWrap := True;
 
   //'Populate' next to the tab buttons
@@ -1403,6 +1409,15 @@ begin
 
   Row := MakeRow(TabPopulate);
   MakeLabel(Row, 'Folder of each tab, one per line as  Tab name=folder  (e.g. ScreenShots=snaps):');
+
+  Row := MakeRow(TabPopulate);
+  with MakeButton(Row, 'Get global folders', BtnGetFoldersClick) do
+  begin
+    Hint := 'Adds the media folders that are missing below (Utilities -> Media Folders)' + #13#10 +
+            'and shows the ones that are not among them.  Nothing is removed.';
+    ShowHint := True;
+  end;
+  MakeLabel(Row, 'Lines without a tab (=folder) are not used: enter the tab before the =.');
 
   MemPopMap := TMemo.Create(Self);
   MemPopMap.Parent := TabPopulate;
@@ -2122,52 +2137,188 @@ end;
 
 const
   PopSection = 'MediaPanelPopulate';
-  PopDefaultMap = 'ScreenShots=snaps|Titles=titles|Cart=carts|Box=boxes|Back=backs|MixImages=mix3images';
   PopDefaultAllTab = 'Image Panel';
-  PopDefaultAll = 'snaps|titles|carts|boxes|backs|manuals';
+  //the media folders for the tab that gets all folders (types, see fMediaFolders)
+  PopAllTypes : array[0..5] of String =
+    ('screenshots', 'titlescreens', 'physicalmedia', 'covers', 'backcovers', 'manuals');
+
+function TFrmMediaPanelOptions.JoinedLines(Lines : TStrings) : String;
+var
+  i : Integer;
+begin
+  Result := '';
+  for i := 0 to Lines.Count-1 do
+    if Trim(Lines[i]) <> '' then
+    begin
+      if Result <> '' then
+        Result := Result + '|';
+      Result := Result + Trim(Lines[i]);
+    end;
+end;
+
+// the line of a media folder that has none yet: with the tab of the same name,
+// if there is one, else without a tab ('=boxes') - the user enters it.
+function TFrmMediaPanelOptions.PopulateLineFor(const aFolder : String) : String;
+var
+  i : Integer;
+begin
+  Result := '=' + aFolder;
+  if MS = nil then
+    Exit;
+  for i := 0 to MS.TabCount-1 do
+    if SameText(Trim(MS.Tabs[i].Name), aFolder) and (PopulateFolderOf(MS.Tabs[i].Name) = '') then
+    begin
+      Result := Trim(MS.Tabs[i].Name) + '=' + aFolder;
+      Exit;
+    end;
+end;
+
+procedure TFrmMediaPanelOptions.GetPopulateAllFolders(List : TStrings);
+var
+  i : Integer;
+begin
+  List.Clear;
+  for i := Low(PopAllTypes) to High(PopAllTypes) do
+    if MediaFolderOf(PopAllTypes[i]) <> '' then
+      List.Add(MediaFolderOf(PopAllTypes[i]));
+end;
 
 // the populate settings are global and live in the QuickPlay settings file
-// (lines separated by '|').
+// (lines separated by '|').  As long as none are saved, they come from the
+// media folders (dats\MediaFolders.ini).
 procedure TFrmMediaPanelOptions.LoadPopulateSettings();
 var
   Ini : TMemIniFile;
+  List : TStringList;
+  i : Integer;
 begin
   Ini := TMemIniFile.Create(MainFrm.Settings.Paths.SettingsFile);
   try
-    MemPopMap.Lines.Text := StringReplace(Ini.ReadString(PopSection, 'Map', PopDefaultMap),
+    MemPopMap.Lines.Text := StringReplace(Ini.ReadString(PopSection, 'Map', ''),
                                           '|', #13#10, [rfReplaceAll]);
     EdtPopAllTab.Text := Ini.ReadString(PopSection, 'AllTab', PopDefaultAllTab);
-    MemPopAll.Lines.Text := StringReplace(Ini.ReadString(PopSection, 'AllFolders', PopDefaultAll),
+    MemPopAll.Lines.Text := StringReplace(Ini.ReadString(PopSection, 'AllFolders', ''),
                                           '|', #13#10, [rfReplaceAll]);
   finally
     FreeAndNil(Ini);
+  end;
+
+  //nothing saved yet: from the media folders
+  _PopAutoMap := '';
+  _PopAutoAll := '';
+  List := TStringList.Create;
+  try
+    if JoinedLines(MemPopMap.Lines) = '' then
+    begin
+      GetMediaFolders(List);
+      for i := 0 to List.Count-1 do
+        MemPopMap.Lines.Add(PopulateLineFor(List[i]));
+      _PopAutoMap := JoinedLines(MemPopMap.Lines);
+    end;
+    if JoinedLines(MemPopAll.Lines) = '' then
+    begin
+      GetPopulateAllFolders(List);
+      MemPopAll.Lines.Assign(List);
+      _PopAutoAll := JoinedLines(MemPopAll.Lines);
+    end;
+  finally
+    FreeAndNil(List);
+  end;
+end;
+
+// 'Get global folders': the two lists against the media folders.  Missing ones
+// are added, unknown ones are only shown; saved with OK as before.
+procedure TFrmMediaPanelOptions.BtnGetFoldersClick(Sender: TObject);
+var
+  List, Global, Unknown : TStringList;
+  i, P, Added : Integer;
+  S : String;
+
+  function Has(Lst : TStrings; const aName : String) : Boolean;
+  var
+    k : Integer;
+  begin
+    Result := False;
+    for k := 0 to Lst.Count-1 do
+      if SameText(Trim(Lst[k]), aName) then
+        Result := True;
+  end;
+
+begin
+  if not MediaFoldersKnown then
+  begin
+    ShowMessage('The media folders are not set yet.  Close this window and set them with' + #13#10 +
+                'Utilities -> Media Folders.');
+    Exit;
+  end;
+
+  Added := 0;
+  List := TStringList.Create;
+  Global := TStringList.Create;
+  Unknown := TStringList.Create;
+  try
+    GetMediaFolders(Global);
+
+    //the folders of the tabs
+    for i := 0 to MemPopMap.Lines.Count-1 do
+    begin
+      S := Trim(MemPopMap.Lines[i]);
+      P := Pos('=', S);
+      if P = 0 then
+        Continue;
+      List.Add(Trim(Copy(S, P+1, MaxInt)));
+      if not Has(Global, List[List.Count-1]) then
+        Unknown.Add(S);
+    end;
+    for i := 0 to Global.Count-1 do
+      if not Has(List, Global[i]) then
+      begin
+        MemPopMap.Lines.Add(PopulateLineFor(Global[i]));
+        Inc(Added);
+      end;
+
+    //the folders of the tab that gets all
+    for i := 0 to MemPopAll.Lines.Count-1 do
+    begin
+      S := Trim(MemPopAll.Lines[i]);
+      if (S <> '') and not Has(Global, S) then
+        Unknown.Add(EdtPopAllTab.Text + ': ' + S);
+    end;
+    GetPopulateAllFolders(List);
+    for i := 0 to List.Count-1 do
+      if not Has(MemPopAll.Lines, List[i]) then
+      begin
+        MemPopAll.Lines.Add(List[i]);
+        Inc(Added);
+      end;
+
+    S := Format('%d folders added.', [Added]);
+    if Unknown.Count > 0 then
+      S := S + #13#10#13#10 + 'Not among the media folders (nothing was changed there):' +
+           #13#10 + Unknown.Text;
+    ShowMessage(S);
+  finally
+    FreeAndNil(Unknown);
+    FreeAndNil(Global);
+    FreeAndNil(List);
   end;
 end;
 
 procedure TFrmMediaPanelOptions.SavePopulateSettings();
 var
   Ini : TMemIniFile;
-
-  function Joined(Lines : TStrings) : String;
-  var
-    i : Integer;
-  begin
-    Result := '';
-    for i := 0 to Lines.Count-1 do
-      if Trim(Lines[i]) <> '' then
-      begin
-        if Result <> '' then
-          Result := Result + '|';
-        Result := Result + Trim(Lines[i]);
-      end;
-  end;
-
+  Map, All : String;
 begin
+  //lists that only show the media folders are not saved: they follow them
+  Map := JoinedLines(MemPopMap.Lines);
+  All := JoinedLines(MemPopAll.Lines);
   Ini := TMemIniFile.Create(MainFrm.Settings.Paths.SettingsFile);
   try
-    Ini.WriteString(PopSection, 'Map', Joined(MemPopMap.Lines));
+    if (_PopAutoMap = '') or (Map <> _PopAutoMap) then
+      Ini.WriteString(PopSection, 'Map', Map);
     Ini.WriteString(PopSection, 'AllTab', Trim(EdtPopAllTab.Text));
-    Ini.WriteString(PopSection, 'AllFolders', Joined(MemPopAll.Lines));
+    if (_PopAutoAll = '') or (All <> _PopAutoAll) then
+      Ini.WriteString(PopSection, 'AllFolders', All);
     Ini.UpdateFile();
   finally
     FreeAndNil(Ini);

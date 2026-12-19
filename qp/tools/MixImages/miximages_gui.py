@@ -17,7 +17,8 @@ Mouse and keys in the preview:
 
 Usage:
     python miximages_gui.py "<media folder>" ["<QuickPlay system>"]
-    (<media folder> contains snaps, boxes and carts)
+    (<media folder> contains the folders for screenshots, boxes and cartridges,
+    named as set in QuickPlay: Utilities -> Media Folders)
 
 Requires:
     pip install Pillow   (tkinter is part of the Python installer for Windows)
@@ -151,9 +152,9 @@ def reduce_for_preview(image):
 
 class EditorApp:
 
-    def __init__(self, root: tk.Tk, base_folder: Path, system: str):
+    def __init__(self, root: tk.Tk, base_folder: Path, system: str, folders: dict):
         self.root = root
-        self.media = mx.MediaSet(base_folder)
+        self.media = mx.MediaSet(base_folder, folders)
         self.system = system
         self.store = mx.LayoutStore()
         self.layout, self.source = self.store.layout_for_system(system)
@@ -453,7 +454,7 @@ class EditorApp:
         self.game_combo["values"] = [self.media.snaps[k].stem for k in keys]
         if not keys:
             self.current_key = None
-            self.game_var.set("(no screenshots in snaps)")
+            self.game_var.set(f"(no screenshots in {self.media.folders['screen']})")
             self.schedule_render(0)
             return
         if self.current_key not in keys:
@@ -869,7 +870,8 @@ class EditorApp:
     def generate(self) -> None:
         keys = self.media.keys()
         if not keys:
-            messagebox.showinfo(TITLE, "There are no screenshots in the snaps folder.")
+            messagebox.showinfo(TITLE, "There are no screenshots in the folder "
+                                f"{self.media.folders['screen']}.")
             return
         if not self.ask_save_changes():
             return
@@ -967,10 +969,19 @@ def main() -> int:
                              "miximages_gui.py \"<media folder>\" [\"<system>\"]")
         return 1
     base = Path(args[0].strip().strip('"')).expanduser().resolve()
-    if not (base / "snaps").is_dir():
+    try:
+        folders = mx.read_media_folders()
+    except mx.MediaFoldersError as error:
         root.withdraw()
-        messagebox.showerror(TITLE, f"Folder not found:\n{base / 'snaps'}")
+        messagebox.showerror(TITLE, str(error))
         return 1
+    if not (base / folders["screen"]).is_dir():
+        root.withdraw()
+        messagebox.showerror(TITLE, f"Folder not found:\n{base / folders['screen']}")
+        return 1
+    notes = mx.folder_notes(folders)
+    if notes:
+        messagebox.showwarning(TITLE, "\n\n".join(notes))
     system = mx.guess_system(base, args[1] if len(args) > 1 else "")
 
     def report_error(exc_type, exc_value, exc_tb):
@@ -978,7 +989,7 @@ def main() -> int:
         messagebox.showerror(TITLE, f"Unexpected error:\n\n{text[-1500:]}")
 
     root.report_callback_exception = report_error
-    EditorApp(root, base, system)
+    EditorApp(root, base, system, folders)
     root.mainloop()
     return 0
 

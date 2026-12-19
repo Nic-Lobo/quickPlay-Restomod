@@ -69,6 +69,10 @@ Vorgaben für neue Installationen liegen in `src\Defaults Resource\` und werden 
 `src\defaults.RES` eingebunden (beides zusammen ändern).
 
 - `dats\CardView.ini` – Einstellungen der Card View (bewusst nicht in `settings.ini`).
+- `dats\MediaFolders.ini` – Namen der Medienordner (`[MediaFolders]` ES-Medientyp=Ordner), Fenster und
+  Lesen in `fMediaFolders.pas`; gilt für Populate, Card View, Handbuch-Icon, Softlinks, MixImages,
+  missing_media. Zuordnungen nur aus den Einstellungen, Abweichungen melden, nichts annehmen.
+  `[MissingMedia] ExtraFolders` nur für missing_media.
 - `dats\systems.dat` – Systemliste (eine Zeile pro System, Reihenfolge = Anzeige).
 - `dats\emulators.ini` – Emulatoren, `system=` verweist auf den Systemnamen.
 - `dats\MediaPanelCfg.ini` – je System `[<System>-CFG]` (Klartext: `SysImage`, `ShowAddInfo`,
@@ -91,6 +95,9 @@ Emulatoren, Media-Panel-Sektionen usw.). Gleiches gilt für Spieltypen und Sprac
 
 ## Tools (`qp\tools`)
 
+- Dateien, die der Nutzer ändert, liegen im Repo nur unter `qp\tools\defaults\...` (gleicher
+  Unterpfad). QuickPlay kopiert beim Start fehlende nach `qp\tools` und überschreibt nie
+  (`TQPSettings.CreateToolFiles`); die Kopien stehen in `.gitignore`.
 - `paths.ini` – gemeinsame lokale Pfade (`ESDir`, `MediaDir`, `LaunchBoxDir`, `QPDir`).
 - `system_mapping.csv` – zentrale Zuordnung QP-System → ES-DE, ScreenScraper, LaunchBox,
   statt eigener Tabellen je Tool. Keine zusätzlichen Spalten ohne Rücksprache.

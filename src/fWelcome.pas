@@ -36,6 +36,9 @@ type
     procedure BtnEmuManClick(Sender: TObject);
   private
     { Private declarations }
+    TabMedia : TTabSheet;   //step 3, made at run time
+    procedure BuildMediaPage;
+    procedure BtnMediaClick(Sender: TObject);
   public
     { Public declarations }
   end;
@@ -70,11 +73,60 @@ procedure TFrmWelcome.FormCreate(Sender: TObject);
 var
   I : Integer;
 begin
+  BuildMediaPage;
+
   For i := 0 to PCWelcome.PageCount-1 do
     PCWelcome.Pages[i].TabVisible := False;
 
   PCWelcome.ActivePage := TabWelcome;
 end;
+
+{-----------------------------------------------------------------------------}
+
+// step 3: the names of the media folders (fMediaFolders).  Looks like the page
+// 'Add ROMs' before it.
+procedure TFrmWelcome.BuildMediaPage;
+var
+  Title, Info : TLabel;
+  Btn : TButton;
+begin
+  TabMedia := TTabSheet.Create(Self);
+  TabMedia.PageControl := PCWelcome;
+  TabMedia.Caption := 'TabMedia';
+  TabMedia.PageIndex := TabDone.PageIndex;
+
+  Title := TLabel.Create(Self);
+  Title.Parent := TabMedia;
+  Title.Font.Assign(lblROMs.Font);
+  Title.Caption := 'Step 3 - Media Folders';
+  Title.Left := lblROMs.Left;
+  Title.Top := lblROMs.Top;
+
+  Info := TLabel.Create(Self);
+  Info.Parent := TabMedia;
+  Info.AutoSize := False;
+  Info.WordWrap := True;
+  Info.SetBounds(lblROMText.Left, lblROMText.Top, lblROMText.Width, lblROMText.Height);
+  Info.Caption := 'Screenshots, boxes and other media are kept in one folder per type.  ' +
+    'Choose how these folders are named: like the tabs of QuickPlay, like the media ' +
+    'folders of ES-DE, or with your own names.' + #13#10#13#10 +
+    'QuickPlay and the bundled tools use these names.  You can change them later ' +
+    'with ''Utilities/Media Folders''.';
+
+  Btn := TButton.Create(Self);
+  Btn.Parent := TabMedia;
+  Btn.Caption := '&Media Folders...';
+  Btn.SetBounds(BtnMultiDir.Left, BtnMultiDir.Top, BtnMultiDir.Width, BtnMultiDir.Height);
+  Btn.OnClick := BtnMediaClick;
+end;
+
+procedure TFrmWelcome.BtnMediaClick(Sender: TObject);
+begin
+  if MainFrm.SetMediaFolders(Self) then
+    BtnNext.Click;
+end;
+
+{-----------------------------------------------------------------------------}
 
 procedure TFrmWelcome.lblCompleteClick(Sender: TObject);
 begin

@@ -23,8 +23,8 @@ CONTENTS
   ..\system_mapping.csv        central table in the tools folder (used by all tools):
                                QP system (column QP_name) -> ES short name (column ES_name);
                                systems without an ES counterpart have an empty ES_name
-  media_type_mapping.csv       ES-DE media type (column ES_type) -> QP media folder
-                               (column QP_type); empty QP_type = not linked
+  ..\..\dats\MediaFolders.ini  ES-DE media type = QP media folder; set in QuickPlay with
+                               Utilities -> Media Folders; empty = not linked
   check_mapping.bat            compares the mapping with dats\systems.dat and shows
                                systems that differ (e.g. after renaming); changes nothing,
                                the result is also in check_mapping.log
@@ -83,9 +83,9 @@ For each entry:
   3. ROMs:  <ES>\ROMs\<ES_name>  ->  ROM folder
      systeminfo.txt is copied into the ROM folder first.
   4. Media: <ES>\ES-DE\downloaded_media\<ES_name>\<type> -> QP folder
-     The types come from media_type_mapping.csv (ES_type;QP_type):
+     The types come from <QuickPlay>\dats\MediaFolders.ini, e.g.:
 
-       ES_type         QP_type
+       ES-DE type      QP folder
        3dboxes         3dboxes
        backcovers      backs
        covers          boxes
@@ -98,9 +98,8 @@ For each entry:
        videos          videos
        miximages       (empty = not linked)
 
-     To link another type or use another QP folder name, change or
-     add a line there. Types that are not in the file, or have an empty
-     QP_type, are not linked. Lines starting with # are ignored.
+     To use other QP folder names: QuickPlay, Utilities -> Media Folders.
+     Types that are not in the file, or have an empty name, are not linked.
      Missing QP folders are created.
 
   Choice of the media folder below <MediaDir>\<System>\ :

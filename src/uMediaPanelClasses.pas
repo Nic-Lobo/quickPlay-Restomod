@@ -123,7 +123,7 @@ type
 implementation
 
 uses fMain, Windows, Messages, Controls, uStyle, IniFiles, Graphics, JCLStrings, ftabImageViewer, ftabTextOnly,
-  ftabThumbBrowser, ftabQuickPlay, ftabSysEmu, uMediaTabClass, ujImages;
+  ftabThumbBrowser, ftabQuickPlay, ftabSysEmu, uMediaTabClass, ujImages, fMediaFolders;
 
 {-----------------------------------------------------------------------------}
 
@@ -1024,19 +1024,21 @@ end;
 
 // image tabs: icons in the top right corner when the game has a manual or a
 // video.  Manuals are looked for in every path of the system's tabs that ends
-// with \manuals (as 'Populate' sets them up).  Only the folder names are put
+// with \manuals (as 'Populate' sets them up; the name is the one of the media
+// folders, see fMediaFolders).  Only the folder names are put
 // together here; the image tab looks for the files after the tab's icon delay.
 procedure TJMediaSearch.PopulateIcons(aSystem : TJMediaSystem; TabIndex : Integer; aPage : TTabSheet);
 var
   i, j : Integer;
   Dirs : TStringList;
-  Dir : String;
+  Dir, Manuals : String;
   aTab : TJMediaTab;
 begin
   if (aPage = nil) or (aPage.ControlCount = 0) or
      not (aPage.Controls[0] is TtabImageViewer) then
     Exit;
   aTab := aSystem.Tabs[TabIndex];
+  Manuals := ManualsFolder;   //'' = not used
 
   Dirs := TStringList.Create;
   try
@@ -1044,7 +1046,8 @@ begin
       for j := 0 to aSystem.Tabs[i].Paths.Count-1 do
       begin
         Dir := ExcludeTrailingPathDelimiter(Trim(aSystem.Tabs[i].Paths[j]));
-        if SameText(ExtractFileName(Dir), 'manuals') and (Dirs.IndexOf(Dir) = -1) then
+        if (Manuals <> '') and SameText(ExtractFileName(Dir), Manuals) and
+           (Dirs.IndexOf(Dir) = -1) then
           Dirs.Add(Dir);
       end;
 

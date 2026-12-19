@@ -203,6 +203,7 @@
         <DCCReference Include="uSettings.pas"/>
         <DCCReference Include="uStyle.pas"/>
         <DCCReference Include="uCardView.pas"/>
+        <DCCReference Include="fMediaFolders.pas"/>
         <DCCReference Include="uEmu.pas"/>
         <DCCReference Include="uEmuList.pas"/>
         <DCCReference Include="uQPDir.pas"/>

@@ -10,6 +10,9 @@
   Shows a summary per media type. On request (question Y/N) also writes a CSV
   (separator ;) to the subfolder results next to this script and opens it.
   One row per game, one column per media type: have = present, miss = missing.
+  The media types are the folder names of <QuickPlay>\dats\MediaFolders.ini (set in
+  QuickPlay: Utilities -> Media Folders) and the ExtraFolders= of its section
+  [MissingMedia].
   Matching as in QuickPlay: file name (without extension) = MAME name, else the
   name inside the zip, else the ROM file name. The extension of the media file
   does not matter.
@@ -21,20 +24,59 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# columns = folder names of the media types
-$Types = @('3dboxes','backs','boxes','carts','fanart','manuals','maps','marquees','mix3images','snaps','titles','videos')
-
 $Latin1    = [System.Text.Encoding]::GetEncoding(28591)
 $Separator = [char]0xAC   # QuickPlay field separator
 $ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Definition }
 
 function Stop-WithError([string]$Text) { Write-Host $Text -ForegroundColor Red; exit 1 }
 
+function Read-MediaFolders([string]$File) {
+    # [MediaFolders] of dats\MediaFolders.ini (written by QuickPlay): ES-DE media type -> QP folder name
+    $r = [ordered]@{}
+    $section = ''
+    foreach ($line in [System.IO.File]::ReadAllLines($File, [System.Text.Encoding]::Default)) {
+        $t = $line.Trim()
+        if ($t -eq '' -or $t.StartsWith(';')) { continue }
+        if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
+        $p = $t.IndexOf('=')
+        if ($p -lt 1) { continue }
+        $key = $t.Substring(0, $p).Trim(); $value = $t.Substring($p + 1).Trim()
+        if ($section -ieq 'MediaFolders' -and -not $r.Contains($key)) { $r[$key] = $value }
+        if ($section -ieq 'MissingMedia' -and $key -ieq 'ExtraFolders') { $script:ExtraFolders = $value }
+    }
+    return $r
+}
+
+function Find-MediaFile {
+    # dats\MediaFolders.ini: QuickPlay folder above this script, else QPDir= in tools\paths.ini
+    $d = $ScriptDir
+    while ($d) {
+        if (Test-Path -LiteralPath (Join-Path $d 'dats\systems.dat')) { return (Join-Path $d 'dats\MediaFolders.ini') }
+        $d = Split-Path $d -Parent
+    }
+    $f = Join-Path (Split-Path $ScriptDir -Parent) 'paths.ini'
+    if (Test-Path -LiteralPath $f) {
+        foreach ($line in [System.IO.File]::ReadAllLines($f, [System.Text.Encoding]::Default)) {
+            if ($line -match '^\s*QPDir\s*=\s*(.+?)\s*$') { return (Join-Path $Matches[1] 'dats\MediaFolders.ini') }
+        }
+    }
+    return ''
+}
+
 if (-not $List -or -not $Media) { Stop-WithError 'Please start it as a QuickPlay tool (parameters: "%ROMDATADIR%" "%MEDIADIR:Screenshots%").' }
 $Dat = Join-Path $List 'ROMData.dat'
 if (-not (Test-Path -LiteralPath $Dat)) { Stop-WithError "No ROMData.dat in: $List" }
 if (-not (Test-Path -LiteralPath $Media)) { Stop-WithError "Media folder not found: $Media" }
 $Base = (Get-Item -LiteralPath (Join-Path $Media '..')).FullName
+
+# columns = folder names of the media types
+$MediaFile = Find-MediaFile
+if (-not $MediaFile) { Stop-WithError 'QuickPlay folder not found - set QPDir= in tools\paths.ini' }
+if (-not (Test-Path -LiteralPath $MediaFile)) { Stop-WithError "The media folders are not set - in QuickPlay: Utilities -> Media Folders (missing: $MediaFile)" }
+$ExtraFolders = ''
+$MediaFolders = Read-MediaFolders $MediaFile
+$Types = @(@($MediaFolders.Values) + @($ExtraFolders -split ';') | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Sort-Object -Unique)
+if ($Types.Count -eq 0) { Stop-WithError "No media folders in $MediaFile - in QuickPlay: Utilities -> Media Folders" }
 
 Write-Host "List  : $List"
 Write-Host "Media : $Base"

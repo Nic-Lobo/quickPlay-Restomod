@@ -13,8 +13,9 @@
        from the path (Good / merged sets are skipped)
     3. Link ES\ROMs\<short> -> ROM folder (systeminfo.txt is copied into the ROM folder first)
     4. Link ES\downloaded_media\<short>\<type> -> <MediaDir>\<System>\<Set>\<qp type>
-       (types and QP folder names from media_type_mapping.csv; missing QP folders are created;
-       types with an empty QP_type or not in the file are not linked, e.g. miximages)
+       (types and QP folder names from <QP>\dats\MediaFolders.ini, set in QuickPlay with
+       Utilities -> Media Folders; missing QP folders are created; types with an empty name
+       or not in the file are not linked, e.g. miximages)
 
   Existing links (junction or /D symlink) are removed and created again (only the link, never the target).
   Empty ES folders are deleted, non-empty ones are renamed to <name>_old and reported.
@@ -36,7 +37,6 @@ param(
     [string]$MediaDir = '',
     [string]$List = '',
     [string]$Mapping = '',
-    [string]$MediaMapping = '',
     [switch]$Run,
     [switch]$AnalyseAll,
     [switch]$Symlink,
@@ -52,7 +52,6 @@ if (-not $Mapping) {
     $Mapping = Join-Path (Split-Path $ScriptDir -Parent) 'system_mapping.csv'
     if (-not (Test-Path -LiteralPath $Mapping)) { $Mapping = Join-Path $ScriptDir 'system_name_mapping.csv' }
 }
-if (-not $MediaMapping) { $MediaMapping = Join-Path $ScriptDir 'media_type_mapping.csv' }
 function Read-ToolPaths([string]$Dir) {
     # [Paths] from paths.ini in the tools root folder (parent of this script's folder), else next to the script
     $r = @{}
@@ -66,6 +65,21 @@ function Read-ToolPaths([string]$Dir) {
             $r['_file'] = $f
             break
         }
+    }
+    return $r
+}
+function Read-MediaFolders([string]$File) {
+    # [MediaFolders] of dats\MediaFolders.ini (written by QuickPlay): ES-DE media type -> QP folder name
+    $r = [ordered]@{}
+    $section = ''
+    foreach ($line in [System.IO.File]::ReadAllLines($File, [System.Text.Encoding]::Default)) {
+        $t = $line.Trim()
+        if ($t -eq '' -or $t.StartsWith(';')) { continue }
+        if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
+        $p = $t.IndexOf('=')
+        if ($p -lt 1) { continue }
+        $key = $t.Substring(0, $p).Trim(); $value = $t.Substring($p + 1).Trim()
+        if ($section -ieq 'MediaFolders' -and -not $r.Contains($key)) { $r[$key] = $value }
     }
     return $r
 }
@@ -90,7 +104,7 @@ function Log([string]$Text, [string]$Colour = 'Gray') { Write-Host $Text -Foregr
 function Save-Log { [System.IO.File]::WriteAllLines($LogFile, $Log, [System.Text.Encoding]::UTF8) }
 function Stop-Script([string]$t) { Log "`nCANCELLED: $t" 'Red'; Save-Log; Write-Host "Log: $LogFile" -ForegroundColor Cyan; exit 1 }
 
-# ES media: ES-DE type -> QP media type, from media_type_mapping.csv (see below, after loading the basics)
+# ES media: ES-DE type -> QP media type, from dats\MediaFolders.ini (see below, after loading the basics)
 $MediaTypes = [ordered]@{}
 
 $Latin1 = [System.Text.Encoding]::GetEncoding(28591)
@@ -102,15 +116,12 @@ Log "=== Softlinks QP <-> ES - $Mode - $(Get-Date) ===" 'Cyan'
 if (-not $QPDir)    { Stop-Script "QuickPlay folder not found - set QPDir= in tools\paths.ini" }
 if (-not $ESDir)    { Stop-Script "ES-DE folder missing - set ESDir= in tools\paths.ini" }
 if (-not $MediaDir) { Stop-Script "media folder missing - set MediaDir= in tools\paths.ini" }
-# media types: media_type_mapping.csv (ES_type;QP_type), empty QP_type = not linked
-if (-not (Test-Path -LiteralPath $MediaMapping)) { Stop-Script "media type mapping not found: $MediaMapping" }
-foreach ($z in (Import-Csv -LiteralPath $MediaMapping -Delimiter ';' -Encoding UTF8)) {
-    $es = ("" + $z.ES_type).Trim(); $qp = ("" + $z.QP_type).Trim()
-    if (-not $es -or $es.StartsWith('#') -or -not $qp) { continue }
-    if ($MediaTypes.Contains($es)) { Log "  media type '$es' is in $MediaMapping more than once - the first line is used" 'Yellow'; continue }
-    $MediaTypes[$es] = $qp
-}
-if ($MediaTypes.Count -eq 0) { Stop-Script "no media types in $MediaMapping (columns ES_type;QP_type)" }
+# media types: dats\MediaFolders.ini, empty folder name = not linked
+$MediaFile = Join-Path $QPDir 'dats\MediaFolders.ini'
+if (-not (Test-Path -LiteralPath $MediaFile)) { Stop-Script "the media folders are not set - in QuickPlay: Utilities -> Media Folders (missing: $MediaFile)" }
+$MediaFolders = Read-MediaFolders $MediaFile
+foreach ($es in $MediaFolders.Keys) { if ($MediaFolders[$es]) { $MediaTypes[$es] = $MediaFolders[$es] } }
+if ($MediaTypes.Count -eq 0) { Stop-Script "no media folders in $MediaFile - in QuickPlay: Utilities -> Media Folders" }
 $DataDir = Join-Path $QPDir 'data'
 $EmuIni  = Join-Path $QPDir 'dats\emulators.ini'
 foreach ($p in $DataDir, $EmuIni, $Mapping) { if (-not (Test-Path -LiteralPath $p)) { Stop-Script "missing: $p" } }

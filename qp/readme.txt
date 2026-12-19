@@ -13,6 +13,15 @@ Installation
 ------------
 Unzip the archive into a new folder and start QP.exe.
 
+Update: unzip over the existing folder (don't delete the old one) and
+start QP.exe. Your settings stay as they are, also those of the tools
+(tools\paths.ini, tools\system_mapping.csv, ...). New versions of these
+files are in tools\defaults. To get one back as delivered, delete your
+file and start QuickPlay.
+After updating from 4.8.0 beta 2 or older: set the names of your media
+folders once (Utilities -> Media Folders), the tools Softlinks, MixImages
+and Missing Media need them.
+
 
 Keys
 ----

@@ -4,9 +4,12 @@
 miximages.py - mix images for QuickPlay (snap + box + cart in one picture)
 
 Creates a uniform 1280x960 game view from images with the same name in
-snaps/, boxes/ and carts/ and saves it in mix3images/ (existing files are
-overwritten). This file is the shared core of the layout editor
+the folders for screenshots, boxes and cartridges (e.g. snaps/, boxes/ and
+carts/) and saves it in mix3images/ (existing files are overwritten). This file is the shared core of the layout editor
 (miximages_gui.py) and can also be run on its own without a window.
+
+The names of these folders come from <QuickPlay>/dats/MediaFolders.ini (set in
+QuickPlay: Utilities -> Media Folders): screenshots, covers, physicalmedia.
 
 The layout (positions, sizes, options) comes from miximages.ini in this
 folder. It holds a [Default] layout, one [System: <name>] layout per system
@@ -30,7 +33,7 @@ Version: 2026-12-14-upscale
 
 Usage:
     python miximages.py "<media folder>" [--system "<QuickPlay system>"]
-    (<media folder> contains snaps, boxes and carts)
+    (<media folder> contains the folders for screenshots, boxes and cartridges)
 
 Without --system the system name is taken from the folder
 (<MediaDir>\\<System>\\<Set> with MediaDir from ..\\paths.ini, otherwise the
@@ -43,6 +46,7 @@ Requires:
 from pathlib import Path
 import argparse
 import configparser
+import locale
 import math
 import sys
 from typing import Optional
@@ -293,7 +297,8 @@ class LayoutStore:
 # Folders and system name
 # ------------------------------------------------------------
 
-def read_media_dir() -> Optional[Path]:
+def read_path(key: str) -> Optional[Path]:
+    """A folder from [Paths] in tools/paths.ini, None if it is not set."""
     if not PATHS_INI.is_file():
         return None
     ini = configparser.ConfigParser(interpolation=None)
@@ -301,8 +306,65 @@ def read_media_dir() -> Optional[Path]:
         ini.read(PATHS_INI, encoding="utf-8-sig")
     except (configparser.Error, UnicodeDecodeError):
         return None
-    value = ini.get("Paths", "MediaDir", fallback="").strip().strip('"')
+    value = ini.get("Paths", key, fallback="").strip().strip('"')
     return Path(value) if value else None
+
+
+def read_media_dir() -> Optional[Path]:
+    return read_path("MediaDir")
+
+
+# ------------------------------------------------------------
+# Names of the media folders (dats/MediaFolders.ini, written by QuickPlay)
+# ------------------------------------------------------------
+
+# ES-DE media type of each element
+MEDIA_TYPES = {"screen": "screenshots", "box": "covers", "cart": "physicalmedia"}
+HOW_TO_SET = "In QuickPlay: Utilities -> Media Folders"
+
+
+class MediaFoldersError(Exception):
+    """The media folders are not set (the message is for the user)."""
+
+
+def find_quickplay() -> Optional[Path]:
+    """The QuickPlay folder above this script, else QPDir from tools/paths.ini."""
+    for folder in SCRIPT_DIR.parents:
+        if (folder / "dats" / "systems.dat").is_file():
+            return folder
+    return read_path("QPDir")
+
+
+def read_media_folders() -> dict:
+    """{"screen": folder name, "box": ..., "cart": ...}; '' = not set (box, cart)."""
+    quickplay = find_quickplay()
+    if quickplay is None:
+        raise MediaFoldersError("QuickPlay folder not found - set QPDir= in tools\\paths.ini")
+    path = quickplay / "dats" / "MediaFolders.ini"
+    if not path.is_file():
+        raise MediaFoldersError(f"The media folders are not set.\n{HOW_TO_SET}\n(missing: {path})")
+    data = path.read_bytes()
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:  # QuickPlay writes ANSI
+        text = data.decode(locale.getpreferredencoding(False), errors="replace")
+    ini = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))
+    try:
+        ini.read_string(text)
+    except configparser.Error as error:
+        raise MediaFoldersError(f"{path} can't be read:\n{error}") from error
+    folders = {element: ini.get("MediaFolders", media_type, fallback="").strip()
+               for element, media_type in MEDIA_TYPES.items()}
+    if not folders["screen"]:
+        raise MediaFoldersError(f"No folder is set for the screenshots.\n{HOW_TO_SET}")
+    return folders
+
+
+def folder_notes(folders: dict) -> list:
+    """What the user should know: box or cartridge folders without a name."""
+    return [f"No folder is set for '{MEDIA_TYPES[element]}': the images have no {label}. {HOW_TO_SET}"
+            for element, label in (("box", "box"), ("cart", "cartridge"))
+            if not folders[element]]
 
 
 def guess_system(base_folder: Path, explicit: str = "") -> str:
@@ -334,14 +396,19 @@ def image_index(folder: Path) -> dict:
 
 
 class MediaSet:
-    """The snaps/boxes/carts of one media folder."""
+    """The screenshots/boxes/cartridges of one media folder."""
 
-    def __init__(self, base_folder: Path):
+    def __init__(self, base_folder: Path, folders: dict):
         self.base = Path(base_folder)
-        self.snaps = image_index(self.base / "snaps")
-        self.boxes = image_index(self.base / "boxes")
-        self.carts = image_index(self.base / "carts")
+        self.folders = folders  # names, see read_media_folders
+        self.snaps = self.images("screen")
+        self.boxes = self.images("box")
+        self.carts = self.images("cart")
         self.output = self.base / OUTPUT_FOLDER
+
+    def images(self, element: str) -> dict:
+        name = self.folders[element]
+        return image_index(self.base / name) if name else {}
 
     def keys(self) -> list:
         return sorted(self.snaps)
@@ -667,17 +734,24 @@ def main() -> int:
     print()
 
     parser = argparse.ArgumentParser(
-        description="Creates mix images from snaps, boxes and carts.")
+        description="Creates mix images from screenshots, boxes and cartridges.")
     parser.add_argument("folder", nargs="?",
-                        help="media folder with snaps, boxes and carts")
+                        help="media folder with the folders for screenshots, boxes and cartridges")
     parser.add_argument("--system", default="",
                         help="QuickPlay system name (chooses the layout)")
     args = parser.parse_args()
 
     base_folder = (Path(args.folder).expanduser().resolve() if args.folder
                    else Path.cwd())
-    if not (base_folder / "snaps").is_dir():
-        print(f"Error: folder not found: {base_folder / 'snaps'}", file=sys.stderr)
+    try:
+        folders = read_media_folders()
+    except MediaFoldersError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+    for note in folder_notes(folders):
+        print(f"Note: {note}")
+    if not (base_folder / folders["screen"]).is_dir():
+        print(f"Error: folder not found: {base_folder / folders['screen']}", file=sys.stderr)
         return 1
 
     system = guess_system(base_folder, args.system)
@@ -689,9 +763,9 @@ def main() -> int:
     print(f"Media folder: {base_folder}")
     print()
 
-    media = MediaSet(base_folder)
+    media = MediaSet(base_folder, folders)
     if not media.snaps:
-        print("No screenshot images found in the snaps folder.")
+        print(f"No screenshot images found in the folder {folders['screen']}.")
         return 0
 
     created = copied = errors = 0

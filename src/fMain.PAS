@@ -735,6 +735,9 @@ type
     //is the ROM folder linked into the ES-DE ROM folder (Softlinks QP - ES-DE)?
     function IsLinkedToES(const RomDir : String) : Boolean;
     function GetESRomsDir() : String;
+    //window with the names of the media folders (fMediaFolders); True: saved
+    function SetMediaFolders(aOwner : TComponent) : Boolean;
+    procedure MediaFoldersClick(Sender : TObject);
     //starts the tool that starts (and closes) this program, eg 'ES-DE'
     procedure RunToolForProcess(const ProcName : String);
     procedure PadButton(Sender: TObject; Button: TPadButton);
@@ -825,7 +828,8 @@ uses StrUtils, FindFile, ShellAPI, IniFiles,
      fMameMerge, fMameOptions, fMamePrinter, fMameMFMPrinter, fMameMessPrinter, fWelcome, fMigrate, fBackup,
      uRomUtils, uEmuUtils, fCustomRomData, uQPVTEditor, uQuery,
      uQPConst, uExe, fTools, fMediaPanelOptions, fAppearanceOptions,
-     fTxtEditor, uMediaMiscTypes, uQPCompObj, ujMiscResourceStrs, uFolderDialog;
+     fTxtEditor, uMediaMiscTypes, uQPCompObj, ujMiscResourceStrs, uFolderDialog,
+     fMediaFolders;
 
 {$R *.DFM}
 
@@ -4477,6 +4481,9 @@ begin
 
     Settings.PathSetup;
     Settings.LoadIni;
+    LoadMediaFolders(Settings.Paths.CfgDir);   //(deleted with the dats folder)
+    if _CardView <> nil then
+      _CardView.MediaFoldersChanged;
     
     Wiz := TFrmWelcome.Create(Self);
     try
@@ -4766,7 +4773,8 @@ end;
 {-----------------------------------------------------------------------------}
 
 procedure TMainFrm.FormCreate(Sender: TObject);
-
+var
+  MnuMediaFolders : TMenuItem;
 
 begin
   //MemCheckLogFileName := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'memcheck.txt';
@@ -4802,6 +4810,9 @@ begin
   {$ENDIF}
 
   Settings := TQPSettings.Create;
+
+  //the names of the media folders (Populate, Card View, manual icon)
+  LoadMediaFolders(Settings.Paths.CfgDir);
 
   //hide 'Check for updates' while the update check is disabled
   actCheckForUpdates.Visible := QPUpdateCheck;
@@ -4866,6 +4877,12 @@ begin
   _MnuRandom.ShortCut := VK_F4;
   _MnuRandom.OnClick := ToggleRandom;
   View1.Add(_MnuRandom);
+
+  //Utilities menu: the names of the media folders
+  MnuMediaFolders := TMenuItem.Create(Self);
+  MnuMediaFolders.Caption := 'Media &Folders...';
+  MnuMediaFolders.OnClick := MediaFoldersClick;
+  Tools1.Insert(Tools1.IndexOf(MediaPanelOptions1) + 1, MnuMediaFolders);
 
   Randomize;
   _RandomTimer := TTimer.Create(Self);
@@ -7635,6 +7652,20 @@ begin
   finally
     FreeAndNil(Opt);
   end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+function TMainFrm.SetMediaFolders(aOwner : TComponent) : Boolean;
+begin
+  Result := EditMediaFolders(aOwner, Settings.Paths.CfgDir, Settings.AllowWrite);
+  if Result and (_CardView <> nil) then
+    _CardView.MediaFoldersChanged;
+end;
+
+procedure TMainFrm.MediaFoldersClick(Sender : TObject);
+begin
+  SetMediaFolders(Self);
 end;
 
 {-----------------------------------------------------------------------------}

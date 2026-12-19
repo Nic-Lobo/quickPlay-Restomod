@@ -9,6 +9,11 @@ Folders (the media folder of a system, e.g. <MediaDir>\<System>\<Set>):
     boxes\        boxes / covers       (optional, same file name as the snap)
     carts\        cartridges / discs   (optional, same file name as the snap)
     mix3images\   the results (existing pictures are overwritten)
+snaps, boxes and carts are examples: the names are the ones set in QuickPlay with
+Utilities -> Media Folders (screenshots, covers, physicalmedia). mix3images is fixed.
+To show the results: enter MixImages=mix3images in the Media Panel Options, page
+"Populate settings". To check them with Missing Media: ExtraFolders=mix3images in
+<QuickPlay>\dats\MediaFolders.ini.
 
 Needs Python 3 with Pillow:  pip install Pillow
 (tkinter for the editor window comes with the Python installer from python.org)
