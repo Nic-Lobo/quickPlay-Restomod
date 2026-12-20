@@ -4,13 +4,13 @@ unit fMediaFolders;
   panel, for QuickPlay and the bundled tools.  No names in the code, they come from:
 
   dats\MediaFolders.ini
-    [MediaFolders]                media type = folder on drive (empty: not used);
+    [CurrentMediaFolders]         media type = folder on drive (empty: not used);
                                   this section has the list of the media types
     [Frontend <name>]             media type = folder name in this frontend; one
                                   section for each entry of the list in the window
     [MediaTabs]                   media type = tab, for Populate
     [Link]                        media type = 0: not linked by the tool Softlinks
-    [Roles]                       e.g. manual=manuals: the folder for the manual icon
+    [Roles]                       e.g. manual=Manuals: the folder for the manual icon
     [MissingMedia]                only for the tool missing_media, see the comment
     [Custom]                      media type = own folder name, kept while the
                                   folders are named like the tabs or types
@@ -100,8 +100,7 @@ uses Windows, SysUtils, Graphics, Dialogs, IniFiles, ujWindowsMisc, uMediaMiscTy
 const
   FILE_NAME = 'MediaFolders.ini';
   FILE_RES = 'MediaFolders_txt';    //the default in defaults.RES
-  OLD_CSV = 'media_type_mapping.csv';
-  SECTION = 'MediaFolders';
+  SECTION = 'CurrentMediaFolders';
   SECTION_FRONTEND = 'Frontend ';   //and its name
   SECTION_TABS = 'MediaTabs';
   SECTION_LINKS = 'Link';
@@ -283,65 +282,27 @@ begin
   end;
 end;
 
-//the folder names were in dats\media_type_mapping.csv (ES_type;QP_type) before:
-//takes them over once, the csv is renamed to .bak then.
-procedure ImportOldCsv(Lines : TStrings);
-var
-  Csv : TStringList;
-  i, P : Integer;
-  FileName : String;
-begin
-  FileName := CfgDir + OLD_CSV;
-  if not FileExists(FileName) then
-    Exit;
-  Csv := TStringList.Create;
-  try
-    try
-      Csv.LoadFromFile(FileName);
-      if Csv.Count > 0 then
-        Csv.Delete(0);              //names of the columns
-      for i := 0 to Csv.Count-1 do
-      begin
-        P := Pos(';', Csv[i]);
-        if (P > 1) and (Trim(Csv[i])[1] <> '#') then
-          SetIniValue(Lines, SECTION, Trim(Copy(Csv[i], 1, P-1)), Trim(Copy(Csv[i], P+1, MaxInt)));
-      end;
-      //the comment about the csv
-      for i := Lines.Count-1 downto 0 do
-        if (Copy(Trim(Lines[i]), 1, 1) = ';') and (Pos(OLD_CSV, Lines[i]) > 0) then
-          Lines.Delete(i);
-      Lines.SaveToFile(CfgDir + FILE_NAME);
-      SysUtils.DeleteFile(FileName + '.bak');
-      if not RenameFile(FileName, FileName + '.bak') then
-        raise Exception.Create(FileName + ' could not be renamed to .bak');
-    except
-      on E : Exception do
-        MessageDlg('The old names of the media folders could not be taken over:' + #13#10 +
-                   E.Message, mtWarning, [mbOK], 0);
-    end;
-  finally
-    FreeAndNil(Csv);
-  end;
-end;
-
 procedure LoadMediaFolders(const aCfgDir : String; aAllowWrite : Boolean);
 var
   Ini : TMemIniFile;
   Lines, Part : TStringList;
-  Changed : Boolean;
+  FileName : String;
+  Changed, Replaced : Boolean;
   i : Integer;
 begin
   CfgDir := IncludeTrailingPathDelimiter(aCfgDir);
   Readable := True;
+  Replaced := False;
   Lines := TStringList.Create;
   Ini := TMemIniFile.Create('');
   try
-    Changed := not FileExists(CfgDir + FILE_NAME);
+    FileName := CfgDir + FILE_NAME;
+    Changed := not FileExists(FileName);
     if Changed then
       LoadDefault(Lines)
     else
     try
-      Lines.LoadFromFile(CfgDir + FILE_NAME);
+      Lines.LoadFromFile(FileName);
     except
       on E : Exception do
       begin
@@ -354,12 +315,22 @@ begin
 
     if Readable then
     begin
-      if aAllowWrite then
-        ImportOldCsv(Lines);
-      if AddMissingSection(Lines, SECTION) then
-      begin
-        AddMissingSection(Lines, SECTION_CUSTOM);
-        Changed := True;
+      //without the folders the rest is of no use: the default, the old file is kept
+      Part := TStringList.Create;
+      try
+        GetSection(Lines, SECTION, Part);
+        if Part.Count = 0 then
+        begin
+          LoadDefault(Lines);
+          if aAllowWrite then
+          begin
+            SysUtils.DeleteFile(FileName + '.bak');
+            Replaced := RenameFile(FileName, FileName + '.bak');
+          end;
+          Changed := Replaced;    //never overwrites the old file
+        end;
+      finally
+        FreeAndNil(Part);
       end;
       if AddMissingFrontends(Lines) then
         Changed := True;
@@ -367,10 +338,14 @@ begin
         Changed := True;
       if Changed and aAllowWrite then
       try
-        Lines.SaveToFile(CfgDir + FILE_NAME);
+        Lines.SaveToFile(FileName);
       except
         //tried again at the next start
       end;
+      if Replaced then
+        MessageDlg('There was no section [' + SECTION + '] in ' + FileName + '.' + #13#10 +
+                   'The file was made again, the old one is ' + FILE_NAME + '.bak.' + #13#10#13#10 +
+                   'Please check Utilities -> Media Folders.', mtInformation, [mbOK], 0);
     end;
 
     Ini.SetStrings(Lines);

@@ -15,12 +15,15 @@ Oberflächentexte in QuickPlay auf Englisch (wie der übrige Code).
   - In `restomod` übernommen: `feature/dark-style`, `feature/card-view` (dort nicht weiterarbeiten).
   - Noch offen: `relative-paths` (portables QuickPlay, alle Pfade relativ). Korrekturen aus
     `restomod` kommen per Merge dorthin, nie durch Kopieren einzelner Dateien.
-- **Vor dem Pushen fragen**, wenn der Auftrag das Hochladen nicht schon enthält. Vor der
-  Arbeit den neuesten Stand holen: es laufen oft mehrere Sitzungen parallel, und der
+- **Claude committet und pusht nicht.** Geänderte Dateien werden in die lokale Arbeitskopie
+  des Nutzers kopiert (nur diese, mit Windows-Zeilenenden); er testet, committet und lädt selbst hoch.
+  Dazu die fertigen Befehle nennen, mit einzelnen Dateien bei `git add`, nie `git add -A`.
+  Vor dem Kopieren prüfen, ob die Dateien dort noch dem Stand von `restomod` entsprechen.
+- Vor der Arbeit den neuesten Stand holen: es laufen oft mehrere Sitzungen parallel, und der
   Nutzer ändert selbst Dateien auf GitHub.
 - **Claude kann nicht kompilieren.** Der Nutzer baut selbst in Delphi 13 (`src\QP.dproj`)
   und meldet Compilerfehler. Deshalb: sorgfältig schreiben, Methoden-Deklarationen und
-  -Implementierungen abgleichen, `begin`/`end` prüfen, im Commit (bzw. PR) „Not compiled.“ vermerken.
+  -Implementierungen abgleichen, `begin`/`end` prüfen, und dem Nutzer sagen, was nicht kompiliert ist.
 - Der Nutzer holt Änderungen mit `git pull`; blockiert `QP.dproj`, vorher
   `git checkout -- src/QP.dproj` (verwirft Delphis Änderungen an der Datei).
 - Lokale Arbeitskopie des Nutzers: `D:\WIP\Quickplay\Quickplay_master`.
@@ -70,9 +73,9 @@ Vorgaben für neue Installationen liegen in `src\Defaults Resource\` und werden 
 
 - `dats\CardView.ini` – Einstellungen der Card View (bewusst nicht in `settings.ini`).
 - Medienordner: **keine Medientypen und Ordnernamen im Code.** `dats\MediaFolders.ini`
-  (`[MediaFolders]` Typ=Ordner, zugleich die Liste der Medientypen,
+  (`[CurrentMediaFolders]` Typ=Ordner, zugleich die Liste der Medientypen,
   `[Frontend <Name>]` Typ=Ordner im Frontend für die Auswahlliste im Fenster, `[MediaTabs]`, `[Link]`,
-  `[Roles]` z. B. `manual=manuals`, `[Custom]` eigene Namen, solange eine Vorgabe gewählt ist).
+  `[Roles]` z. B. `manual=Manuals`, `[Custom]` eigene Namen, solange eine Vorgabe gewählt ist).
   Geschrieben vom Fenster „Media Folders“; fehlt sie, entsteht sie aus `src\Defaults Resource\`.
   Fenster und Lesen in `fMediaFolders.pas`; gilt für Populate,
   Card View, Handbuch-Icon, Softlinks, missing_media. MixImages arbeitet bewusst unabhängig davon

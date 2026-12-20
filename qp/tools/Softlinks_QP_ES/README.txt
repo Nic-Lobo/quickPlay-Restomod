@@ -23,7 +23,7 @@ CONTENTS
   ..\system_mapping.csv        central table in the tools folder (used by all tools):
                                QP system (column QP_name) -> ES short name (column ES_name);
                                systems without an ES counterpart have an empty ES_name
-  <QP>\dats\MediaFolders.ini   [MediaFolders] media type = QP media folder,
+  <QP>\dats\MediaFolders.ini   [CurrentMediaFolders] media type = QP media folder,
                                [Frontend ES-DE] media type = ES-DE folder,
                                set in QuickPlay: Utilities -> Media Folders
   check_mapping.bat            compares the mapping with dats\systems.dat and shows

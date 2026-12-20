@@ -31,7 +31,7 @@ $ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyI
 function Stop-WithError([string]$Text) { Write-Host $Text -ForegroundColor Red; exit 1 }
 
 function Read-MediaFolders([string]$Ini) {
-    # dats\MediaFolders.ini: [MediaFolders] media type = folder name;
+    # dats\MediaFolders.ini: [CurrentMediaFolders] media type = folder name;
     # [MissingMedia] ExtraFolders
     $r = [ordered]@{}
     if (Test-Path -LiteralPath $Ini) {
@@ -43,7 +43,7 @@ function Read-MediaFolders([string]$Ini) {
             $p = $t.IndexOf('=')
             if ($p -lt 1) { continue }
             $key = $t.Substring(0, $p).Trim(); $value = $t.Substring($p + 1).Trim()
-            if ($section -ieq 'MediaFolders') { $r[$key] = $value }
+            if ($section -ieq 'CurrentMediaFolders') { $r[$key] = $value }
             if ($section -ieq 'MissingMedia' -and $key -ieq 'ExtraFolders') { $script:ExtraFolders = $value }
         }
     }
