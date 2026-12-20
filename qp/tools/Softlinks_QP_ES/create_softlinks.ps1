@@ -75,7 +75,7 @@ function Read-ToolPaths([string]$Dir) {
     return $r
 }
 function Read-MediaFolders([string]$Ini) {
-    # dats\MediaFolders.ini: [MediaFolders] media type = folder name;
+    # dats\MediaFolders.ini: [CurrentMediaFolders] media type = folder name;
     # [Frontend ES-DE] media type = folder name in ES-DE -> $ESNames;
     # [Link] media type = 0 -> $NotLinked
     $r = [ordered]@{}
@@ -88,7 +88,7 @@ function Read-MediaFolders([string]$Ini) {
             $p = $t.IndexOf('=')
             if ($p -lt 1) { continue }
             $key = $t.Substring(0, $p).Trim(); $value = $t.Substring($p + 1).Trim()
-            if ($section -ieq 'MediaFolders') { $r[$key] = $value }
+            if ($section -ieq 'CurrentMediaFolders') { $r[$key] = $value }
             if ($section -ieq 'Frontend ES-DE') { $script:ESNames[$key] = $value }
             if ($section -ieq 'Link' -and $value -eq '0') { $script:NotLinked += $key }
         }
@@ -133,7 +133,6 @@ $MediaFile = Join-Path $QPDir 'dats\MediaFolders.ini'
 $NotLinked = @()
 $ESNames = @{}
 $MediaFolders = Read-MediaFolders $MediaFile
-if ($ESNames.Count -eq 0) { foreach ($type in $MediaFolders.Keys) { $ESNames[$type] = $type } }   # file of an older version
 foreach ($type in $MediaFolders.Keys) {
     if ($MediaFolders[$type] -and $ESNames[$type] -and $NotLinked -notcontains $type) { $MediaTypes[$ESNames[$type]] = $MediaFolders[$type] }
 }

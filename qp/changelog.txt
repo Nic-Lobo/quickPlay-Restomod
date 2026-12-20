@@ -11,9 +11,13 @@ Since 4.8.0 beta 2
 * The icon for lists linked into the other frontend shows a full screen
   symbol (was the letters ES)
 * Softlinks: folders that are already in ES-DE are not touched
-* Populate settings: "Get Media Folders"; no fixed default folders any more
-* MixImages: the output folder can be set (default: miximages, was the fixed
-  name mix3images)
+* Populate settings: the folders are the ones of Media Folders, "Defaults"
+  resets the list.  Own settings of beta 1 and 2 are not taken over
+* Card View: the box for the picture shows the names of the tabs; the choice
+  stays when a media folder gets another name.  Games without this picture:
+  SearchOrder in dats\CardView.ini (was fixed)
+* MixImages: uses the folders of Media Folders, also for the results (was
+  snaps, boxes, carts and mix3images)
 * Own files of the tools (paths.ini, system_mapping.csv, ...) come as
   tools\defaults and are only copied if they are missing: updating does
   not reset them

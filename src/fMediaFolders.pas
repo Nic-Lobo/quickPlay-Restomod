@@ -1,16 +1,17 @@
 unit fMediaFolders;
 
 { The names of the media folders (snaps, boxes, ...) and their tabs in the media
-  panel, for QuickPlay and the bundled tools.  No names in the code, they come from:
+  panel, for QuickPlay and the bundled tools.  No folder names in the code (only the media
+  types below, TYPE_...), they come from:
 
   dats\MediaFolders.ini
-    [MediaFolders]                media type = folder on drive (empty: not used);
+    [CurrentMediaFolders]         media type = folder on drive (empty: not used);
                                   this section has the list of the media types
     [Frontend <name>]             media type = folder name in this frontend; one
                                   section for each entry of the list in the window
-    [MediaTabs]                   media type = tab, for Populate
+    [PopulateMediaTabs]           media type = tab, for Populate
+    [PopulateAllFolders]          media types for the tab that gets all folders
     [Link]                        media type = 0: not linked by the tool Softlinks
-    [Roles]                       e.g. manual=manuals: the folder for the manual icon
     [MissingMedia]                only for the tool missing_media, see the comment
     [Custom]                      media type = own folder name, kept while the
                                   folders are named like the tabs or types
@@ -24,7 +25,7 @@ unit fMediaFolders;
 
   Read once at start and after saving (LoadMediaFolders).  Used by Populate
   (fMediaPanelOptions), the Card View and the manual icon of the image tabs;
-  the tools Softlinks_QP_ES and missing_media read the file too.
+  the tools Softlinks_QP_ES, missing_media and MixImages read the file too.
 
   The form is made at run time (no .dfm). }
 
@@ -32,31 +33,44 @@ interface
 
 uses Classes, Controls, Forms, StdCtrls, uMediaPanelClasses;
 
+const
+  //the media types that QuickPlay itself looks for
+  TYPE_SCREENSHOTS = 'ScreenShots';
+  TYPE_TITLES = 'Titles';
+  TYPE_MANUALS = 'Manuals';
+  TYPE_VIDEOS = 'Videos';
+
 type
   TMediaNames = array of String;    //one per media type, in the order of MediaTypes
 
 //reads the file in aCfgDir (dats).  aAllowWrite: makes it if it is missing
 procedure LoadMediaFolders(const aCfgDir : String; aAllowWrite : Boolean);
 
-//False: no media type has a folder name
-function MediaFoldersKnown : Boolean;
-
 //the folder name for a media type, '' if it has none
 function MediaFolderOf(const aType : String) : String;
 
-//the folder of the (first) media type with this role ([Roles] in
-//dats\MediaFolders.ini), and the folders of all its types
-function MediaFolderOfRole(const aRole : String) : String;
-procedure GetFoldersOfRole(const aRole : String; List : TStrings);
+//the settings of Populate with folder names, as they are shown in the media panel
+//options.  The file has media types instead: the folders follow Media Folders.
+//TabLines: 'tab=folder' ([PopulateMediaTabs]).  aAllTab: the tab that gets all
+//folders, AllFolders: its folders ([PopulateAllFolders])
+procedure GetPopulate(TabLines : TStrings; out aAllTab : String; AllFolders : TStrings);
+//Result: lines that can not be saved, '' if there are none
+function SavePopulate(TabLines : TStrings; const aAllTab : String; AllFolders : TStrings) : String;
+//all media types that have a tab with the same name
+procedure GetDefaultPopulate(aMedia : TJMediaSearch; TabLines : TStrings);
 
-//the tab of the media panel for a folder name, and the folder name for a tab.
-//'' if there is none.
-function MediaTabOf(const aFolder : String) : String;
-function MediaFolderOfTab(const aTab : String) : String;
+//the tab of the media panel for a media type, its own name if none is set
+function MediaTabOf(const aType : String) : String;
 
-//all folder names in the order of the file, each once.  PicturesOnly: without
-//the ones of the roles manual and video.
-procedure GetMediaFolders(List : TStrings; PicturesOnly : Boolean = False);
+//the media type with this folder, '' if there is none
+function TypeOfFolder(const aFolder : String) : String;
+
+//False: there is no such media type
+function IsMediaType(const aType : String) : Boolean;
+
+//the media types with pictures that have a folder, in the order of the file, and
+//their tabs (the name of the media type if another one has the same tab)
+procedure GetPictureTypes(Types, TabNames : TStrings);
 
 //shows the window.  aMedia: has the tabs that can be chosen.  True: new names
 //were saved (and loaded)
@@ -100,12 +114,13 @@ uses Windows, SysUtils, Graphics, Dialogs, IniFiles, ujWindowsMisc, uMediaMiscTy
 const
   FILE_NAME = 'MediaFolders.ini';
   FILE_RES = 'MediaFolders_txt';    //the default in defaults.RES
-  OLD_CSV = 'media_type_mapping.csv';
-  SECTION = 'MediaFolders';
+  SECTION = 'CurrentMediaFolders';
   SECTION_FRONTEND = 'Frontend ';   //and its name
-  SECTION_TABS = 'MediaTabs';
+  SECTION_TABS = 'PopulateMediaTabs';
   SECTION_LINKS = 'Link';
-  SECTION_ROLES = 'Roles';
+  SECTION_ALL = 'PopulateAllFolders';
+  KEY_TAB = 'Tab';
+  KEY_ALL = 'Types';
   SECTION_CUSTOM = 'Custom';
   NO_TAB = '(none)';
   MISSING_TAB = ' (missing)';
@@ -118,7 +133,8 @@ var
   Frontends : TStringList = nil;    //names, with the folders (TStringList) as objects
   Tabs : TStringList = nil;         //media type=tab
   Links : TStringList = nil;        //media type=0/1
-  Roles : TStringList = nil;        //role=media type(s)
+  AllTab : String = '';             //[PopulateAllFolders]: the tab
+  AllTypes : String = '';           //... and the media types, with ;
   OwnNames : TStringList = nil;     //media type=own folder name, see [Custom]
 
 {-----------------------------------------------------------------------------}
@@ -283,65 +299,48 @@ begin
   end;
 end;
 
-//the folder names were in dats\media_type_mapping.csv (ES_type;QP_type) before:
-//takes them over once, the csv is renamed to .bak then.
-procedure ImportOldCsv(Lines : TStrings);
+//removes a section with its comments
+procedure DeleteSection(Lines : TStrings; const aSection : String);
 var
-  Csv : TStringList;
-  i, P : Integer;
-  FileName : String;
+  i : Integer;
+  InSection : Boolean;
 begin
-  FileName := CfgDir + OLD_CSV;
-  if not FileExists(FileName) then
-    Exit;
-  Csv := TStringList.Create;
-  try
-    try
-      Csv.LoadFromFile(FileName);
-      if Csv.Count > 0 then
-        Csv.Delete(0);              //names of the columns
-      for i := 0 to Csv.Count-1 do
-      begin
-        P := Pos(';', Csv[i]);
-        if (P > 1) and (Trim(Csv[i])[1] <> '#') then
-          SetIniValue(Lines, SECTION, Trim(Copy(Csv[i], 1, P-1)), Trim(Copy(Csv[i], P+1, MaxInt)));
-      end;
-      //the comment about the csv
-      for i := Lines.Count-1 downto 0 do
-        if (Copy(Trim(Lines[i]), 1, 1) = ';') and (Pos(OLD_CSV, Lines[i]) > 0) then
-          Lines.Delete(i);
-      Lines.SaveToFile(CfgDir + FILE_NAME);
-      SysUtils.DeleteFile(FileName + '.bak');
-      if not RenameFile(FileName, FileName + '.bak') then
-        raise Exception.Create(FileName + ' could not be renamed to .bak');
-    except
-      on E : Exception do
-        MessageDlg('The old names of the media folders could not be taken over:' + #13#10 +
-                   E.Message, mtWarning, [mbOK], 0);
-    end;
-  finally
-    FreeAndNil(Csv);
+  InSection := False;
+  i := 0;
+  while i < Lines.Count do
+  begin
+    if Copy(Trim(Lines[i]), 1, 1) = '[' then
+      InSection := SameText(Trim(Lines[i]), '[' + aSection + ']');
+    if InSection then
+      Lines.Delete(i)
+    else
+      Inc(i);
   end;
+  while (Lines.Count > 0) and (Trim(Lines[Lines.Count-1]) = '') do
+    Lines.Delete(Lines.Count-1);
 end;
 
 procedure LoadMediaFolders(const aCfgDir : String; aAllowWrite : Boolean);
 var
   Ini : TMemIniFile;
   Lines, Part : TStringList;
-  Changed : Boolean;
+  FileName : String;
+  Changed, Replaced : Boolean;
   i : Integer;
 begin
   CfgDir := IncludeTrailingPathDelimiter(aCfgDir);
   Readable := True;
+  Replaced := False;
   Lines := TStringList.Create;
   Ini := TMemIniFile.Create('');
   try
-    Changed := not FileExists(CfgDir + FILE_NAME);
+    FileName := CfgDir + FILE_NAME;
+    Changed := not FileExists(FileName);
     if Changed then
       LoadDefault(Lines)
     else
     try
-      Lines.LoadFromFile(CfgDir + FILE_NAME);
+      Lines.LoadFromFile(FileName);
     except
       on E : Exception do
       begin
@@ -354,23 +353,64 @@ begin
 
     if Readable then
     begin
-      if aAllowWrite then
-        ImportOldCsv(Lines);
-      if AddMissingSection(Lines, SECTION) then
-      begin
-        AddMissingSection(Lines, SECTION_CUSTOM);
-        Changed := True;
+      //without the folders the rest is of no use: the default, the old file is kept
+      Part := TStringList.Create;
+      try
+        GetSection(Lines, SECTION, Part);
+        if Part.Count = 0 then
+        begin
+          LoadDefault(Lines);
+          if aAllowWrite then
+          begin
+            SysUtils.DeleteFile(FileName + '.bak');
+            Replaced := RenameFile(FileName, FileName + '.bak');
+          end;
+          Changed := Replaced;    //never overwrites the old file
+        end;
+      finally
+        FreeAndNil(Part);
       end;
+      //early versions: the section had another name
+      for i := 0 to Lines.Count-1 do
+        if SameText(Trim(Lines[i]), '[MediaTabs]') then
+        begin
+          Lines[i] := '[' + SECTION_TABS + ']';
+          Changed := True;
+        end;
       if AddMissingFrontends(Lines) then
         Changed := True;
-      if AddMissingSection(Lines, SECTION_ROLES) then
+      //... and there was a section that is not used any more
+      for i := Lines.Count-1 downto 0 do
+        if SameText(Trim(Lines[i]), '[Roles]') then
+        begin
+          DeleteSection(Lines, 'Roles');
+          Changed := True;
+          Break;
+        end;
+      for i := Lines.Count-1 downto 0 do
+        if Pos('; role = media type', Lines[i]) = 1 then
+          Lines.Delete(i);
+      //... and the tab was missing in this one
+      Part := TStringList.Create;
+      try
+        GetSection(Lines, SECTION_ALL, Part);
+        if Part.IndexOfName(KEY_TAB) = -1 then
+          DeleteSection(Lines, SECTION_ALL);
+      finally
+        FreeAndNil(Part);
+      end;
+      if AddMissingSection(Lines, SECTION_ALL) then
         Changed := True;
       if Changed and aAllowWrite then
       try
-        Lines.SaveToFile(CfgDir + FILE_NAME);
+        Lines.SaveToFile(FileName);
       except
         //tried again at the next start
       end;
+      if Replaced then
+        MessageDlg('There was no section [' + SECTION + '] in ' + FileName + '.' + #13#10 +
+                   'The file was made again, the old one is ' + FILE_NAME + '.bak.' + #13#10#13#10 +
+                   'Please check Utilities -> Media Folders.', mtInformation, [mbOK], 0);
     end;
 
     Ini.SetStrings(Lines);
@@ -384,7 +424,8 @@ begin
     end;
     ReadIniSection(Ini, SECTION_TABS, Tabs);
     ReadIniSection(Ini, SECTION_LINKS, Links);
-    ReadIniSection(Ini, SECTION_ROLES, Roles);
+    AllTab := Ini.ReadString(SECTION_ALL, KEY_TAB, '');
+    AllTypes := Ini.ReadString(SECTION_ALL, KEY_ALL, '');
     ReadIniSection(Ini, SECTION_CUSTOM, OwnNames);
   finally
     FreeAndNil(Ini);
@@ -392,83 +433,135 @@ begin
   end;
 end;
 
-function MediaFoldersKnown : Boolean;
-var
-  i : Integer;
-begin
-  Result := False;
-  for i := 0 to Folders.Count-1 do
-    if Folders.ValueFromIndex[i] <> '' then
-      Result := True;
-end;
-
 function MediaFolderOf(const aType : String) : String;
 begin
   Result := Folders.Values[aType];
 end;
 
-procedure GetFoldersOfRole(const aRole : String; List : TStrings);
+procedure SplitTypes(const aTypes : String; List : TStringList);
+begin
+  List.Delimiter := ';';
+  List.StrictDelimiter := True;
+  List.DelimitedText := aTypes;
+end;
+
+function TypeOfFolder(const aFolder : String) : String;
+var
+  i : Integer;
+begin
+  Result := '';
+  for i := 0 to Folders.Count-1 do
+    if (Result = '') and (aFolder <> '') and SameText(Folders.ValueFromIndex[i], aFolder) then
+      Result := Folders.Names[i];
+end;
+
+function MediaTabOf(const aType : String) : String;
+begin
+  Result := Tabs.Values[aType];
+  if Result = '' then
+    Result := aType;
+end;
+
+function IsMediaType(const aType : String) : Boolean;
+begin
+  Result := Folders.IndexOfName(aType) <> -1;
+end;
+
+procedure GetPopulate(TabLines : TStrings; out aAllTab : String; AllFolders : TStrings);
 var
   Types : TStringList;
   i : Integer;
 begin
-  List.Clear;
+  TabLines.Clear;
+  for i := 0 to Folders.Count-1 do
+    if (Folders.ValueFromIndex[i] <> '') and (Tabs.Values[Folders.Names[i]] <> '') then
+      TabLines.Add(Tabs.Values[Folders.Names[i]] + '=' + Folders.ValueFromIndex[i]);
+
+  aAllTab := AllTab;
+  AllFolders.Clear;
   Types := TStringList.Create;
   try
-    Types.Delimiter := ';';
-    Types.StrictDelimiter := True;
-    Types.DelimitedText := Roles.Values[aRole];
+    SplitTypes(AllTypes, Types);
     for i := 0 to Types.Count-1 do
       if MediaFolderOf(Trim(Types[i])) <> '' then
-        List.Add(MediaFolderOf(Trim(Types[i])));
+        AllFolders.Add(MediaFolderOf(Trim(Types[i])));
   finally
     FreeAndNil(Types);
   end;
 end;
 
-function MediaFolderOfRole(const aRole : String) : String;
+function SavePopulate(TabLines : TStrings; const aAllTab : String; AllFolders : TStrings) : String;
 var
-  List : TStringList;
+  Lines, NewTabs, Types : TStringList;
+  i, P : Integer;
+  S, aType, NewTypes : String;
+  Changed : Boolean;
 begin
   Result := '';
-  List := TStringList.Create;
+  if not Readable then
+    Exit;
+  Lines := TStringList.Create;
+  NewTabs := TStringList.Create;
+  Types := TStringList.Create;
   try
-    GetFoldersOfRole(aRole, List);
-    if List.Count > 0 then
-      Result := List[0];
+    for i := 0 to TabLines.Count-1 do
+    begin
+      S := Trim(TabLines[i]);
+      P := Pos('=', S);
+      //without a tab or a folder: not filled
+      if (S = '') or (P = 1) or ((P > 0) and (Trim(Copy(S, P+1, MaxInt)) = '')) then
+        Continue;
+      aType := '';
+      if P > 0 then
+        aType := TypeOfFolder(Trim(Copy(S, P+1, MaxInt)));
+      if aType = '' then
+        Result := Result + S + #13#10
+      else if NewTabs.IndexOfName(aType) <> -1 then
+        Result := Result + S + '   (only one tab for each folder)' + #13#10
+      else
+        NewTabs.Add(aType + '=' + Trim(Copy(S, 1, P-1)));
+    end;
+
+    NewTypes := '';
+    for i := 0 to AllFolders.Count-1 do
+    begin
+      S := Trim(AllFolders[i]);
+      if S = '' then
+        Continue;
+      aType := TypeOfFolder(S);
+      if aType = '' then
+        Result := Result + S + #13#10
+      else
+        NewTypes := NewTypes + ';' + aType;
+    end;
+    //types without a folder name were not shown: they stay
+    SplitTypes(AllTypes, Types);
+    for i := 0 to Types.Count-1 do
+      if (Trim(Types[i]) <> '') and (MediaFolderOf(Trim(Types[i])) = '') then
+        NewTypes := NewTypes + ';' + Trim(Types[i]);
+    Delete(NewTypes, 1, 1);
+
+    Changed := (Trim(aAllTab) <> AllTab) or (NewTypes <> AllTypes);
+    Lines.LoadFromFile(CfgDir + FILE_NAME);
+    for i := 0 to Folders.Count-1 do
+    begin
+      aType := Folders.Names[i];
+      if (Folders.ValueFromIndex[i] = '') or (NewTabs.Values[aType] = Tabs.Values[aType]) then
+        Continue;
+      SetIniValue(Lines, SECTION_TABS, aType, NewTabs.Values[aType]);
+      Changed := True;
+    end;
+    if not Changed then
+      Exit;
+    SetIniValue(Lines, SECTION_ALL, KEY_TAB, Trim(aAllTab));
+    SetIniValue(Lines, SECTION_ALL, KEY_ALL, NewTypes);
+    Lines.SaveToFile(CfgDir + FILE_NAME);
   finally
-    FreeAndNil(List);
+    FreeAndNil(Types);
+    FreeAndNil(NewTabs);
+    FreeAndNil(Lines);
   end;
-end;
-
-function MediaTabOf(const aFolder : String) : String;
-var
-  i : Integer;
-begin
-  Result := '';
-  if aFolder = '' then
-    Exit;
-  for i := 0 to Folders.Count-1 do
-    if SameText(Folders.ValueFromIndex[i], aFolder) then
-    begin
-      Result := Tabs.Values[Folders.Names[i]];
-      Exit;
-    end;
-end;
-
-function MediaFolderOfTab(const aTab : String) : String;
-var
-  i : Integer;
-begin
-  Result := '';
-  if aTab = '' then
-    Exit;
-  for i := 0 to Folders.Count-1 do
-    if SameText(Tabs.Values[Folders.Names[i]], aTab) then
-    begin
-      Result := Folders.ValueFromIndex[i];
-      Exit;
-    end;
+  LoadMediaFolders(CfgDir, True);
 end;
 
 function HasText(List : TStrings; const S : String) : Boolean;
@@ -481,32 +574,25 @@ begin
       Result := True;
 end;
 
-procedure GetMediaFolders(List : TStrings; PicturesOnly : Boolean);
+procedure GetPictureTypes(Types, TabNames : TStrings);
 var
   i : Integer;
-  Name : String;
-  Others, Part : TStringList;
+  aType, aTab : String;
 begin
-  List.Clear;
-  Others := TStringList.Create;
-  Part := TStringList.Create;
-  try
-    if PicturesOnly then
-    begin
-      GetFoldersOfRole('manual', Part);
-      Others.AddStrings(Part);
-      GetFoldersOfRole('video', Part);
-      Others.AddStrings(Part);
-    end;
-    for i := 0 to Folders.Count-1 do
-    begin
-      Name := Folders.ValueFromIndex[i];
-      if (Name <> '') and (not HasText(Others, Name)) and (not HasText(List, Name)) then
-        List.Add(Name);
-    end;
-  finally
-    FreeAndNil(Part);
-    FreeAndNil(Others);
+  Types.Clear;
+  TabNames.Clear;
+  for i := 0 to Folders.Count-1 do
+  begin
+    aType := Folders.Names[i];
+    if (Folders.ValueFromIndex[i] = '') or
+       SameText(aType, TYPE_MANUALS) or
+       SameText(aType, TYPE_VIDEOS) then
+      Continue;
+    aTab := MediaTabOf(aType);
+    if HasText(TabNames, aTab) then
+      aTab := aType;
+    Types.Add(aType);
+    TabNames.Add(aTab);
   end;
 end;
 
@@ -533,6 +619,24 @@ begin
     end;
     if IsPicture then
       List.Add(aMedia.Tabs[i].Name);
+  end;
+end;
+
+procedure GetDefaultPopulate(aMedia : TJMediaSearch; TabLines : TStrings);
+var
+  TabNames : TStringList;
+  i, k : Integer;
+begin
+  TabLines.Clear;
+  TabNames := TStringList.Create;
+  try
+    GetPictureTabs(aMedia, TabNames);
+    for i := 0 to Folders.Count-1 do
+      for k := 0 to TabNames.Count-1 do
+        if SameText(TabNames[k], Folders.Names[i]) and (Folders.ValueFromIndex[i] <> '') then
+          TabLines.Add(TabNames[k] + '=' + Folders.ValueFromIndex[i]);
+  finally
+    FreeAndNil(TabNames);
   end;
 end;
 
@@ -574,27 +678,6 @@ begin
 end;
 
 {-----------------------------------------------------------------------------}
-
-//removes a section with its comments
-procedure DeleteSection(Lines : TStrings; const aSection : String);
-var
-  i : Integer;
-  InSection : Boolean;
-begin
-  InSection := False;
-  i := 0;
-  while i < Lines.Count do
-  begin
-    if Copy(Trim(Lines[i]), 1, 1) = '[' then
-      InSection := SameText(Trim(Lines[i]), '[' + aSection + ']');
-    if InSection then
-      Lines.Delete(i)
-    else
-      Inc(i);
-  end;
-  while (Lines.Count > 0) and (Trim(Lines[Lines.Count-1]) = '') do
-    Lines.Delete(Lines.Count-1);
-end;
 
 {-----------------------------------------------------------------------------}
 
@@ -701,14 +784,19 @@ end;
 //the set 'QuickPlay': named like the tabs, types without a tab like the type
 function TFrmMediaFolders.NamesLikeTabs : TMediaNames;
 var
-  i : Integer;
+  i, k : Integer;
 begin
   SetLength(Result, Folders.Count);
   for i := 0 to High(Result) do
-    if TabOf(i) <> '' then
-      Result[i] := TabOf(i)
-    else
+  begin
+    Result[i] := TabOf(i);
+    //no tab, or a tab with several folders: named like the media type
+    for k := 0 to i-1 do
+      if SameText(TabOf(i), TabOf(k)) then
+        Result[i] := '';
+    if Result[i] = '' then
       Result[i] := Folders.Names[i];
+  end;
 end;
 
 //the set 'Frontend': the folders of the frontend chosen in the title
@@ -815,7 +903,7 @@ begin
            'to its folders, no links are needed.', Margin, Y, W, 2);
   Inc(Y, Unit1 * 7 div 2);
   AddLabel(Self, 'Used by Populate (Media Panel Options, path configuration), the Card View, the ' +
-           'manual icon and the tools Softlinks and Missing Media.',
+           'manual icon and the tools Softlinks, Missing Media and MixImages.',
            Margin, Y, W, 2);
   Inc(Y, Unit1 * 4);
 
@@ -971,14 +1059,6 @@ begin
                  'panel.  Please choose another one or ' + NO_TAB + '.', mtWarning, [mbOK], 0);
       Exit;
     end;
-    for k := 0 to i-1 do
-      if (TabOf(i) <> '') and SameText(TabOf(i), TabOf(k)) then
-      begin
-        MessageDlg('The tab "' + TabOf(i) + '" is used twice (' + Folders.Names[k] + ', ' +
-                   Folders.Names[i] + ').', mtWarning, [mbOK], 0);
-        Exit;
-      end;
-
     S := Trim(FEdits[i].Text);
     for k := 1 to Length(BAD_CHARS) do
       if Pos(BAD_CHARS[k], S) > 0 then
@@ -1061,12 +1141,10 @@ initialization
   Frontends.OwnsObjects := True;
   Tabs := TStringList.Create;
   Links := TStringList.Create;
-  Roles := TStringList.Create;
   OwnNames := TStringList.Create;
 
 finalization
   FreeAndNil(OwnNames);
-  FreeAndNil(Roles);
   FreeAndNil(Links);
   FreeAndNil(Tabs);
   FreeAndNil(Frontends);

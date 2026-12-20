@@ -15,12 +15,15 @@ Oberflächentexte in QuickPlay auf Englisch (wie der übrige Code).
   - In `restomod` übernommen: `feature/dark-style`, `feature/card-view` (dort nicht weiterarbeiten).
   - Noch offen: `relative-paths` (portables QuickPlay, alle Pfade relativ). Korrekturen aus
     `restomod` kommen per Merge dorthin, nie durch Kopieren einzelner Dateien.
-- **Vor dem Pushen fragen**, wenn der Auftrag das Hochladen nicht schon enthält. Vor der
-  Arbeit den neuesten Stand holen: es laufen oft mehrere Sitzungen parallel, und der
+- **Claude committet und pusht nicht.** Geänderte Dateien werden in die lokale Arbeitskopie
+  des Nutzers kopiert (nur diese, mit Windows-Zeilenenden); er testet, committet und lädt selbst hoch.
+  Git-Befehle nur auf Nachfrage nennen, dann mit einzelnen Dateien bei `git add`, nie `git add -A`.
+  Vor dem Kopieren prüfen, ob die Dateien dort noch dem Stand von `restomod` entsprechen.
+- Vor der Arbeit den neuesten Stand holen: es laufen oft mehrere Sitzungen parallel, und der
   Nutzer ändert selbst Dateien auf GitHub.
 - **Claude kann nicht kompilieren.** Der Nutzer baut selbst in Delphi 13 (`src\QP.dproj`)
   und meldet Compilerfehler. Deshalb: sorgfältig schreiben, Methoden-Deklarationen und
-  -Implementierungen abgleichen, `begin`/`end` prüfen, im Commit (bzw. PR) „Not compiled.“ vermerken.
+  -Implementierungen abgleichen, `begin`/`end` prüfen, und dem Nutzer sagen, was nicht kompiliert ist.
 - Der Nutzer holt Änderungen mit `git pull`; blockiert `QP.dproj`, vorher
   `git checkout -- src/QP.dproj` (verwirft Delphis Änderungen an der Datei).
 - Lokale Arbeitskopie des Nutzers: `D:\WIP\Quickplay\Quickplay_master`.
@@ -68,15 +71,16 @@ Oberflächentexte in QuickPlay auf Englisch (wie der übrige Code).
 Vorgaben für neue Installationen liegen in `src\Defaults Resource\` und werden über
 `src\defaults.RES` eingebunden (beides zusammen ändern).
 
-- `dats\CardView.ini` – Einstellungen der Card View (bewusst nicht in `settings.ini`).
-- Medienordner: **keine Medientypen und Ordnernamen im Code.** `dats\MediaFolders.ini`
-  (`[MediaFolders]` Typ=Ordner, zugleich die Liste der Medientypen,
-  `[Frontend <Name>]` Typ=Ordner im Frontend für die Auswahlliste im Fenster, `[MediaTabs]`, `[Link]`,
-  `[Roles]` z. B. `manual=manuals`, `[Custom]` eigene Namen, solange eine Vorgabe gewählt ist).
+- `dats\CardView.ini` – Einstellungen der Card View (bewusst nicht in `settings.ini`; `CurrentPicture` = Auswahl im Dropdown,
+  `SearchOrder` = Ersatz für Spiele ohne dieses Bild; beides Medientypen).
+- Medienordner: **keine Ordnernamen im Code**, nur die
+  festen Medientypen (`ScreenShots`, `Titles`, `Box` …, `TYPE_…` in `fMediaFolders.pas`). `dats\MediaFolders.ini`
+  (`[CurrentMediaFolders]` Typ=Ordner, zugleich die Liste der Medientypen,
+  `[Frontend <Name>]` Typ=Ordner im Frontend für die Auswahlliste im Fenster, `[PopulateMediaTabs]`, `[Link]`,
+  `[PopulateAllFolders]`, `[Custom]` eigene Namen, solange eine Vorgabe gewählt ist).
   Geschrieben vom Fenster „Media Folders“; fehlt sie, entsteht sie aus `src\Defaults Resource\`.
-  Fenster und Lesen in `fMediaFolders.pas`; gilt für Populate,
-  Card View, Handbuch-Icon, Softlinks, missing_media. MixImages arbeitet bewusst unabhängig davon
-  (`snaps`, `boxes`, `carts` fest, Ausgabeordner in `miximages.ini`). Abweichungen melden, nichts annehmen.
+  Fenster und Lesen in `fMediaFolders.pas`; gilt für Populate (nichts davon in `settings.ini`),
+  Card View, Handbuch-Icon, Softlinks, missing_media und MixImages. Abweichungen melden, nichts annehmen.
   `[MissingMedia] ExtraFolders` nur für missing_media. Oberfläche generisch („Frontend“), nicht „ES-DE“.
 - `dats\systems.dat` – Systemliste (eine Zeile pro System, Reihenfolge = Anzeige).
 - `dats\emulators.ini` – Emulatoren, `system=` verweist auf den Systemnamen.
