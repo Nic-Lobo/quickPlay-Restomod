@@ -9,8 +9,8 @@
   For each entry:
     1. Read the ROMData.dat in this folder ONLY: first game line -> emulator -> emulators.ini system=
        -> central table ..\system_mapping.csv -> ES short name
-    2. ROM folder = folder of the ROM in the first game line; the set (No-Intro / TOSEC) is detected
-       from the path (Good / merged sets are skipped)
+    2. ROM folder = folder of the ROM in the first game line; the set (No-Intro, TOSEC, Good ...) is
+       detected from the path, softlinks.ini says which sets are skipped
     3. Link ES\ROMs\<short> -> ROM folder (systeminfo.txt is copied into the ROM folder first)
     4. Link ES\downloaded_media\<short>\<type> -> <MediaDir>\<System>\<Set>\<qp type>
        (types and QP folder names as set in QuickPlay with Utilities -> Media Folders
@@ -30,6 +30,8 @@
   -Folder "<entry>": only this one QP folder instead of the list (e.g. from QuickPlay with %ROMDATA%).
   -Ask: after the test run, ask whether to carry it out (for the start from QuickPlay;
         QuickPlay may keep running, ES-DE may not).
+  -UnknownFolders Ask|Skip: what to do if the media folder of a system has only folders that are
+        not set in Media Folders; the default is set below.
 #>
 [CmdletBinding()]
 param(
@@ -42,7 +44,9 @@ param(
     [switch]$AnalyseAll,
     [switch]$Symlink,
     [string]$Folder = '',
-    [switch]$Ask
+    [switch]$Ask,
+    # only unknown folders in the media folder of a system: 'Ask' = report and ask, 'Skip' = report and skip
+    [ValidateSet('Ask', 'Skip')][string]$UnknownFolders = 'Ask'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,6 +94,22 @@ function Read-MediaFolders([string]$Ini) {
     }
     return $r
 }
+function Read-RomSets([string]$Ini) {
+    # softlinks.ini: [ROMSets] name = 1 (linked) or 0 (skipped); the longest name first
+    $r = @()
+    $section = ''
+    foreach ($line in [System.IO.File]::ReadAllLines($Ini, [System.Text.Encoding]::Default)) {
+        $t = $line.Trim()
+        if ($t -eq '' -or $t.StartsWith(';')) { continue }
+        if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
+        $p = $t.IndexOf('=')
+        if ($p -lt 1 -or $section -ine 'ROMSets') { continue }
+        $name = $t.Substring(0, $p).Trim()
+        if (Normal $name) { $r += [pscustomobject]@{ Name = $name; Key = (Normal $name); Skip = ($t.Substring($p + 1).Trim() -eq '0') } }
+    }
+    return @($r | Sort-Object { $_.Key.Length } -Descending)
+}
+function Normal([string]$t) { ($t -replace '[^A-Za-z0-9]', '').ToLower() }
 $ToolPaths = Read-ToolPaths $ScriptDir
 if (-not $ESDir)    { $ESDir    = $ToolPaths['esdir'] }
 if (-not $MediaDir) { $MediaDir = $ToolPaths['mediadir'] }
@@ -135,6 +155,9 @@ $NotLinked = @($NotLinked | ForEach-Object { $ESNames[$_] } | Where-Object { $_ 
 if ($MediaTypes.Count -eq 0) { Stop-Script "no media folders to link ($MediaFile) - start QuickPlay once and check Utilities -> Media Folders" }
 $DataDir = Join-Path $QPDir 'data'
 $EmuIni  = Join-Path $QPDir 'dats\emulators.ini'
+$SetsIni = Join-Path $ScriptDir 'softlinks.ini'
+if (-not (Test-Path -LiteralPath $SetsIni)) { Stop-Script "missing: $SetsIni - start QuickPlay once, it creates the file" }
+$RomSets = @(Read-RomSets $SetsIni)
 foreach ($p in $DataDir, $EmuIni, $Mapping) { if (-not (Test-Path -LiteralPath $p)) { Stop-Script "missing: $p" } }
 
 $ESRoms = Join-Path $ESDir 'ROMs'
@@ -189,9 +212,12 @@ function Read-Entry([string]$folder) {
     if (-not $EmuSys.ContainsKey($r.Emulator)) { $r.Problem = "emulator '$($r.Emulator)' not in emulators.ini"; return [pscustomobject]$r }
     $r.System = $EmuSys[$r.Emulator]
     if ($SysES.ContainsKey($r.System)) { $r.ES = $SysES[$r.System] } else { $r.Problem = "system '$($r.System)' has no ES name" }
-    if     ($r.RomDir -match '(?i)good|(?<!non[-_ ]?)merged') { $r.Set = 'Good'; if (-not $r.Problem) { $r.Problem = 'Good / merged set - not linked' } }
-    elseif ($r.RomDir -match '(?i)no[- ]?intro') { $r.Set = 'No-Intro' }
-    elseif ($r.RomDir -match '(?i)tosec')        { $r.Set = 'TOSEC' }
+    # sets in the ROM path; a name that was found is removed, so that Non-Merged is not found as Merged too
+    $path = Normal $r.RomDir
+    $found = @(foreach ($s in $RomSets) { if ($path.Contains($s.Key)) { $s; $path = $path.Replace($s.Key, ' ') } })
+    $skip = @($found | Where-Object { $_.Skip })
+    if ($skip.Count) { $r.Set = $skip[0].Name; if (-not $r.Problem) { $r.Problem = "set '$($r.Set)' - not linked (softlinks.ini)" } }
+    elseif ($found.Count) { $r.Set = $found[0].Name }
     return [pscustomobject]$r
 }
 
@@ -251,27 +277,41 @@ function Set-Link([string]$link, [string]$target, $plan) {
 }
 
 # find the media folder: choose a set subfolder only if there are several possibilities
-$MediaNames = @('snaps','titles','boxes','carts','backs','manuals','3dboxes','fanart','marquees','videos','overlays',
-                'maps','miximages','miximages3d','labels','system','cabinets','flyers','cpanel','cpanels','pcbs','adverts',
-                'extras','icons','controls','photos','playing','snaps2','titles1','more','spines')
-foreach ($t in $MediaTypes.Values) { if ($MediaNames -notcontains $t.ToLower()) { $MediaNames += $t.ToLower() } }
-function Normal([string]$t) { ($t -replace '[^A-Za-z0-9]', '').ToLower() }
+# media folders as set in Media Folders, also the ones that are not linked
+$MediaNames = @($MediaFolders.Values | Where-Object { $_ })
 function Find-Media([string]$system, [string]$romDir) {
     $sysDir = Join-Path $MediaDir $system
     if (-not (Test-Path -LiteralPath $sysDir)) { return @{ Path = ''; Info = "folder missing: $sysDir" } }
     $sub = @(Get-ChildItem -LiteralPath $sysDir -Directory -Force -ErrorAction SilentlyContinue)
-    $direct = @($sub | Where-Object { $MediaNames -contains $_.Name.ToLower() -and $_.Name -ine 'system' -and $_.Name -ine 'more' })
-    $sets = @($sub | Where-Object { $MediaNames -notcontains $_.Name.ToLower() })
+    $direct = @($sub | Where-Object { $MediaNames -contains $_.Name })
+    $other = @($sub | Where-Object { $MediaNames -notcontains $_.Name })
     # set folder whose name is part of the ROM path (e.g. No-Intro, TOSEC, Gamebase)
     $rp = Normal $romDir
     $ns = Normal $system
     if ($ns) { $rp = $rp.Replace($ns, '') }    # the system name itself does not count as a match
-    $matching = @($sets | Where-Object { (Normal $_.Name).Length -ge 3 -and $rp.Contains((Normal $_.Name)) } | Sort-Object { $_.Name.Length } -Descending)
+    $matching = @($other | Where-Object { (Normal $_.Name).Length -ge 3 -and $rp.Contains((Normal $_.Name)) } | Sort-Object { $_.Name.Length } -Descending)
     if ($matching.Count -ge 1) { return @{ Path = $matching[0].FullName; Info = "set '$($matching[0].Name)' (matches the ROM path)" } }
     if ($direct.Count -gt 0)   { return @{ Path = $sysDir; Info = 'media directly in the system folder' } }
+    # else: only folders with at least one media folder in them are sets
+    $sets = @($other | Where-Object { @(Get-ChildItem -LiteralPath $_.FullName -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $MediaNames -contains $_.Name }).Count })
     if ($sets.Count -eq 1)     { return @{ Path = $sets[0].FullName; Info = "only set '$($sets[0].Name)'" } }
-    if ($sets.Count -eq 0)     { return @{ Path = $sysDir; Info = 'system folder (media folders are created)' } }
+    if ($sub.Count -eq 0)      { return @{ Path = $sysDir; Info = 'system folder (media folders are created)' } }
+    if ($sets.Count -eq 0)     { return @{ Path = ''; Info = "only unknown folders in ${sysDir}: $(($other | ForEach-Object { $_.Name }) -join ', ')"; Unknown = $other; SysDir = $sysDir } }
     return @{ Path = ''; Info = ("several sets, none matches the ROM path: {0}" -f (($sets | ForEach-Object { $_.Name }) -join ', ')) }
+}
+
+# only unknown folders: ask which one is to be used
+function Select-Media($m) {
+    Log "  Media  : $($m.Info)" 'Yellow'
+    Log "           Folders set in QuickPlay (Utilities -> Media Folders): $($MediaNames -join ', ')" 'Yellow'
+    Write-Host "    0 = $($m.SysDir)"
+    for ($i = 0; $i -lt $m.Unknown.Count; $i++) { Write-Host ("    {0} = {1}" -f ($i + 1), $m.Unknown[$i].FullName) }
+    while ($true) {
+        $a = ("" + (Read-Host '    Use which folder? Missing media folders are created in it. (number, Enter = skip)')).Trim()
+        if ($a -eq '') { return @{ Path = ''; Info = 'skipped by the user' } }
+        if ($a -eq '0') { return @{ Path = $m.SysDir; Info = 'chosen by the user' } }
+        if ($a -match '^\d{1,4}$' -and [int]$a -le $m.Unknown.Count) { return @{ Path = $m.Unknown[[int]$a - 1].FullName; Info = 'chosen by the user' } }
+    }
 }
 
 # ---------- analysis of all ROMData.dat (help) ----------
@@ -342,6 +382,7 @@ foreach ($line in $Entries) {
 
     # media links
     $m = Find-Media $e.System $e.RomDir
+    if ($m.Unknown -and $UnknownFolders -eq 'Ask') { $m = Select-Media $m }
     if (-not $m.Path) { Log "  Media  : SKIPPED - $($m.Info)" 'Yellow'; continue }
     $setMedia = $m.Path
     if ((Test-Inside $setMedia $ESMedia) -or (Test-Inside (Join-Path $ESMedia $e.ES) $setMedia)) {

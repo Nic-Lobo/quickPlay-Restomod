@@ -20,6 +20,8 @@ CONTENTS
   softlinks_analyse.bat        overview of all ROMData.dat -> softlinks_analysis.csv
   softlinks_tool.bat           as a QuickPlay tool: only the selected list, asks first
   systems_for_softlinks.txt    which QP folders are linked
+  softlinks.ini                which ROM sets (No-Intro, TOSEC, Redump ...) are linked
+                               or skipped
   ..\system_mapping.csv        central table in the tools folder (used by all tools):
                                QP system (column QP_name) -> ES short name (column ES_name);
                                systems without an ES counterpart have an empty ES_name
@@ -79,8 +81,10 @@ For each entry:
   1. First game line of the ROMData.dat -> emulator (field 6)
      -> emulators.ini system= -> ..\system_mapping.csv -> ES_name
   2. ROM folder = folder of the ROM in the first game line (field 5)
-     Good sets and "merged" are skipped
-     ("non_merged" does NOT count as merged).
+     The set is found by its name in this path. softlinks.ini, section
+     [ROMSets], says which sets are linked (1) or skipped (0); as delivered
+     Good and Merged are skipped ("non_merged" does NOT count as merged).
+     Further sets: add a line.
   3. ROMs:  <ES>\ROMs\<ES_name>  ->  ROM folder
      systeminfo.txt is copied into the ROM folder first.
   4. Media: <ES>\ES-DE\downloaded_media\<ES_name>\<type> -> QP folder
@@ -116,6 +120,12 @@ For each entry:
      4. else: no subfolder -> the system folder
      5. several sets, none matches -> media are skipped,
         the ROMs are linked anyway
+     6. only unknown folders -> they are reported, and the tool asks which
+        folder to use (Enter = skip the media)
+     Media folders are the ones set in Utilities -> Media Folders. In 3 and 5
+     a set is a folder with at least one of them in it.
+     To skip instead of asking: at the top of create_softlinks.ps1 set
+     $UnknownFolders = 'Skip' (or start it with -UnknownFolders Skip).
 
 Two ways to use QuickPlay and ES-DE together:
   - own folders for ROMs and media: this tool links them into ES-DE

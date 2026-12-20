@@ -11,6 +11,9 @@ Since 4.8.0 beta 2
 * The icon for lists linked into the other frontend shows a full screen
   symbol (was the letters ES)
 * Softlinks: folders that are already in ES-DE are not touched
+* Softlinks: the media folders are only the ones of Media Folders (was a
+  fixed list). If a system has only unknown folders, the tool asks which one
+  to use. The ROM sets to link or to skip are in softlinks.ini, new: Redump
 * Populate settings: the folders are the ones of Media Folders, "Defaults"
   resets the list.  Own settings of beta 1 and 2 are not taken over
 * Card View: the box for the picture shows the names of the tabs; the choice
