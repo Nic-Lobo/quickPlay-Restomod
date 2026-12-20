@@ -16,6 +16,10 @@ Since 4.8.0 beta 2
   to use. The ROM sets to link or to skip are in softlinks.ini, new: Redump
 * Populate settings: the folders are the ones of Media Folders, "Defaults"
   resets the list.  Own settings of beta 1 and 2 are not taken over
+* Media Panel Options, Copy from / Copy to: "Replace ..." also works for
+  paths with the short system names of another frontend, e.g.
+  downloaded_media\atari2600 -> downloaded_media\genesis (column ES_name in
+  tools\system_mapping.csv)
 * Card View: the box for the picture shows the names of the tabs; the choice
   stays when a media folder gets another name.  Games without this picture:
   SearchOrder in dats\CardView.ini (was fixed)

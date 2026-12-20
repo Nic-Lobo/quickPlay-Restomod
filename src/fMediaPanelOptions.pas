@@ -1133,18 +1133,77 @@ begin
     Result := not (DirectoryExists(P) or FileExists(P));
 end;
 
+var
+  //system=its folder name in another frontend, only filled while tabs are copied
+  ShortNames : TStringList = nil;
+
+// reads the columns QP_name and ES_name of tools\system_mapping.csv.
+procedure LoadShortNames();
+var
+  Lines, Cols : TStringList;
+  FileName : String;
+  i, ColName, ColShort : Integer;
+begin
+  FreeAndNil(ShortNames);
+  ShortNames := TStringList.Create;
+  FileName := MainFrm.Settings.Paths.AppDir + 'tools\system_mapping.csv';
+  if not FileExists(FileName) then
+    Exit;
+  Lines := TStringList.Create;
+  Cols := TStringList.Create;
+  try
+    Lines.LoadFromFile(FileName);
+    if Lines.Count = 0 then
+      Exit;
+    Cols.Delimiter := ';';
+    Cols.StrictDelimiter := True;
+    Cols.DelimitedText := Lines[0];
+    ColName := Cols.IndexOf('QP_name');
+    ColShort := Cols.IndexOf('ES_name');
+    if (ColName = -1) or (ColShort = -1) then
+      Exit;
+    for i := 1 to Lines.Count-1 do
+    begin
+      Cols.DelimitedText := Lines[i];
+      if (Cols.Count > ColName) and (Cols.Count > ColShort) and (Trim(Cols[ColShort]) <> '') then
+        ShortNames.Add(Trim(Cols[ColName]) + '=' + Trim(Cols[ColShort]));
+    end;
+  finally
+    FreeAndNil(Cols);
+    FreeAndNil(Lines);
+  end;
+end;
+
 // replaces '\FromSys\' with '\ToSys\' in a path (also at the end of the path).
+// A path without '\FromSys\', but with the short name of this system: gets the
+// short name of ToSys.
 function SwapSystemInPath(const aPath, FromSys, ToSys : String) : String;
 var
-  S : String;
+  S, FromDir, ToDir : String;
+
+  //case sensitive: '\MSX2\' is the system name, '\msx2\' the short name
+  function InPath(const aName : String) : Boolean;
+  begin
+    Result := (aName <> '') and (Pos('\' + aName + '\', aPath + '\') > 0);
+  end;
+
 begin
   if (FromSys = '') or (aPath = '') then
   begin
     Result := aPath;
     Exit;
   end;
+  FromDir := FromSys;
+  ToDir := ToSys;
+  if (ShortNames <> nil) and not InPath(FromSys) and InPath(ShortNames.Values[FromSys]) then
+  begin
+    FromDir := ShortNames.Values[FromSys];
+    //a system without a short name: its own name
+    if ShortNames.Values[ToSys] <> '' then
+      ToDir := ShortNames.Values[ToSys];
+  end;
   S := aPath + '\';
-  S := StringReplace(S, '\' + FromSys + '\', '\' + ToSys + '\', [rfReplaceAll, rfIgnoreCase]);
+  S := StringReplace(S, '\' + FromDir + '\', '\' + ToDir + '\', [rfReplaceAll, rfIgnoreCase]);
   Result := Copy(S, 1, Length(S) - 1);
 end;
 
@@ -2757,6 +2816,9 @@ begin
     else
       OnlyTab := '';
 
+    if ChkSwap.Checked then
+      LoadShortNames();
+
     if CopyFrom then
     begin
       if LstFrom.ItemIndex < 0 then
@@ -2789,6 +2851,7 @@ begin
     _CopyList := nil;
     _CopySwapChk := nil;
     _CopySettingsChk := nil;
+    FreeAndNil(ShortNames);
     FreeAndNil(Dlg);
   end;
 

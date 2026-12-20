@@ -18,7 +18,7 @@ Apple III;;;;;
 Apple Lisa/Lisa II;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
 Apple Macintosh;macintosh;146;Mac OS;Apple Mac OS;ES-DE / Skyscraper / RomM
 Applied Technology Microbee;;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
-Arcade;arcade;75;Arcade;Arcade;ES-DE / Skyscraper
+Arcade;mame;75;Arcade;Arcade;ES-DE / Skyscraper
 Arduboy Miniature Game System;arduboy;263;Arduboy;Arduboy;ES-DE / Skyscraper / RomM
 Atari 2600;atari2600;26;Atari 2600;Atari 2600;ES-DE / Skyscraper / RomM
 Atari 5200;atari5200;40;Atari 5200;Atari 5200;ES-DE / Skyscraper / RomM
