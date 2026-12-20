@@ -13,11 +13,13 @@ unit uCardView;
   (dark mode) the list's colours are kept as well (uStyle.KeepOwnColours), and
   the scroll bar is a normal TScrollBar that the style draws.
 
-  Pictures: from the image tabs of the media panel named in ImageTabs, in that
-  order (e.g. 'Titles;Snaps': a game without a title gets its snap).  A name
-  is the tab's caption or the name of its media folder (tab 'ScreenShots' with
-  ...\snaps is found as 'Snaps' too).  A system that has none of them: its
-  first image tab.
+  Pictures: from the image tabs of the media panel for the media type
+  CurrentPicture (the one chosen in the box); a game without it gets the first
+  one it has of SearchOrder (e.g. 'Titles;ScreenShots').  The tab of a media type is the one with its name or its
+  folder (see fMediaFolders, e.g. ...\snaps), on or off; without one the folder
+  next to the other media folders of the system is used.  Another name
+  in the settings is a tab's caption or the last folder of its path.  A system that
+  has none of them: its first image tab.
 
   Typing searches the games by name, as in the ROM list (the same pause ends
   a search: IncrementalSearchTimeout of the list; the same letter again
@@ -25,9 +27,8 @@ unit uCardView;
   (the list shows/hides the game info with it).
 
   Filter bar (PlaceInFilterBar): a button to switch ('Cards' in the list,
-  'List' with the cards), a box for the picture on the cards (Titles, Snaps,
-  Boxes...: first that, then titles, then snaps; the names are the ones of the
-  media folders, see fMediaFolders), and the 'Row Height' slider
+  'List' with the cards), a box for the picture on the cards (the tabs
+  of the media folders, see fMediaFolders: the choice is CurrentPicture), and the 'Row Height' slider
   becomes 'Card Size' while the cards are shown.
 
   Background: the ROM list's background picture (its folder's or the default
@@ -41,7 +42,7 @@ unit uCardView;
   (at most MAX_CACHE).  Pictures inside zip files are not shown (yet).
 
   Settings: its own file dats\CardView.ini ([CardView] Enabled, CardWidth,
-  ImageTabs), so the rest of QuickPlay's settings stay untouched. }
+  CurrentPicture, SearchOrder), so the rest of QuickPlay's settings stay untouched. }
 
 interface
 
@@ -56,6 +57,14 @@ type
   //(nil: no game under the mouse)
   TCardPopupEvent = procedure(Sender : TObject; Node : PVirtualNode;
                               const ScreenPos : TPoint) of object;
+
+  //where the pictures of a media type are looked for: the folders, with the
+  //search settings of a tab (TJMediaTab)
+  TMediaSource = record
+    Tab : TObject;
+    OwnTab : Boolean;         //False: only the search settings are the tab's
+    Dirs : TArray<String>;
+  end;
 
   //the media panel settings (tabs, paths) of the system of a game
   TCardMediaSystemEvent = function(Sender : TObject; Node : PVirtualNode) : TJMediaSystem of object;
@@ -94,7 +103,8 @@ type
     FOnPopup : TCardPopupEvent;
     FOnGetMediaSystem : TCardMediaSystemEvent;
     //pictures
-    FImageTabs : String;       //names of the image tabs to use, ';' between them
+    FPicture : String;         //media type (or tab) chosen for the cards
+    FSearchOrder : String;     //those for games without it, ';' between them
     FLoader : TThread;         //TCardLoader
     FCache : TObjectDictionary<String, TCardImage>;
     FGen : Integer;            //counts up when the cache is cleared
@@ -108,7 +118,8 @@ type
     FOnInfoKey : TNotifyEvent;
     //filter bar: switch button, size slider (shared with the row height)
     FButton : TSpeedButton;
-    FImageBox : TComboBox;       //what is shown on the cards
+    FImageBox : TComboBox;       //what is shown on the cards: names of the tabs
+    FBoxTypes : TStringList;     //their media types
     FSlider : TTrackBar;
     FSliderLabel : TLabel;
     FSliderCaption : String;     //the slider's own caption (Row Height)
@@ -120,10 +131,9 @@ type
     procedure SyncFilterBar;
     procedure ButtonClick(Sender : TObject);
     procedure ImageBoxChange(Sender : TObject);
+    procedure ImageBoxDropDown(Sender : TObject);
     procedure SelectImageBox;
     procedure FillImageBox;
-    function TitlesName : String;
-    function SnapsName : String;
     procedure PaintBackground;
     procedure SliderMouseUp(Sender : TObject; Button : TMouseButton; Shift : TShiftState; X, Y : Integer);
     function SliderToWidth(Pos : Integer) : Integer;
@@ -153,7 +163,7 @@ type
     procedure SaveSettings;
     function CardKey(Index : Integer) : String;
     function PicBackColour : TColor;
-    function FindImageTabs(Sys : TJMediaSystem) : TArray<TObject>;
+    function FindSources(Sys : TJMediaSystem) : TArray<TMediaSource>;
     procedure ForgetMissingImages;
     procedure RequestImages(First, Last : Integer);
     procedure StoreImage(const Key : String; Bmp : Vcl.Graphics.TBitmap);
@@ -226,10 +236,8 @@ const
   CARD_WIDTH_STEP = 20;   //Ctrl + mouse wheel
   GAP = 10;               //space between the cards
   PAD = 8;                //space inside a card
-  DEF_IMAGE_TABS = 'Titles;Snaps';
-  //choices of the picture box (tab caption or media folder, see FindImageTabs)
-  //as long as there are no media folders (see fMediaFolders)
-  IMAGE_TYPES = 'Titles,Snaps,Boxes,Carts,Backs,MixImages';
+  DEF_PICTURE = TYPE_TITLES;
+  DEF_SEARCH_ORDER = TYPE_TITLES + ';' + TYPE_SCREENSHOTS;
   MAX_CACHE = 300;        //pictures kept (about 100 KB each at the default size)
 
 {-----------------------------------------------------------------------------}
@@ -248,6 +256,36 @@ begin
   Result := TColor(RGB((GetRValue(A) * (100 - Percent) + GetRValue(B) * Percent) div 100,
                 (GetGValue(A) * (100 - Percent) + GetGValue(B) * Percent) div 100,
                 (GetBValue(A) * (100 - Percent) + GetBValue(B) * Percent) div 100));
+end;
+
+//the settings had the names of the folders before: their media types, so the choice
+//stays when a folder gets another name
+function ToMediaTypes(const aNames : String) : String;
+var
+  Names : TStringList;
+  i : Integer;
+  Name : String;
+begin
+  Result := '';
+  Names := TStringList.Create;
+  try
+    Names.StrictDelimiter := True;
+    Names.Delimiter := ';';
+    Names.DelimitedText := aNames;
+    for i := 0 to Names.Count - 1 do
+    begin
+      Name := Trim(Names[i]);
+      if Name = '' then
+        Continue;
+      if (not IsMediaType(Name)) and (TypeOfFolder(Name) <> '') then
+        Name := TypeOfFolder(Name);
+      if Result <> '' then
+        Result := Result + ';';
+      Result := Result + Name;
+    end;
+  finally
+    FreeAndNil(Names);
+  end;
 end;
 
 //TTrackBar keeps OnMouseUp protected (fMain has its own TTrackBar that
@@ -560,6 +598,7 @@ constructor TQPCardView.CreateFor(aVT : TVirtualStringTree; const aCfgDir : Stri
   aAllowWrite : Boolean);
 var
   Ini : TMemIniFile;
+  IsNew : Boolean;
 begin
   inherited Create(aVT.Owner);    //freed with the form
   FVT := aVT;
@@ -570,7 +609,9 @@ begin
   FDirty := True;
   FCardW := DEF_CARD_WIDTH;
   FBarCols := -1;
-  FImageTabs := DEF_IMAGE_TABS;
+  FPicture := DEF_PICTURE;
+  FSearchOrder := DEF_SEARCH_ORDER;
+  FBoxTypes := TStringList.Create;
   FCache := TObjectDictionary<String, TCardImage>.Create([doOwnsValues]);
 
   Visible := False;
@@ -604,7 +645,13 @@ begin
     Ini := TMemIniFile.Create(FSettingsFile);
     try
       CardWidth := Ini.ReadInteger(SECTION, 'CardWidth', DEF_CARD_WIDTH);
-      FImageTabs := Trim(Ini.ReadString(SECTION, 'ImageTabs', DEF_IMAGE_TABS));
+      //(older versions: one line ImageTabs, its first entry was the choice)
+      FPicture := ToMediaTypes(Ini.ReadString(SECTION, 'ImageTabs', DEF_PICTURE));
+      if Pos(';', FPicture) > 0 then
+        FPicture := Copy(FPicture, 1, Pos(';', FPicture) - 1);
+      FPicture := Trim(Ini.ReadString(SECTION, 'CurrentPicture', FPicture));
+      FSearchOrder := Ini.ReadString(SECTION, 'SearchOrder', DEF_SEARCH_ORDER);
+      IsNew := not Ini.ValueExists(SECTION, 'SearchOrder');
       Active := Ini.ReadBool(SECTION, 'Enabled', False);
     finally
       FreeAndNil(Ini);
@@ -612,6 +659,9 @@ begin
   finally
     FLoading := False;
   end;
+  //both lines can be seen in the file from the start
+  if IsNew then
+    SaveSettings;
 
   FLoader := TCardLoader.Create(Self);
 end;
@@ -639,6 +689,7 @@ begin
     FVT := nil;
   end;
   FreeAndNil(FCache);
+  FreeAndNil(FBoxTypes);
   FreeAndNil(FNoImage);
   FreeAndNil(FBackBmp);
   inherited Destroy;
@@ -782,7 +833,9 @@ begin
     try
       Ini.WriteBool(SECTION, 'Enabled', FActive);
       Ini.WriteInteger(SECTION, 'CardWidth', FCardW);
-      Ini.WriteString(SECTION, 'ImageTabs', FImageTabs);
+      Ini.WriteString(SECTION, 'CurrentPicture', FPicture);
+      Ini.WriteString(SECTION, 'SearchOrder', FSearchOrder);
+      Ini.DeleteKey(SECTION, 'ImageTabs');   //(older versions)
       Ini.UpdateFile;
     finally
       FreeAndNil(Ini);
@@ -1087,41 +1140,101 @@ begin
   Result := Mix(Mix(Back, Text, 7), Text, 12);
 end;
 
-//the image tabs of the system named in ImageTabs, in that order; if it has
-//none of them: its first image tab
-function TQPCardView.FindImageTabs(Sys : TJMediaSystem) : TArray<TObject>;
+//the last folder of a path, e.g. snaps
+function LastFolder(const aPath : String) : String;
+begin
+  Result := ExtractFileName(ExcludeTrailingPathDelimiter(Trim(aPath)));
+end;
+
+//a tab of the media panel that has pictures (also one that is switched off)
+function IsImageTab(aTab : TJMediaTab) : Boolean;
+begin
+  Result := (aTab <> nil) and (aTab.TabType in [jtabImages, jtabThumbnail]) and
+            ((aTab.Paths.Count > 0) or aTab.SearchInROMPath);
+end;
+
+//the image tab of the system for a media type: the one with its name, else the
+//one that starts with its folder (e.g. ...\snaps; a tab with several folders
+//shows the pictures of the first one).  nil: there is none
+function FindImageTab(Sys : TJMediaSystem; const aType : String) : TJMediaTab;
 var
-  Names : TStringList;
-  i, t : Integer;
+  t : Integer;
+  Folder : String;
+begin
+  Result := nil;
+  if (Sys = nil) or (aType = '') then
+    Exit;
+  for t := 0 to Sys.TabCount - 1 do
+    if IsImageTab(Sys.Tabs[t]) and SameText(Sys.Tabs[t].Caption, MediaTabOf(aType)) then
+      Exit(Sys.Tabs[t]);
+  Folder := MediaFolderOf(aType);
+  if Folder = '' then
+    Folder := aType;
+  for t := 0 to Sys.TabCount - 1 do
+    if IsImageTab(Sys.Tabs[t]) and (Sys.Tabs[t].Paths.Count > 0) and
+       SameText(LastFolder(Sys.Tabs[t].Paths[0]), Folder) then
+      Exit(Sys.Tabs[t]);
+end;
+
+//where the system has the pictures of a media type.  Its tab, see FindImageTab.
+//Without one: the folder of the media type next to the other media folders of the
+//system (...\SNES\snaps -> ...\SNES\marquees), whether it exists is not checked.
+//False: there is nothing to look for
+function FindSource(Sys : TJMediaSystem; const aType : String; out Source : TMediaSource) : Boolean;
+var
   Tab : TJMediaTab;
+  t, p : Integer;
+  Dir : String;
 
-  function IsImageTab(aTab : TJMediaTab) : Boolean;
-  begin
-    Result := (aTab <> nil) and aTab.Enabled and (aTab.TabType in [jtabImages, jtabThumbnail]);
-  end;
-
-  //the tab's caption, or the last folder of one of its paths (e.g. snaps)
-  function NameFits(aTab : TJMediaTab; const Name : String) : Boolean;
-  var
-    p : Integer;
-  begin
-    Result := SameText(aTab.Caption, Name);
-    if not Result then
-      for p := 0 to aTab.Paths.Count - 1 do
-        if SameText(ExtractFileName(ExcludeTrailingPathDelimiter(Trim(aTab.Paths[p]))), Name) then
-          Exit(True);
-  end;
-
-  function AlreadyIn(const List : TArray<TObject>; aTab : TJMediaTab) : Boolean;
+  function AlreadyIn(const aDir : String) : Boolean;
   var
     k : Integer;
   begin
     Result := False;
-    for k := 0 to High(List) do
-      if List[k] = aTab then
+    for k := 0 to High(Source.Dirs) do
+      if SameText(Source.Dirs[k], aDir) then
         Exit(True);
   end;
 
+begin
+  Source.Tab := FindImageTab(Sys, aType);
+  Source.OwnTab := Source.Tab <> nil;
+  Source.Dirs := nil;
+  if Source.OwnTab then
+  begin
+    Tab := TJMediaTab(Source.Tab);
+    for p := 0 to Tab.Paths.Count - 1 do
+      Source.Dirs := Source.Dirs + [Trim(Tab.Paths[p])];
+    Exit(True);
+  end;
+
+  if (Sys <> nil) and (MediaFolderOf(aType) <> '') then
+    for t := 0 to Sys.TabCount - 1 do
+    begin
+      Tab := Sys.Tabs[t];
+      if not IsImageTab(Tab) then
+        Continue;
+      for p := 0 to Tab.Paths.Count - 1 do
+        if TypeOfFolder(LastFolder(Tab.Paths[p])) <> '' then
+        begin
+          Dir := ExtractFilePath(ExcludeTrailingPathDelimiter(Trim(Tab.Paths[p]))) + MediaFolderOf(aType);
+          if AlreadyIn(Dir) then
+            Continue;
+          Source.Dirs := Source.Dirs + [Dir];
+          if Source.Tab = nil then
+            Source.Tab := Tab;
+        end;
+    end;
+  Result := Source.Tab <> nil;
+end;
+
+//the sources for the chosen picture, then for the search order; if the system has
+//none of them: its first image tab that is switched on
+function TQPCardView.FindSources(Sys : TJMediaSystem) : TArray<TMediaSource>;
+var
+  Names : TStringList;
+  i, t, p : Integer;
+  Source : TMediaSource;
 begin
   Result := nil;
   if Sys = nil then
@@ -1130,25 +1243,27 @@ begin
   try
     Names.StrictDelimiter := True;
     Names.Delimiter := ';';
-    Names.DelimitedText := FImageTabs;
+    Names.DelimitedText := FSearchOrder;
+    for i := Names.Count - 1 downto 0 do
+      if SameText(Trim(Names[i]), FPicture) then
+        Names.Delete(i);
+    Names.Insert(0, FPicture);
     for i := 0 to Names.Count - 1 do
-      for t := 0 to Sys.TabCount - 1 do
-      begin
-        Tab := Sys.Tabs[t];
-        if IsImageTab(Tab) and NameFits(Tab, Trim(Names[i])) and not AlreadyIn(Result, Tab) then
-        begin
-          Result := Result + [TObject(Tab)];
-          Break;
-        end;
-      end;
+      if FindSource(Sys, Trim(Names[i]), Source) then
+        Result := Result + [Source];
   finally
     FreeAndNil(Names);
   end;
   if Result = nil then
     for t := 0 to Sys.TabCount - 1 do
-      if IsImageTab(Sys.Tabs[t]) then
+      if IsImageTab(Sys.Tabs[t]) and Sys.Tabs[t].Enabled then
       begin
-        Result := [TObject(Sys.Tabs[t])];
+        Source.Tab := Sys.Tabs[t];
+        Source.OwnTab := True;
+        Source.Dirs := nil;
+        for p := 0 to Sys.Tabs[t].Paths.Count - 1 do
+          Source.Dirs := Source.Dirs + [Trim(Sys.Tabs[t].Paths[p])];
+        Result := [Source];
         Exit;
       end;
 end;
@@ -1161,9 +1276,9 @@ var
   Job : TCardJob;
   ROM : TQPRom;
   Sys : TJMediaSystem;
-  Tabs : TArray<TObject>;
+  Sources : TArray<TMediaSource>;
   Tab : TJMediaTab;
-  i, n, t : Integer;
+  i, t : Integer;
   RomDir : String;
 begin
   if (FLoader = nil) or (FVT = nil) then
@@ -1180,23 +1295,20 @@ begin
       Sys := nil;
       if Assigned(FOnGetMediaSystem) then
         Sys := FOnGetMediaSystem(Self, FItems[i]);
-      Tabs := FindImageTabs(Sys);
-      if Tabs = nil then
+      Sources := FindSources(Sys);
+      if Sources = nil then
       begin
         //no image tab for this system: no picture (until the list changes)
         StoreImage(Job.Key, nil);
         Continue;
       end;
-      SetLength(Job.Sources, Length(Tabs));
-      for t := 0 to High(Tabs) do
+      SetLength(Job.Sources, Length(Sources));
+      for t := 0 to High(Sources) do
       begin
-        Tab := TJMediaTab(Tabs[t]);
+        Tab := TJMediaTab(Sources[t].Tab);
         Job.Sources[t].Filter := Tab.GetSearchFilter(ROM);
-        Job.Sources[t].Dirs := nil;
-        SetLength(Job.Sources[t].Dirs, Tab.Paths.Count);
-        for n := 0 to Tab.Paths.Count - 1 do
-          Job.Sources[t].Dirs[n] := Trim(Tab.Paths[n]);
-        if Tab.SearchInROMPath then
+        Job.Sources[t].Dirs := Copy(Sources[t].Dirs);
+        if Sources[t].OwnTab and Tab.SearchInROMPath then
         begin
           RomDir := ExtractFilePath(ROM.Path);
           if RomDir <> '' then
@@ -1707,6 +1819,7 @@ begin
     FImageBox.ShowHint := True;
     FImageBox.TabStop := False;
     FImageBox.OnChange := ImageBoxChange;
+    FImageBox.OnDropDown := ImageBoxDropDown;
   end;
 
   //same font as the label of the slider (ArrangeFilterBar gives the bar one
@@ -1759,56 +1872,36 @@ begin
     TWinControl(After.Parent).Invalidate;
 end;
 
-//the names for titles and snaps: their media folders, if set
-function TQPCardView.TitlesName : String;
-begin
-  Result := MediaFolderOf(TYPE_TITLES);
-  if Result = '' then
-    Result := 'Titles';
-end;
-
-function TQPCardView.SnapsName : String;
-begin
-  Result := MediaFolderOf(TYPE_SCREENSHOTS);
-  if Result = '' then
-    Result := 'Snaps';
-end;
-
-//the choices: the media folders with pictures
+//the choices: all tabs with pictures that are set in Media Folders
 procedure TQPCardView.FillImageBox;
 var
   Names : TStringList;
 begin
   if FImageBox = nil then
     Exit;
-  if not MediaFoldersKnown then
-  begin
-    FImageBox.Items.CommaText := IMAGE_TYPES;
-    Exit;
-  end;
   Names := TStringList.Create;
   try
-    GetMediaFolders(Names, True);
+    GetPictureTypes(FBoxTypes, Names);
     FImageBox.Items.Assign(Names);
   finally
     FreeAndNil(Names);
   end;
 end;
 
-//the names of the media folders were changed: new choices.  A picture that was
-//chosen and is not among them any more is reported, not replaced.
+//the list opens: the tabs may have been changed in the meantime
+procedure TQPCardView.ImageBoxDropDown(Sender : TObject);
+begin
+  FillImageBox;
+  SelectImageBox;
+end;
+
+//the names of the media folders were changed: new choices, the chosen picture
+//stays.  If it has no folder any more this is reported, it is not replaced.
 procedure TQPCardView.MediaFoldersChanged;
 var
-  First : String;
-  Names : TStringList;
   Measure : Vcl.Graphics.TBitmap;
-  p, i, W : Integer;
-  Found : Boolean;
+  i, W : Integer;
 begin
-  //the cards were not used yet: their default follows the names
-  if (not FActive) and SameText(FImageTabs, DEF_IMAGE_TABS) then
-    FImageTabs := TitlesName + ';' + SnapsName;
-
   if FImageBox <> nil then
   begin
     FillImageBox;
@@ -1827,66 +1920,36 @@ begin
     SendMessage(FImageBox.Handle, CB_SETDROPPEDWIDTH, W, 0);
   end;
   RefreshImages;
+  SaveSettings;     //(a file of an older version has the old folder names)
 
-  if not (FActive and MediaFoldersKnown) then
-    Exit;
-  First := FImageTabs;
-  p := Pos(';', First);
-  if p > 0 then
-    First := Copy(First, 1, p - 1);
-  First := Trim(First);
-  Found := MediaFolderOfTab(First) <> '';   //the name of a tab is found too
-  Names := TStringList.Create;
-  try
-    GetMediaFolders(Names, True);
-    for i := 0 to Names.Count - 1 do
-      if SameText(Names[i], First) then
-        Found := True;
-  finally
-    FreeAndNil(Names);
-  end;
-  if not Found then
-    ShowMessage('Card View: the picture "' + First + '" is not one of the media folders.' +
+  if FActive and IsMediaType(FPicture) and (MediaFolderOf(FPicture) = '') then
+    ShowMessage('Card View: there is no media folder for the picture "' + FPicture + '" any more.' +
                 #13#10 + 'Please choose another one in the box next to the button ''List''.');
 end;
 
-//the box shows the first entry of ImageTabs (an own one from the ini is added)
+//the box shows the chosen picture (an own one from the ini is added)
 procedure TQPCardView.SelectImageBox;
 var
-  First : String;
   p : Integer;
 begin
-  if FImageBox = nil then
+  if (FImageBox = nil) or (FPicture = '') then
     Exit;
-  First := FImageTabs;
-  p := Pos(';', First);
-  if p > 0 then
-    First := Copy(First, 1, p - 1);
-  First := Trim(First);
-  if First = '' then
-    Exit;
-  p := FImageBox.Items.IndexOf(First);
+  p := FBoxTypes.IndexOf(FPicture);
   if p < 0 then
-    p := FImageBox.Items.Add(First);
+  begin
+    p := FBoxTypes.Add(FPicture);
+    FImageBox.Items.Add(MediaTabOf(FPicture));
+  end;
   FImageBox.ItemIndex := p;
+  //the whole list is shown: a longer one opens scrolled down to the choice
+  FImageBox.DropDownCount := Max(8, FImageBox.Items.Count);
 end;
 
 procedure TQPCardView.ImageBoxChange(Sender : TObject);
-var
-  Choice, Titles, Snaps : String;
 begin
   if (FImageBox = nil) or (FImageBox.ItemIndex < 0) then
     Exit;
-  Choice := FImageBox.Items[FImageBox.ItemIndex];
-  //the choice first, then titles and snaps for games without it
-  Titles := TitlesName;
-  Snaps := SnapsName;
-  if SameText(Choice, Titles) then
-    FImageTabs := Titles + ';' + Snaps
-  else if SameText(Choice, Snaps) then
-    FImageTabs := Snaps + ';' + Titles
-  else
-    FImageTabs := Choice + ';' + Titles + ';' + Snaps;
+  FPicture := FBoxTypes[FImageBox.ItemIndex];   //(the search order stays)
   SaveSettings;
   RefreshImages;
   //the keys go back to the cards

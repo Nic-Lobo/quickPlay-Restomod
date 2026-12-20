@@ -46,9 +46,6 @@ type
 //reads the file in aCfgDir (dats).  aAllowWrite: makes it if it is missing
 procedure LoadMediaFolders(const aCfgDir : String; aAllowWrite : Boolean);
 
-//False: no media type has a folder name
-function MediaFoldersKnown : Boolean;
-
 //the folder name for a media type, '' if it has none
 function MediaFolderOf(const aType : String) : String;
 
@@ -62,12 +59,18 @@ function SavePopulate(TabLines : TStrings; const aAllTab : String; AllFolders : 
 //all media types that have a tab with the same name
 procedure GetDefaultPopulate(aMedia : TJMediaSearch; TabLines : TStrings);
 
-//the (first) folder name for a tab, '' if there is none
-function MediaFolderOfTab(const aTab : String) : String;
+//the tab of the media panel for a media type, its own name if none is set
+function MediaTabOf(const aType : String) : String;
 
-//all folder names in the order of the file, each once.  PicturesOnly: without
-//the ones for manuals and videos.
-procedure GetMediaFolders(List : TStrings; PicturesOnly : Boolean = False);
+//the media type with this folder, '' if there is none
+function TypeOfFolder(const aFolder : String) : String;
+
+//False: there is no such media type
+function IsMediaType(const aType : String) : Boolean;
+
+//the media types with pictures that have a folder, in the order of the file, and
+//their tabs (the name of the media type if another one has the same tab)
+procedure GetPictureTypes(Types, TabNames : TStrings);
 
 //shows the window.  aMedia: has the tabs that can be chosen.  True: new names
 //were saved (and loaded)
@@ -430,16 +433,6 @@ begin
   end;
 end;
 
-function MediaFoldersKnown : Boolean;
-var
-  i : Integer;
-begin
-  Result := False;
-  for i := 0 to Folders.Count-1 do
-    if Folders.ValueFromIndex[i] <> '' then
-      Result := True;
-end;
-
 function MediaFolderOf(const aType : String) : String;
 begin
   Result := Folders.Values[aType];
@@ -452,7 +445,6 @@ begin
   List.DelimitedText := aTypes;
 end;
 
-//the media type with this folder, '' if there is none
 function TypeOfFolder(const aFolder : String) : String;
 var
   i : Integer;
@@ -461,6 +453,18 @@ begin
   for i := 0 to Folders.Count-1 do
     if (Result = '') and (aFolder <> '') and SameText(Folders.ValueFromIndex[i], aFolder) then
       Result := Folders.Names[i];
+end;
+
+function MediaTabOf(const aType : String) : String;
+begin
+  Result := Tabs.Values[aType];
+  if Result = '' then
+    Result := aType;
+end;
+
+function IsMediaType(const aType : String) : Boolean;
+begin
+  Result := Folders.IndexOfName(aType) <> -1;
 end;
 
 procedure GetPopulate(TabLines : TStrings; out aAllTab : String; AllFolders : TStrings);
@@ -560,21 +564,6 @@ begin
   LoadMediaFolders(CfgDir, True);
 end;
 
-function MediaFolderOfTab(const aTab : String) : String;
-var
-  i : Integer;
-begin
-  Result := '';
-  if aTab = '' then
-    Exit;
-  for i := 0 to Folders.Count-1 do
-    if SameText(Tabs.Values[Folders.Names[i]], aTab) then
-    begin
-      Result := Folders.ValueFromIndex[i];
-      Exit;
-    end;
-end;
-
 function HasText(List : TStrings; const S : String) : Boolean;
 var
   i : Integer;
@@ -585,21 +574,25 @@ begin
       Result := True;
 end;
 
-procedure GetMediaFolders(List : TStrings; PicturesOnly : Boolean);
+procedure GetPictureTypes(Types, TabNames : TStrings);
 var
   i : Integer;
-  Name : String;
+  aType, aTab : String;
 begin
-  List.Clear;
+  Types.Clear;
+  TabNames.Clear;
   for i := 0 to Folders.Count-1 do
   begin
-    Name := Folders.ValueFromIndex[i];
-    if (Name = '') or HasText(List, Name) then
+    aType := Folders.Names[i];
+    if (Folders.ValueFromIndex[i] = '') or
+       SameText(aType, TYPE_MANUALS) or
+       SameText(aType, TYPE_VIDEOS) then
       Continue;
-    if PicturesOnly and (SameText(Name, MediaFolderOf(TYPE_MANUALS)) or
-                         SameText(Name, MediaFolderOf(TYPE_VIDEOS))) then
-      Continue;
-    List.Add(Name);
+    aTab := MediaTabOf(aType);
+    if HasText(TabNames, aTab) then
+      aTab := aType;
+    Types.Add(aType);
+    TabNames.Add(aTab);
   end;
 end;
 
