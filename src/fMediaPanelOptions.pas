@@ -230,7 +230,7 @@ type
 implementation
 
 uses JCLStrings, IniFiles, fMain, fMediaAddDefaultTab, ujImages,
-     uFolderDialog, uStyle, fMediaFolders;
+     uFolderDialog, uStyle, fMediaFolders, uEmuUtils;
 
 {$R *.dfm}
 
@@ -1136,47 +1136,58 @@ end;
 var
   //system=its folder name in another frontend, only filled while tabs are copied
   ShortNames : TStringList = nil;
+  //folder name=system (dats\SystemAliases.ini), also only while tabs are copied
+  FolderAliases : TStringList = nil;
 
-// reads the columns QP_name and ES_name of tools\system_mapping.csv.
-procedure LoadShortNames();
+procedure LoadFolderAliases();
 var
-  Lines, Cols : TStringList;
-  FileName : String;
-  i, ColName, ColShort : Integer;
+  Ini : TMemIniFile;
 begin
-  FreeAndNil(ShortNames);
-  ShortNames := TStringList.Create;
-  FileName := MainFrm.Settings.Paths.AppDir + 'tools\system_mapping.csv';
-  if not FileExists(FileName) then
-    Exit;
-  Lines := TStringList.Create;
-  Cols := TStringList.Create;
+  FolderAliases := TStringList.Create;
+  Ini := TMemIniFile.Create(MainFrm.Settings.Paths.CfgDir + 'SystemAliases.ini');
   try
-    Lines.LoadFromFile(FileName);
-    if Lines.Count = 0 then
-      Exit;
-    Cols.Delimiter := ';';
-    Cols.StrictDelimiter := True;
-    Cols.DelimitedText := Lines[0];
-    ColName := Cols.IndexOf('QP_name');
-    ColShort := Cols.IndexOf('ES_name');
-    if (ColName = -1) or (ColShort = -1) then
-      Exit;
-    for i := 1 to Lines.Count-1 do
-    begin
-      Cols.DelimitedText := Lines[i];
-      if (Cols.Count > ColName) and (Cols.Count > ColShort) and (Trim(Cols[ColShort]) <> '') then
-        ShortNames.Add(Trim(Cols[ColName]) + '=' + Trim(Cols[ColShort]));
-    end;
+    Ini.ReadSectionValues('Aliases', FolderAliases);
   finally
-    FreeAndNil(Cols);
-    FreeAndNil(Lines);
+    FreeAndNil(Ini);
   end;
+end;
+
+// a folder in the path that is an alias of FromSys (e.g. Good2600) is replaced
+// with the alias of ToSys whose folder exists (GoodGen), also if the media folder
+// in it is missing.  Result '': ToSys has no such folder.
+function SwapAliasInPath(const aPath, FromSys, ToSys : String) : String;
+var
+  i, k, P : Integer;
+  Base, Name, Rest : String;
+begin
+  Result := aPath;
+  if FolderAliases = nil then
+    Exit;
+  for i := 0 to FolderAliases.Count-1 do
+    if SameText(Trim(FolderAliases.ValueFromIndex[i]), FromSys) then
+    begin
+      Name := Trim(FolderAliases.Names[i]);
+      P := Pos('\' + AnsiLowerCase(Name) + '\', AnsiLowerCase(aPath) + '\');
+      if P = 0 then
+        Continue;
+      Base := Copy(aPath, 1, P);
+      Rest := Copy(aPath, P + 1 + Length(Name), MaxInt);
+      for k := 0 to FolderAliases.Count-1 do
+        if SameText(Trim(FolderAliases.ValueFromIndex[k]), ToSys) and
+           DirectoryExists(Base + Trim(FolderAliases.Names[k])) then
+        begin
+          Result := Base + Trim(FolderAliases.Names[k]) + Rest;
+          Exit;
+        end;
+      if not DirectoryExists(Base + Name) then
+        Result := '';
+      Exit;
+    end;
 end;
 
 // replaces '\FromSys\' with '\ToSys\' in a path (also at the end of the path).
 // A path without '\FromSys\', but with the short name of this system: gets the
-// short name of ToSys.
+// short name of ToSys.  Then the aliases, see SwapAliasInPath (Result can be '').
 function SwapSystemInPath(const aPath, FromSys, ToSys : String) : String;
 var
   S, FromDir, ToDir : String;
@@ -1204,7 +1215,7 @@ begin
   end;
   S := aPath + '\';
   S := StringReplace(S, '\' + FromDir + '\', '\' + ToDir + '\', [rfReplaceAll, rfIgnoreCase]);
-  Result := Copy(S, 1, Length(S) - 1);
+  Result := SwapAliasInPath(Copy(S, 1, Length(S) - 1), FromSys, ToSys);
 end;
 
 const
@@ -2458,22 +2469,29 @@ procedure TFrmMediaPanelOptions.CopyTab(SrcTab, DstTab : TJMediaTab;
   SwapNames : Boolean; const FromSys, ToSys : String);
 var
   i : Integer;
+  S : String;
 begin
   CopyTabSettings(SrcTab, DstTab);
 
   DstTab.Paths.Clear;
   for i := 0 to SrcTab.Paths.Count-1 do
+  begin
+    S := SrcTab.Paths[i];
     if SwapNames then
-      DstTab.Paths.Add(SwapSystemInPath(SrcTab.Paths[i], FromSys, ToSys))
-    else
-      DstTab.Paths.Add(SrcTab.Paths[i]);
+      S := SwapSystemInPath(S, FromSys, ToSys);
+    if S <> '' then
+      DstTab.Paths.Add(S);
+  end;
 
   DstTab.VideoPaths.Clear;
   for i := 0 to SrcTab.VideoPaths.Count-1 do
+  begin
+    S := SrcTab.VideoPaths[i];
     if SwapNames then
-      DstTab.VideoPaths.Add(SwapSystemInPath(SrcTab.VideoPaths[i], FromSys, ToSys))
-    else
-      DstTab.VideoPaths.Add(SrcTab.VideoPaths[i]);
+      S := SwapSystemInPath(S, FromSys, ToSys);
+    if S <> '' then
+      DstTab.VideoPaths.Add(S);
+  end;
 end;
 
 //everything of a tab except the media paths and the video paths
@@ -2566,7 +2584,7 @@ begin
     begin
       AnyNew := False;
       for n := 0 to SrcTab.Paths.Count-1 do
-        if not PathMissing(TargetPath(SrcTab.Paths[n])) then
+        if (TargetPath(SrcTab.Paths[n]) <> '') and not PathMissing(TargetPath(SrcTab.Paths[n])) then
         begin
           AnyNew := True;
           Break;
@@ -2817,7 +2835,11 @@ begin
       OnlyTab := '';
 
     if ChkSwap.Checked then
-      LoadShortNames();
+    begin
+      ShortNames := TStringList.Create;
+      LoadShortNames(ShortNames);
+      LoadFolderAliases();
+    end;
 
     if CopyFrom then
     begin
@@ -2852,6 +2874,7 @@ begin
     _CopySwapChk := nil;
     _CopySettingsChk := nil;
     FreeAndNil(ShortNames);
+    FreeAndNil(FolderAliases);
     FreeAndNil(Dlg);
   end;
 

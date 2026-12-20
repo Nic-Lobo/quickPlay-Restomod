@@ -19,7 +19,11 @@ Since 4.8.0 beta 2
 * Media Panel Options, Copy from / Copy to: "Replace ..." also works for
   paths with the short system names of another frontend, e.g.
   downloaded_media\atari2600 -> downloaded_media\genesis (column ES_name in
-  tools\system_mapping.csv)
+  tools\system_mapping.csv), and for the folder names in
+  dats\SystemAliases.ini, e.g. Good2600 -> GoodGen, if the folder exists
+* Multi-Directory Scan: folders with the short system names of another
+  frontend (column ES_name in tools\system_mapping.csv) get their system,
+  also with F7 and F8.  New option "Skip empty ROM folders"
 * Card View: the box for the picture shows the names of the tabs; the choice
   stays when a media folder gets another name.  Games without this picture:
   SearchOrder in dats\CardView.ini (was fixed)

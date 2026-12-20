@@ -16,16 +16,19 @@ procedure EmuMirrorChange(OldName, NewName: String);
 Function FileExtsForSystem(inSystem : String) : String;
 function NewListDataCheck(Old, New: TQPEmuList):boolean;
 function NormaliseSystemName(const S : String) : String;
+procedure LoadShortNames(Lst : TStrings);
 
 type
-  // Detects the QuickPlay system from a folder name (all words of a system
-  // name, or dats\SystemAliases.ini) and picks the emulator for a system
+  // Detects the QuickPlay system from a folder name (a short name in
+  // tools\system_mapping.csv, all words of a system name, or
+  // dats\SystemAliases.ini) and picks the emulator for a system
   // (the recommended EFind entry, else the first one).  Used by the
   // Multi-Directory Scan, Scan for ROMs (F8) and Add a ROM (F7).
   TQPSystemDetector = class
   private
     SysWords : TStringList;        // QP system names, Objects = TStringList of their words
     Aliases : TStringList;         // normalised folder name = system name
+    ShortNames : TStringList;      // system name = short name, see LoadShortNames
     RecEmus : TStringList;         // names of recommended EFind entries
     procedure LoadData;
   public
@@ -86,6 +89,7 @@ var
   Values : TStringlist;
   e : Integer;
 begin
+   Result := '';
    IniExt := TmemIniFile.Create(MainFrm.Settings.Paths.SysFileExtFile);
    try
     if IniExt.ReadBool(inSystem, 'addCompression', True) then
@@ -261,6 +265,51 @@ begin
   Result := Trim(Result);
 end;
 
+{-----------------------------------------------------------------------------}
+
+// The folder names of the systems in another frontend: adds a line
+// system=short name for each line of tools\system_mapping.csv that has both
+// (columns QP_name and ES_name).
+procedure LoadShortNames(Lst : TStrings);
+var
+  Lines, Cols : TStringList;
+  Stream : TFileStream;
+  FileName : String;
+  i, ColName, ColShort : Integer;
+begin
+  FileName := MainFrm.Settings.Paths.AppDir + 'tools\system_mapping.csv';
+  if not FileExists(FileName) then
+    Exit;
+  Lines := TStringList.Create;
+  Cols := TStringList.Create;
+  try
+    // the file may be open in a spreadsheet program
+    Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
+    try
+      Lines.LoadFromStream(Stream);
+    finally
+      FreeAndNil(Stream);
+    end;
+    if Lines.Count = 0 then
+      Exit;
+    Cols.Delimiter := ';';
+    Cols.StrictDelimiter := True;
+    Cols.DelimitedText := Lines[0];
+    ColName := Cols.IndexOf('QP_name');
+    ColShort := Cols.IndexOf('ES_name');
+    if (ColName = -1) or (ColShort = -1) then
+      Exit;
+    for i := 1 to Lines.Count-1 do
+    begin
+      Cols.DelimitedText := Lines[i];
+      if (Cols.Count > ColName) and (Cols.Count > ColShort) and (Trim(Cols[ColShort]) <> '') then
+        Lst.Add(Trim(Cols[ColName]) + '=' + Trim(Cols[ColShort]));
+    end;
+  finally
+    FreeAndNil(Cols);
+    FreeAndNil(Lines);
+  end;
+end;
 
 {-----------------------------------------------------------------------------}
 
@@ -270,6 +319,7 @@ begin
   SysWords := TStringList.Create;
   SysWords.OwnsObjects := True;
   Aliases := TStringList.Create;
+  ShortNames := TStringList.Create;
   RecEmus := TStringList.Create;
   RecEmus.Sorted := True;
   RecEmus.Duplicates := dupIgnore;
@@ -281,6 +331,7 @@ destructor TQPSystemDetector.Destroy;
 begin
   FreeAndNil(SysWords);
   FreeAndNil(Aliases);
+  FreeAndNil(ShortNames);
   FreeAndNil(RecEmus);
   inherited;
 end;
@@ -328,6 +379,8 @@ begin
       FreeAndNil(Lst);
     end;
   end;
+
+  LoadShortNames(ShortNames);
 
   // aliases
   AliasFile := MainFrm.Settings.Paths.CfgDir + 'SystemAliases.ini';
@@ -387,19 +440,33 @@ end;
 
 {-----------------------------------------------------------------------------}
 
-// System for a folder name: exact alias, then all words of a system name
-// (the system with the most words wins), then an alias the name starts with.
+// System for a folder name: exact short name, exact alias, then all words of a
+// system name (the system with the most words wins), then an alias the name
+// starts with.
 function TQPSystemDetector.DetectSystem(const FolderName : String) : String;
 var
   N, Key : String;
   FW, SW : TStringList;
-  i, w, BestCount, BestLen, BestAlias : Integer;
+  i, w, s, BestCount, BestLen, BestAlias : Integer;
   AllFound : Boolean;
 begin
   Result := '';
   N := NormaliseSystemName(FolderName);
   if N = '' then
     Exit;
+
+  // the folder has the short name of a system; used for several systems: the
+  // first one in the table that QuickPlay has
+  for i := 0 to ShortNames.Count-1 do
+    if SameText(ShortNames.ValueFromIndex[i], Trim(FolderName)) then
+    begin
+      s := SysWords.IndexOf(ShortNames.Names[i]);
+      if s <> -1 then
+      begin
+        Result := SysWords[s];
+        Exit;
+      end;
+    end;
 
   // 1. exact alias
   i := Aliases.IndexOfName(N);

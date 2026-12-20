@@ -7,8 +7,9 @@ unit fScanRecursive;
     QuickPlay (it used to mean "contains GoodMerge ROMs").  Only checked
     folders are scanned.
   - GoodMerge is an own column (default: no), click to toggle.
-  - New column System.  The system is detected from the folder name (all words
-    of the QuickPlay system name, or an entry in dats\SystemAliases.ini);
+  - New column System.  The system is detected from the folder name (a name in
+    the column ES_name of tools\system_mapping.csv, all words of the QuickPlay
+    system name, or an entry in dats\SystemAliases.ini);
     if nothing matches, the system of the parent folder is used.  The emulator
     follows the system: the recommended one (Recommended=1 in the EFind
     files) or else the first emulator of that system.
@@ -22,7 +23,9 @@ unit fScanRecursive;
     No-Intro\Nintendo - SNES).  Only the name in QuickPlay changes, never the
     folder on disk.
   - Checked folders keep the structure: parent folders that are not checked
-    are created as empty folders in QuickPlay. }
+    are created as empty folders in QuickPlay.
+  - "Skip empty ROM folders": folders without ROMs, also in their subfolders,
+    are not shown. }
 
 interface
 
@@ -113,8 +116,10 @@ type
     MnuScan : TPopupMenu;
     ChkSkipEmpty : TCheckBox;       // created at runtime
     ChkSysName : TCheckBox;         // created at runtime
+    ChkSkipNoRoms : TCheckBox;      // created at runtime
     FAllExts : String;              // cache for AllKnownFileExts
     function  DirHasRomFiles(const Dir, ASystem : String) : Boolean;
+    function  DirTreeHasRomFiles(const Dir, ASystem : String) : Boolean;
     procedure ChkSkipEmptyClick(Sender: TObject);
     procedure InitiateTree(RootPath : String);
     procedure RemoveNodeAndData(Node : PVirtualNode);
@@ -206,7 +211,7 @@ end;
 
 procedure TRecursiveFrm.FormCreate(Sender: TObject);
 var
-  Extra : Integer;
+  Extra, RowH : Integer;
   Col : TVirtualTreeColumn;
   Item : TMenuItem;
 begin
@@ -275,6 +280,22 @@ begin
   ChkSysName.ShowHint := True;
   ChkSysName.Checked := False;
   ChkSysName.OnClick := ChkSkipEmptyClick;   // also rebuilds the tree
+
+  // "Skip empty ROM folders": in a row of its own above the tree
+  RowH := ChkSetChild.Top - ChkAutoMirror.Top;
+  ChkSkipNoRoms := TCheckBox.Create(Self);
+  ChkSkipNoRoms.Parent := Self;
+  ChkSkipNoRoms.Left := ChkSkipEmpty.Left;
+  ChkSkipNoRoms.Top := ChkSysName.Top + RowH;
+  ChkSkipNoRoms.Width := ChkSkipEmpty.Width;
+  ChkSkipNoRoms.Caption := 'Skip empty ROM folders';
+  ChkSkipNoRoms.Hint := 'Folders without ROMs, also in their subfolders, are not shown.  ROMs are'
+    + ' files with an extension that QuickPlay knows for the system of the folder.';
+  ChkSkipNoRoms.ShowHint := True;
+  ChkSkipNoRoms.Checked := False;
+  ChkSkipNoRoms.OnClick := ChkSkipEmptyClick;   // also rebuilds the tree
+  VTscan.Top := VTscan.Top + RowH;
+  VTscan.Height := VTscan.Height - RowH;
 
   // clicks are handled in VTscanMouseUp (edit the clicked cell, popup menu)
   VTscan.OnFocusChanged := nil;
@@ -389,7 +410,7 @@ var
   ChildDir : TQPScanDir;
   NewName : String;
   SR: TSearchRec;
-  CurDir : TQPScanDir;
+  CurDir, NewDir : TQPScanDir;
 begin
   If Node <> nil then
   begin
@@ -405,11 +426,18 @@ begin
           NewName := IncludeTrailingPathDelimiter(CurDir.Path) + SR.Name;
           if (SR.Attr and faDirectory <> 0) then
           begin
-            ChildNode := Sender.AddChild(Node);
-            ScanList.Add(TQPScanDir.create(SR.Name, NewName, ''));
-            DetectForDir(TQPScanDir(ScanList.Last), CurDir);
-            SetObject(Sender, ChildNode, ScanList.Last);
-            Sender.ValidateNode(Node, False);
+            NewDir := TQPScanDir.create(SR.Name, NewName, '');
+            ScanList.Add(NewDir);
+            DetectForDir(NewDir, CurDir);
+            if (ChkSkipNoRoms <> nil) and ChkSkipNoRoms.Checked and
+               (not DirTreeHasRomFiles(NewName, NewDir.System)) then
+              ScanList.Remove(NewDir)   // frees it
+            else
+            begin
+              ChildNode := Sender.AddChild(Node);
+              SetObject(Sender, ChildNode, NewDir);
+              Sender.ValidateNode(Node, False);
+            end;
           end;
         end;
       until FindNext(SR) <> 0;
@@ -873,6 +901,38 @@ begin
     end;
   finally
     FreeAndNil(Exts);
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
+// True if the folder or one of its subfolders holds ROM files.  A subfolder
+// has its own system, or the one of its parent (as in DetectForDir).
+function TRecursiveFrm.DirTreeHasRomFiles(const Dir, ASystem : String) : Boolean;
+var
+  SR : TSearchRec;
+  SubSys : String;
+begin
+  Result := DirHasRomFiles(Dir, ASystem);
+  if Result then
+    Exit;
+  if FindFirst(IncludeTrailingPathDelimiter(Dir) + '*.*', faDirectory, SR) = 0 then
+  try
+    repeat
+      if (SR.Attr and faDirectory <> 0) and (SR.Name <> '.') and (SR.Name <> '..') then
+      begin
+        SubSys := DetectSystem(SR.Name);
+        if SubSys = '' then
+          SubSys := ASystem;
+        if DirTreeHasRomFiles(IncludeTrailingPathDelimiter(Dir) + SR.Name, SubSys) then
+        begin
+          Result := True;
+          Break;
+        end;
+      end;
+    until FindNext(SR) <> 0;
+  finally
+    FindClose(SR);
   end;
 end;
 
