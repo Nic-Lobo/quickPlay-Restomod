@@ -1762,14 +1762,14 @@ end;
 //the names for titles and snaps: their media folders, if set
 function TQPCardView.TitlesName : String;
 begin
-  Result := MediaFolderOfRole('title');
+  Result := MediaFolderOf(TYPE_TITLES);
   if Result = '' then
     Result := 'Titles';
 end;
 
 function TQPCardView.SnapsName : String;
 begin
-  Result := MediaFolderOfRole('screenshot');
+  Result := MediaFolderOf(TYPE_SCREENSHOTS);
   if Result = '' then
     Result := 'Snaps';
 end;

@@ -17,7 +17,7 @@ Mouse and keys in the preview:
 
 Usage:
     python miximages_gui.py "<media folder>" ["<QuickPlay system>"]
-    (<media folder> contains snaps, boxes and carts)
+    (<media folder> contains the folders for screenshots, boxes ...)
 
 Requires:
     pip install Pillow   (tkinter is part of the Python installer for Windows)
@@ -155,7 +155,7 @@ class EditorApp:
         self.root = root
         self.system = system
         self.store = mx.LayoutStore()
-        self.media = mx.MediaSet(base_folder, self.store.output_folder())
+        self.media = mx.MediaSet(base_folder, mx.FOLDERS["output"])
         self.layout, self.source = self.store.layout_for_system(system)
         self.saved_layout = dict(self.layout)
 
@@ -186,6 +186,8 @@ class EditorApp:
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         for warning in self.store.warnings:
             self.set_info(f"miximages.ini: {warning}")
+        if mx.unused_sources():
+            self.set_info("\n".join(mx.unused_sources()))
 
     # --- building the window ---
 
@@ -289,13 +291,9 @@ class EditorApp:
         self.info_label = ttk.Label(gen, text=f"Folder: {self.media.output}",
                                     wraplength=320, foreground="#555555")
         self.info_label.grid(row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
-        output = ttk.Frame(gen)
-        output.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(4, 0))
-        output.columnconfigure(0, weight=1)
-        self.output_label = ttk.Label(output, text=f"Output folder: {self.media.output.name}")
-        self.output_label.grid(row=0, column=0, sticky="w")
-        ttk.Button(output, text="Change...", command=self.change_output).grid(
-            row=0, column=1, sticky="e")
+        ttk.Label(gen, text="The folder names are set in QuickPlay: Utilities -> Media Folders",
+                  wraplength=320, foreground="#555555").grid(
+            row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
     def fit_window(self) -> None:
         """Window as high as the side panel needs (but not higher than the screen)."""
@@ -873,31 +871,6 @@ class EditorApp:
 
     # --- generating ---
 
-    def change_output(self) -> None:
-        """Name of the output folder, for all systems (saved in miximages.ini)."""
-        if self.worker is not None and self.worker.is_alive():
-            messagebox.showinfo(TITLE, "Mix images are being created. Please wait or stop first.")
-            return
-        name = simpledialog.askstring(
-            TITLE, "Name of the folder for the mix images (for all systems),\n"
-            f"next to the folder {mx.FOLDERS['screen']}.  Default: {mx.DEFAULT_OUTPUT}",
-            initialvalue=self.media.output.name, parent=self.root)
-        if name is None:
-            return
-        name = name.strip() or mx.DEFAULT_OUTPUT
-        problem = mx.check_output_name(name)
-        if problem:
-            messagebox.showerror(TITLE, problem)
-            return
-        try:
-            self.store.save_output_folder(name)
-        except OSError as error:
-            messagebox.showerror(TITLE, f"Could not save miximages.ini:\n{error}")
-            return
-        self.media.output = self.media.base / name
-        self.output_label.config(text=f"Output folder: {name}")
-        self.set_info(f"Folder: {self.media.output}")
-
     def generate(self) -> None:
         keys = self.media.keys()
         if not keys:
@@ -1003,10 +976,16 @@ def main() -> int:
                              "tool with the parameter \"%MEDIADIR:Screenshots%\", or:\n"
                              "miximages_gui.py \"<media folder>\" [\"<system>\"]")
         return 1
+    problem = mx.load_folders()
+    if problem:
+        root.withdraw()
+        messagebox.showerror(TITLE, problem)
+        return 1
     base = Path(args[0].strip().strip('"')).expanduser().resolve()
     if not (base / mx.FOLDERS["screen"]).is_dir():
         root.withdraw()
-        messagebox.showerror(TITLE, f"Folder not found:\n{base / mx.FOLDERS['screen']}")
+        messagebox.showerror(TITLE, f"Folder not found:\n{base / mx.FOLDERS['screen']}\n\n"
+                             "The folder names are set in QuickPlay: Utilities -> Media Folders")
         return 1
     system = mx.guess_system(base, args[1] if len(args) > 1 else "")
 

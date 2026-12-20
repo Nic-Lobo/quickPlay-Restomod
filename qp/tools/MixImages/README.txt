@@ -5,17 +5,19 @@ Puts the screenshot, the box and the cartridge (or CD) of a game into one
 1280x960 picture, e.g. for a "MixImages" tab in the media panel.
 
 Folders (the media folder of a system, e.g. <MediaDir>\<System>\<Set>):
-    snaps\        screenshots (required)
-    boxes\        boxes / covers       (optional, same file name as the snap)
-    carts\        cartridges / discs   (optional, same file name as the snap)
-    miximages\    the results (existing pictures are overwritten)
+    media type     e.g.
+    ScreenShots    snaps\       screenshots (required)
+    Box            boxes\       boxes / covers     (optional, same file name)
+    Cart           carts\       cartridges / discs (optional, same file name)
+    MixImages      miximages\   the results (existing pictures are overwritten)
 
-Output folder: miximages, or your own name: editor, "Output folder" -> Change...
-(for all systems, saved in miximages.ini as [Output] folder=<name>). Use the same
-name in QuickPlay, Utilities -> Media Folders, so that QuickPlay shows the pictures.
+The names of the folders are the ones set in QuickPlay: Utilities -> Media Folders
+(dats\MediaFolders.ini: [CurrentMediaFolders] media type = folder). The tool finds QuickPlay in the folders above it, else with QPDir
+in ..\paths.ini.
 
-Another frontend can create mix images too, e.g. ES-DE in miximages. If it uses
-the same folder, it can overwrite the pictures of this tool: use another name then.
+Another frontend can create mix images too, e.g. ES-DE in miximages. If its folder
+is linked to the one of this tool, it can overwrite the pictures: remove the tick
+at "Link" of MixImages in the same window then.
 
 Needs Python 3 with Pillow:  pip install Pillow
 (tkinter for the editor window comes with the Python installer from python.org)

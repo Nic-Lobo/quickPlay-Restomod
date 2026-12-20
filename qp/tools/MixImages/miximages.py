@@ -4,12 +4,13 @@
 miximages.py - mix images for QuickPlay (snap + box + cart in one picture)
 
 Creates a uniform 1280x960 game view from images with the same name in
-snaps/, boxes/ and carts/ and saves it in the output folder next to them (existing files are
-overwritten). This file is the shared core of the layout editor
+the folders for screenshots, boxes and cartridges and saves it in the folder for
+mix images next to them (existing files are overwritten). This file is the shared core of the layout editor
 (miximages_gui.py) and can also be run on its own without a window.
 
-The output folder is miximages/ or the name in miximages.ini ([Output] folder=...,
-set in the layout editor); --output gives another name for one run.
+The names of the folders are the ones set in QuickPlay: Utilities -> Media
+Folders (dats\\MediaFolders.ini, see load_folders); --output gives another name
+for the output folder for one run.
 
 The layout (positions, sizes, options) comes from miximages.ini in this
 folder. It holds a [Default] layout, one [System: <name>] layout per system
@@ -29,12 +30,12 @@ What the layout does:
   * Box and cartridge are both optional. If both are missing, only the
     screenshot is copied.
 
-Version: 2026-12-14-upscale
+Version: 2026-12-20-mediafolders
 
 Usage:
     python miximages.py "<media folder>" [--system "<QuickPlay system>"]
                         [--output "<folder name>"] [--ask]
-    (<media folder> contains snaps, boxes and carts)
+    (<media folder> contains the folders for screenshots, boxes ...)
 
 Without --system the system name is taken from the folder
 (<MediaDir>\\<System>\\<Set> with MediaDir from ..\\paths.ini, otherwise the
@@ -53,15 +54,17 @@ from typing import Optional
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-VERSION = "2026-12-14-upscale"
+VERSION = "2026-12-20-mediafolders"
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 INI_FILE = SCRIPT_DIR / "miximages.ini"
 PATHS_INI = SCRIPT_DIR.parent / "paths.ini"
 
 CANVAS_SIZE = (1280, 960)
-FOLDERS = {"screen": "snaps", "box": "boxes", "cart": "carts"}
-DEFAULT_OUTPUT = "miximages"  # output folder, see LayoutStore.output_folder
+# folder names, filled by load_folders() ("" = not used), and their media types
+# in MediaFolders.ini
+FOLDERS = {"screen": "", "box": "", "cart": "", "output": ""}
+MEDIA_TYPES = {"screen": "ScreenShots", "box": "Box", "cart": "Cart", "output": "MixImages"}
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 
 ELEMENTS = ("screen", "box", "cart")
@@ -125,7 +128,6 @@ DEFAULT_LAYOUT = {
 }
 
 DEFAULT_SECTION = "Default"
-OUTPUT_SECTION = "Output"
 SYSTEM_PREFIX = "System: "
 PRESET_PREFIX = "Preset: "
 
@@ -246,18 +248,7 @@ class LayoutStore:
         base.update(self._section_layout(PRESET_PREFIX + name))
         return normalize_layout(base)
 
-    def output_folder(self) -> str:
-        """Name of the output folder ([Output] folder=), else the default."""
-        return self.ini.get(OUTPUT_SECTION, "folder", fallback="").strip() or DEFAULT_OUTPUT
-
     # --- writing ---
-
-    def save_output_folder(self, name: str) -> None:
-        self.ini.remove_section(OUTPUT_SECTION)
-        if name != DEFAULT_OUTPUT:
-            self.ini.add_section(OUTPUT_SECTION)
-            self.ini.set(OUTPUT_SECTION, "folder", name)
-        self.write()
 
     def _put(self, section: str, layout: dict) -> None:
         if self.ini.has_section(section):
@@ -301,9 +292,7 @@ class LayoutStore:
         temp = self.path.with_suffix(".tmp")
         with open(temp, "w", encoding="utf-8", newline="\r\n") as handle:
             handle.write("; Layouts of the MixImages tool (edit them with miximages_gui.py).\n")
-            handle.write("; [Default] applies to every system without its own [System: <name>].\n")
-            handle.write(f"; [Output] folder=<name>: where the mix images are saved "
-                         f"(default: {DEFAULT_OUTPUT}).\n\n")
+            handle.write("; [Default] applies to every system without its own [System: <name>].\n\n")
             ordered.write(handle)
         temp.replace(self.path)
 
@@ -312,7 +301,8 @@ class LayoutStore:
 # Folders and system name
 # ------------------------------------------------------------
 
-def read_media_dir() -> Optional[Path]:
+def read_path(key: str) -> Optional[Path]:
+    """A folder of ..\\paths.ini, None if it is not set."""
     if not PATHS_INI.is_file():
         return None
     ini = configparser.ConfigParser(interpolation=None)
@@ -320,15 +310,57 @@ def read_media_dir() -> Optional[Path]:
         ini.read(PATHS_INI, encoding="utf-8-sig")
     except (configparser.Error, UnicodeDecodeError):
         return None
-    value = ini.get("Paths", "MediaDir", fallback="").strip().strip('"')
+    value = ini.get("Paths", key, fallback="").strip().strip('"')
     return Path(value) if value else None
+
+
+def find_media_ini() -> Optional[Path]:
+    """dats\\MediaFolders.ini: QuickPlay folder above this script, else QPDir= in paths.ini."""
+    for folder in SCRIPT_DIR.parents:
+        if (folder / "dats" / "systems.dat").is_file():
+            return folder / "dats" / "MediaFolders.ini"
+    qp_dir = read_path("QPDir")
+    return qp_dir / "dats" / "MediaFolders.ini" if qp_dir else None
+
+
+def load_folders() -> str:
+    """Fills FOLDERS from MediaFolders.ini. Returns '' or what is wrong.
+
+    [CurrentMediaFolders] has the folder of each media type (Box=boxes).
+    """
+    help_text = "Start QuickPlay once and check Utilities -> Media Folders."
+    path = find_media_ini()
+    if path is None:
+        return ("The QuickPlay folder was not found. Set QPDir in tools\\paths.ini.")
+    if not path.is_file():
+        return f"File not found: {path}\n{help_text}"
+    ini = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",),
+                                    comment_prefixes=(";",), allow_no_value=True)
+    try:  # QuickPlay writes it in the Windows (ANSI) encoding
+        ini.read(path, encoding="mbcs" if sys.platform == "win32" else "latin-1")
+    except (OSError, configparser.Error, UnicodeDecodeError) as error:
+        return f"{path} could not be read:\n{error}"
+    for element, media_type in MEDIA_TYPES.items():
+        name = ini.get("CurrentMediaFolders", media_type, fallback="") or ""
+        FOLDERS[element] = name.strip()
+    for element, text in (("screen", "screenshots"), ("output", "mix images")):
+        if not FOLDERS[element]:
+            return (f"No folder is set for the {text} "
+                    f"({MEDIA_TYPES[element]} in {path}).\n{help_text}")
+    return ""
+
+
+def unused_sources() -> list:
+    """Messages for box and cartridge without a folder name."""
+    return [f"No folder is set for {MEDIA_TYPES[element]}: the mix images are made without it."
+            for element in ("box", "cart") if not FOLDERS[element]]
 
 
 def check_output_name(name: str) -> str:
     """'' if the name can be used for the output folder, else what is wrong with it."""
     if not name or name.strip() != name or name.endswith(".") or any(c in '\\/:*?"<>|' for c in name):
         return f"'{name}' is not a folder name."
-    if name.casefold() in FOLDERS.values():
+    if name.casefold() in [FOLDERS[e].casefold() for e in ELEMENTS]:
         return f"'{name}' is one of the source folders. Its images would be overwritten."
     return ""
 
@@ -338,7 +370,7 @@ def guess_system(base_folder: Path, explicit: str = "") -> str:
     explicit = (explicit or "").strip()
     if explicit:
         return explicit
-    media_dir = read_media_dir()
+    media_dir = read_path("MediaDir")
     if media_dir is not None:
         try:
             relative = base_folder.resolve().relative_to(media_dir.resolve())
@@ -362,7 +394,7 @@ def image_index(folder: Path) -> dict:
 
 
 class MediaSet:
-    """The snaps/boxes/carts of one media folder."""
+    """The screenshots, boxes and cartridges of one media folder."""
 
     def __init__(self, base_folder: Path, output: str):
         self.base = Path(base_folder)
@@ -372,7 +404,7 @@ class MediaSet:
         self.output = self.base / output
 
     def images(self, element: str) -> dict:
-        return image_index(self.base / FOLDERS[element])
+        return image_index(self.base / FOLDERS[element]) if FOLDERS[element] else {}
 
     def keys(self) -> list:
         return sorted(self.snaps)
@@ -698,22 +730,30 @@ def main() -> int:
     print()
 
     parser = argparse.ArgumentParser(
-        description="Creates mix images from snaps, boxes and carts.")
+        description="Creates mix images from screenshots, boxes and cartridges.")
     parser.add_argument("folder", nargs="?",
-                        help="media folder with snaps, boxes and carts")
+                        help="media folder (with the folders for screenshots, boxes ...)")
     parser.add_argument("--system", default="",
                         help="QuickPlay system name (chooses the layout)")
     parser.add_argument("--output", default="",
                         help="name of the output folder for this run "
-                             f"(else the one in miximages.ini, default: {DEFAULT_OUTPUT})")
+                             "(else the one set in QuickPlay, Utilities -> Media Folders)")
     parser.add_argument("--ask", action="store_true",
                         help="ask before writing into an existing output folder")
     args = parser.parse_args()
 
+    problem = load_folders()
+    if problem:
+        print(f"Error: {problem}", file=sys.stderr)
+        return 1
+    for text in unused_sources():
+        print(f"Note: {text}")
+
     base_folder = (Path(args.folder).expanduser().resolve() if args.folder
                    else Path.cwd())
     if not (base_folder / FOLDERS["screen"]).is_dir():
-        print(f"Error: folder not found: {base_folder / FOLDERS['screen']}", file=sys.stderr)
+        print(f"Error: folder not found: {base_folder / FOLDERS['screen']}\n"
+              "The folder names are set in QuickPlay: Utilities -> Media Folders", file=sys.stderr)
         return 1
 
     system = guess_system(base_folder, args.system)
@@ -724,7 +764,7 @@ def main() -> int:
     print(f"System: {system}  (layout: {'own' if source == 'system' else 'default'})")
     print(f"Media folder: {base_folder}")
 
-    output = args.output.strip() or store.output_folder()
+    output = args.output.strip() or FOLDERS["output"]
     problem = check_output_name(output)
     if problem:
         print(f"Error: output folder: {problem}", file=sys.stderr)

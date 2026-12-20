@@ -72,14 +72,14 @@ Vorgaben für neue Installationen liegen in `src\Defaults Resource\` und werden 
 `src\defaults.RES` eingebunden (beides zusammen ändern).
 
 - `dats\CardView.ini` – Einstellungen der Card View (bewusst nicht in `settings.ini`).
-- Medienordner: **keine Medientypen und Ordnernamen im Code.** `dats\MediaFolders.ini`
+- Medienordner: **keine Ordnernamen im Code**, nur die
+  festen Medientypen (`ScreenShots`, `Titles`, `Box` …, `TYPE_…` in `fMediaFolders.pas`). `dats\MediaFolders.ini`
   (`[CurrentMediaFolders]` Typ=Ordner, zugleich die Liste der Medientypen,
-  `[Frontend <Name>]` Typ=Ordner im Frontend für die Auswahlliste im Fenster, `[MediaTabs]`, `[Link]`,
-  `[Roles]` z. B. `manual=Manuals`, `[Custom]` eigene Namen, solange eine Vorgabe gewählt ist).
+  `[Frontend <Name>]` Typ=Ordner im Frontend für die Auswahlliste im Fenster, `[PopulateMediaTabs]`, `[Link]`,
+  `[PopulateAllFolders]`, `[Custom]` eigene Namen, solange eine Vorgabe gewählt ist).
   Geschrieben vom Fenster „Media Folders“; fehlt sie, entsteht sie aus `src\Defaults Resource\`.
-  Fenster und Lesen in `fMediaFolders.pas`; gilt für Populate,
-  Card View, Handbuch-Icon, Softlinks, missing_media. MixImages arbeitet bewusst unabhängig davon
-  (`snaps`, `boxes`, `carts` fest, Ausgabeordner in `miximages.ini`). Abweichungen melden, nichts annehmen.
+  Fenster und Lesen in `fMediaFolders.pas`; gilt für Populate (nichts davon in `settings.ini`),
+  Card View, Handbuch-Icon, Softlinks, missing_media und MixImages. Abweichungen melden, nichts annehmen.
   `[MissingMedia] ExtraFolders` nur für missing_media. Oberfläche generisch („Frontend“), nicht „ES-DE“.
 - `dats\systems.dat` – Systemliste (eine Zeile pro System, Reihenfolge = Anzeige).
 - `dats\emulators.ini` – Emulatoren, `system=` verweist auf den Systemnamen.
