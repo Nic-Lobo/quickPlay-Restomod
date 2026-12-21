@@ -1,6 +1,6 @@
 <#
   check_mapping.ps1
-  Compares the central table tools\system_mapping.csv (column QP_name) with <QP>\dats\systems.dat
+  Compares the central table dats\system_mapping.csv (column QP_name) with <QP>\dats\systems.dat
   and shows which systems do not match (e.g. after a system was renamed).
   Nothing is changed.
 
@@ -26,11 +26,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Definition }
-if (-not $Mapping) {
-    # central table in the tools folder; the old separate file only if it is missing
-    $Mapping = Join-Path (Split-Path $ScriptDir -Parent) 'system_mapping.csv'
-    if (-not (Test-Path -LiteralPath $Mapping)) { $Mapping = Join-Path $ScriptDir 'system_name_mapping.csv' }
-}
 
 function Read-ToolPaths([string]$Dir) {
     $r = @{}
@@ -54,6 +49,13 @@ if (-not $QPDir) {
     if     (Test-Path -LiteralPath (Join-Path $parent 'dats\systems.dat')) { $QPDir = $parent }
     elseif ($grandParent -and (Test-Path -LiteralPath (Join-Path $grandParent 'dats\systems.dat'))) { $QPDir = $grandParent }
     else   { $QPDir = $ToolPaths['qpdir'] }
+}
+if (-not $Mapping) {
+    # central table <QuickPlay>\dats\system_mapping.csv; until 4.8.0 beta 2 in the tools
+    # folder, the old separate file only if both are missing
+    if ($QPDir) { $Mapping = Join-Path $QPDir 'dats\system_mapping.csv' }
+    if (-not $Mapping -or -not (Test-Path -LiteralPath $Mapping)) { $Mapping = Join-Path (Split-Path $ScriptDir -Parent) 'system_mapping.csv' }
+    if (-not (Test-Path -LiteralPath $Mapping)) { $Mapping = Join-Path $ScriptDir 'system_name_mapping.csv' }
 }
 
 $Log = New-Object System.Collections.Generic.List[string]

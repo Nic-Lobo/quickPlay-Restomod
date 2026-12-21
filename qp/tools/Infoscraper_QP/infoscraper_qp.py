@@ -41,7 +41,7 @@ import sys
 #   [Paths]  ESDir=<ES-DE folder>   QPDir=<QuickPlay folder, only if it is not found automatically>
 PATHS_FILE = "paths.ini"
 
-SYSTEM_TABLE = "system_mapping.csv"              # central table in the tools folder (all tools):
+SYSTEM_TABLE = "system_mapping.csv"              # central table in <QuickPlay>\\dats (QuickPlay and all tools):
                                                  # QP system -> ES short name, ScreenScraper ID, LaunchBox platform
 SSID_COLUMNS = ("QP_name", "ES_name", "SS_ID", "SS_name", "LB_platform", "Source")
 MAPPING = "system_name_mapping.csv"              # older separate tables (only if the central one is missing)
@@ -245,8 +245,19 @@ def search_file(name):
     return None
 
 
+def default_table():
+    """Place of the central table: <QuickPlay>\\dats\\system_mapping.csv."""
+    qp = QPDIR or find_qp("")
+    if not qp:
+        return os.path.join(os.path.dirname(SCRIPTDIR), SYSTEM_TABLE)
+    return os.path.join(ci_child(qp, "dats") or os.path.join(qp, "dats"), SYSTEM_TABLE)
+
+
 def system_table():
-    """Path of the central system_mapping.csv in the tools folder (or None)."""
+    """Path of the central system_mapping.csv in <QuickPlay>\\dats (until 4.8.0 beta 2 in the
+    tools folder), or None."""
+    if os.path.isfile(default_table()):
+        return default_table()
     for folder in (os.path.dirname(SCRIPTDIR), SCRIPTDIR):
         p = ci_child(folder, SYSTEM_TABLE)
         if p:
@@ -306,7 +317,7 @@ def read_ssids():
 
 def ssid_table_path():
     """Table the IDs are read from / written to: the central one, else the old ScreenScraper_IDs.csv."""
-    return system_table() or ci_child(SCRIPTDIR, SS_IDS) or os.path.join(os.path.dirname(SCRIPTDIR), SYSTEM_TABLE)
+    return system_table() or ci_child(SCRIPTDIR, SS_IDS) or default_table()
 
 
 def read_ssid_rows(path=None):
@@ -334,7 +345,7 @@ def read_ssid_rows(path=None):
 
 def write_ssid_rows(rows, path=None):
     """Writes the central table (UTF-8 with BOM, ';', CRLF like the delivered file)."""
-    path = path or system_table() or os.path.join(os.path.dirname(SCRIPTDIR), SYSTEM_TABLE)
+    path = path or system_table() or default_table()
     with open(path, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";", lineterminator="\r\n")
         w.writerow(SSID_COLUMNS)
@@ -865,8 +876,7 @@ class Context:
             return
         self.mapping, self.mpath = read_mapping()
         if not self.mapping:
-            self.problem = ("%s not found (in the tools folder %s)"
-                            % (SYSTEM_TABLE, os.path.dirname(SCRIPTDIR)))
+            self.problem = "%s not found" % default_table()
             return
         self.reload_ssids()
 

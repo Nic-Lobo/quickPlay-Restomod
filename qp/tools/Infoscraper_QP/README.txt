@@ -13,7 +13,7 @@ INSTALLATION
     LaunchBoxDir=<LaunchBox folder> (or its Data\Platforms folder) for the platform XMLs,
     e.g. written by Skraper in LaunchBox mode. A Windows shortcut (.lnk) does not work here.
   The system comes from QuickPlay (%SYSTEM%); ES name, ScreenScraper ID and LaunchBox platform
-  come from the central table <QuickPlay>\tools\system_mapping.csv (shared by all tools).
+  come from the central table <QuickPlay>\dats\system_mapping.csv (shared by all tools).
 
 FROM QUICKPLAY (Tools tab) - THE WINDOW
   Tool: path tools\Infoscraper_QP\infoscraper_tool.bat, Supports Parameters on,
@@ -49,7 +49,7 @@ FROM QUICKPLAY (Tools tab) - THE WINDOW
     "Changes" shows how many lines of the ROMData.dat and how many entries of the
     History.dat differ from QuickPlay - after scraping and before copying back.
   Tab "Systems"
-    Edit the central table tools\system_mapping.csv: QP system, ES name, SS ID, ScreenScraper
+    Edit the central table dats\system_mapping.csv: QP system, ES name, SS ID, ScreenScraper
     name, LaunchBox platform, note. Other tools (softlinks, ES-DE start, system images) use the
     same table. "Current system"
     jumps to the row of the selected list (or adds one). "Choose from ScreenScraper list..."
@@ -107,7 +107,7 @@ NAME SEARCH
 
 HOW THE SYSTEM IS FOUND
   QuickPlay passes it (%SYSTEM%: every emulator belongs to exactly one system). Row of the
-  central table tools\system_mapping.csv with this QP_name (letter case, spaces and punctuation
+  central table dats\system_mapping.csv with this QP_name (letter case, spaces and punctuation
   do not matter). From the row: ES name, SS ID, LaunchBox platform. No row: add one on the
   tab "Systems" ("Edit ID...").
 
@@ -148,7 +148,7 @@ COPYING BACK (copy_back.bat in the work folder, or "2. Copy back" in the window)
     work folder first
   - files that are identical to the target (fill_quickplay has not run yet) are skipped
 
-CENTRAL SYSTEM TABLE (tools\system_mapping.csv)
+CENTRAL SYSTEM TABLE (dats\system_mapping.csv)
   Columns QP_name;ES_name;SS_ID;SS_name;LB_platform;Source. It contains all systems of the
   delivered systems.dat (QP names = ES-DE names, "manufacturer system") and a few more.
   ES_name: ES-DE short name (empty = no ES-DE counterpart). LB_platform: name of the platform in

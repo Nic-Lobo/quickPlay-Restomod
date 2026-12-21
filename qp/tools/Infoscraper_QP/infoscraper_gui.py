@@ -16,7 +16,7 @@ Before copying back the window shows how many lines of the ROMData.dat and how m
 entries of the History.dat change.
 
 Other tabs:
-    Systems             edit the central table tools\\system_mapping.csv (QP system -> ES short
+    Systems             edit the central table dats\\system_mapping.csv (QP system -> ES short
                         name, ScreenScraper system ID, LaunchBox platform; used by all tools)
     Login               your ScreenScraper login data, saved in infoscraper.ini
 

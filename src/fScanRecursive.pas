@@ -8,7 +8,7 @@ unit fScanRecursive;
     folders are scanned.
   - GoodMerge is an own column (default: no), click to toggle.
   - New column System.  The system is detected from the folder name (a name in
-    the column ES_name of tools\system_mapping.csv, all words of the QuickPlay
+    the column ES_name of dats\system_mapping.csv, all words of the QuickPlay
     system name, or an entry in dats\SystemAliases.ini);
     if nothing matches, the system of the parent folder is used.  The emulator
     follows the system: the recommended one (Recommended=1 in the EFind

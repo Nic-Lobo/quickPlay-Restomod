@@ -9,7 +9,7 @@ grey background (C8C8C8) and saves them as <QuickPlay>\\images\\SysImages\\<QP s
 Then it enters each picture as SysImage of its system in <QuickPlay>\\dats\\MediaPanelCfg.ini.
 
 The QP system -> ES short name assignment comes from the central table
-system_mapping.csv in the tools folder. Only systems in dats\\systems.dat are used.
+<QuickPlay>\\dats\\system_mapping.csv. Only systems in dats\\systems.dat are used.
 
 Systems that already have another existing system image are only changed if you
 answer Y to the question. Before writing, MediaPanelCfg.ini is backed up to
@@ -40,7 +40,7 @@ except ImportError:
 THEME = "linear-es-de"
 BACKGROUND = (0xC8, 0xC8, 0xC8)          # grey background behind transparent parts
 TARGET_SUBDIR = os.path.join("images", "SysImages")
-SYSTEM_TABLE = "system_mapping.csv"   # central table in the tools folder
+SYSTEM_TABLE = "system_mapping.csv"   # central table in <QuickPlay>\\dats
 MAPPING = "system_name_mapping.csv"   # older separate table (only if the central one is missing)
 EXTENSIONS = (".webp", ".png", ".jpg", ".jpeg")
 ENC = "latin-1"                          # QuickPlay config files are ANSI; latin-1 keeps every byte as it is
@@ -109,8 +109,9 @@ def safe_name(s):
     return re.sub(r'[<>:"/\\|?*]', "_", s).strip(" .") or "System"
 
 
-def read_mapping():
-    places = [(os.path.dirname(SCRIPTDIR), SYSTEM_TABLE), (SCRIPTDIR, MAPPING),
+def read_mapping(qp):
+    # until 4.8.0 beta 2 the table was in the tools folder
+    places = [(ci_child(qp, "dats") or os.path.join(qp, "dats"), SYSTEM_TABLE), (os.path.dirname(SCRIPTDIR), SYSTEM_TABLE), (SCRIPTDIR, MAPPING),
               (os.path.join(os.path.dirname(SCRIPTDIR), "Softlinks_QP_ES"), MAPPING)]
     for folder, name in places:
         p = ci_child(folder, name)
@@ -230,9 +231,9 @@ def main():
     art = find_systemart(esdir, args.theme)
     if not art:
         sys.exit("Theme pictures not found: %s\\themes\\%s\\system\\systemart" % (esdir, args.theme))
-    mapping, mpath = read_mapping()
+    mapping, mpath = read_mapping(qp)
     if not mapping:
-        sys.exit("%s not found in the tools folder" % SYSTEM_TABLE)
+        sys.exit("%s not found in %s\\dats" % (SYSTEM_TABLE, qp))
 
     dats = ci_child(qp, "dats")
     sysdat = ci_child(dats, "systems.dat")

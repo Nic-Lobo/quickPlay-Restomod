@@ -164,6 +164,7 @@ Type
       procedure CreateEmulators(path: string);
       procedure CreateMediaPanelCfg(path: string);
       procedure CreateTypeDat(path : string);
+      procedure CreateSystemMapping(path : string);
       Function ExtractModeToPath(Mode : TQPExtractDest) : String;
       Procedure HideShowCol(Directory : String);
       procedure LoadDimensions(Layout : Integer);
@@ -581,6 +582,34 @@ begin
   end;
 end;
 {-----------------------------------------------------------------------------}
+// dats\system_mapping.csv: QuickPlay system -> its names in other frontends and
+// scrapers, used by QuickPlay and the tools.  Until 4.8.0 beta 2 it was in the
+// tools folder: that file is taken over (it stays where it is), else the default.
+procedure TQPSettings.CreateSystemMapping(path : string);
+var
+  OldFile : String;
+  tmpStream : TResourceStream;
+begin
+  if not _AllowWrite then
+    Exit;
+
+  OldFile := Paths.AppDir + 'tools\system_mapping.csv';
+  if FileExists(OldFile) then
+  begin
+    Windows.CopyFile(PChar(OldFile), PChar(path), True);
+    Exit;
+  end;
+
+  tmpStream := TResourceStream.Create(HInstance, 'mapping_txt', 'TEXT');
+  try
+    tmpStream.SaveToFile(path);
+  finally
+    FreeAndNil(tmpStream);
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
 procedure TQPSettings.CreateTypeDat(path : string);
 var
   Types : Tstringlist;
@@ -1107,6 +1136,10 @@ begin
    //Check is the MediaPanelCfg.ini file exists, if it doesnt - create it
   if not fileexists(Paths.MediaPanelCfgFile) then
     CreateMediaPanelCfg(Paths.MediaPanelCfgFile);
+
+  //the table of the systems in other frontends (system_mapping.csv)
+  if not FileExists(Paths.CfgDir + 'system_mapping.csv') then
+    CreateSystemMapping(Paths.CfgDir + 'system_mapping.csv');
 
   //make sure the Data directory exists.
   if not DirectoryExists(Paths.ROMSDir) then

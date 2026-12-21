@@ -20,7 +20,7 @@ procedure LoadShortNames(Lst : TStrings);
 
 type
   // Detects the QuickPlay system from a folder name (a short name in
-  // tools\system_mapping.csv, all words of a system name, or
+  // dats\system_mapping.csv, all words of a system name, or
   // dats\SystemAliases.ini) and picks the emulator for a system
   // (the recommended EFind entry, else the first one).  Used by the
   // Multi-Directory Scan, Scan for ROMs (F8) and Add a ROM (F7).
@@ -268,7 +268,7 @@ end;
 {-----------------------------------------------------------------------------}
 
 // The folder names of the systems in another frontend: adds a line
-// system=short name for each line of tools\system_mapping.csv that has both
+// system=short name for each line of dats\system_mapping.csv that has both
 // (columns QP_name and ES_name).
 procedure LoadShortNames(Lst : TStrings);
 var
@@ -277,7 +277,7 @@ var
   FileName : String;
   i, ColName, ColShort : Integer;
 begin
-  FileName := MainFrm.Settings.Paths.AppDir + 'tools\system_mapping.csv';
+  FileName := MainFrm.Settings.Paths.CfgDir + 'system_mapping.csv';
   if not FileExists(FileName) then
     Exit;
   Lines := TStringList.Create;

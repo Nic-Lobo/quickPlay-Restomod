@@ -49,7 +49,8 @@ if (Get-Process -Name 'ES-DE' -ErrorAction SilentlyContinue) { Show-Message 'ES-
 # ---------- QuickPlay system -> ES-DE short name ----------
 $ESName = ''
 $MapFile = @(
-    (Join-Path $ScriptDir '..\system_mapping.csv'),          # central table in the tools folder
+    (Join-Path $ScriptDir '..\..\dats\system_mapping.csv'),  # central table in <QuickPlay>\dats
+    (Join-Path $ScriptDir '..\system_mapping.csv'),          # until 4.8.0 beta 2 in the tools folder
     (Join-Path $ScriptDir 'system_name_mapping.csv'),
     (Join-Path $ScriptDir '..\Softlinks_QP_ES\system_name_mapping.csv')
 ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1

@@ -108,8 +108,9 @@ Emulatoren, Media-Panel-Sektionen usw.). Gleiches gilt für Spieltypen und Sprac
   Unterpfad). QuickPlay kopiert beim Start fehlende nach `qp\tools` und überschreibt nie
   (`TQPSettings.CreateToolFiles`); die Kopien stehen in `.gitignore`.
 - `paths.ini` – gemeinsame lokale Pfade (`ESDir`, `MediaDir`, `LaunchBoxDir`, `QPDir`).
-- `system_mapping.csv` – zentrale Zuordnung QP-System → ES-DE, ScreenScraper, LaunchBox,
-  statt eigener Tabellen je Tool. Keine zusätzlichen Spalten ohne Rücksprache.
+- `dats\system_mapping.csv` (bis 4.8.0 beta 2 in `tools`) – zentrale Zuordnung QP-System →
+  ES-DE, ScreenScraper, LaunchBox, für QuickPlay und alle Tools (statt eigener Tabellen je Tool).
+  Vorgabe in `src\Defaults Resource\` (`mapping_txt`). Keine zusätzlichen Spalten ohne Rücksprache.
 - Mitgeliefert: `ESDE`, `Infoscraper_QP`, `missing_media`, `MixImages`, `Multiloader`,
   `Softlinks_QP_ES`, `SystemImages`, `ThemeSwitcher`, `WebSearch`, `Show Media Directory.bat`.
 - QuickPlay übergibt das gewählte Spiel über Variablen wie `%ROMDATA%`, `%GAMENAME%`,

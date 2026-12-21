@@ -22,7 +22,7 @@ CONTENTS
   systems_for_softlinks.txt    which QP folders are linked
   softlinks.ini                which ROM sets (No-Intro, TOSEC, Redump ...) are linked
                                or skipped
-  ..\system_mapping.csv        central table in the tools folder (used by all tools):
+  <QP>\dats\system_mapping.csv central table (used by QuickPlay and all tools):
                                QP system (column QP_name) -> ES short name (column ES_name);
                                systems without an ES counterpart have an empty ES_name
   <QP>\dats\MediaFolders.ini   [CurrentMediaFolders] media type = QP media folder,
@@ -79,7 +79,7 @@ c) Test / run:
 
 For each entry:
   1. First game line of the ROMData.dat -> emulator (field 6)
-     -> emulators.ini system= -> ..\system_mapping.csv -> ES_name
+     -> emulators.ini system= -> dats\system_mapping.csv -> ES_name
   2. ROM folder = folder of the ROM in the first game line (field 5)
      The set is found by its name in this path. softlinks.ini, section
      [ROMSets], says which sets are linked (1) or skipped (0); as delivered
