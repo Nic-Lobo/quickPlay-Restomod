@@ -50,13 +50,8 @@ if (-not $QPDir) {
     elseif ($grandParent -and (Test-Path -LiteralPath (Join-Path $grandParent 'dats\systems.dat'))) { $QPDir = $grandParent }
     else   { $QPDir = $ToolPaths['qpdir'] }
 }
-if (-not $Mapping) {
-    # central table <QuickPlay>\dats\system_mapping.csv; until 4.8.0 beta 2 in the tools
-    # folder, the old separate file only if both are missing
-    if ($QPDir) { $Mapping = Join-Path $QPDir 'dats\system_mapping.csv' }
-    if (-not $Mapping -or -not (Test-Path -LiteralPath $Mapping)) { $Mapping = Join-Path (Split-Path $ScriptDir -Parent) 'system_mapping.csv' }
-    if (-not (Test-Path -LiteralPath $Mapping)) { $Mapping = Join-Path $ScriptDir 'system_name_mapping.csv' }
-}
+# central table <QuickPlay>\dats\system_mapping.csv
+if (-not $Mapping -and $QPDir) { $Mapping = Join-Path $QPDir 'dats\system_mapping.csv' }
 
 $Log = New-Object System.Collections.Generic.List[string]
 function Out-Line([string]$Text = '', [string]$Colour = '') {
@@ -68,7 +63,7 @@ function Out-Line([string]$Text = '', [string]$Colour = '') {
 if (-not $QPDir) { throw 'QuickPlay folder not found. Put the script into <QuickPlay>\tools\Softlinks_QP_ES or set QPDir in paths.ini.' }
 $SysDat = Join-Path $QPDir 'dats\systems.dat'
 if (-not (Test-Path -LiteralPath $SysDat))  { throw "systems.dat not found: $SysDat" }
-if (-not (Test-Path -LiteralPath $Mapping)) { throw "mapping not found: $Mapping" }
+if (-not $Mapping -or -not (Test-Path -LiteralPath $Mapping)) { throw "mapping not found: $Mapping" }
 
 # systems.dat is ANSI
 $Systems = New-Object System.Collections.Generic.List[string]
@@ -82,8 +77,7 @@ foreach ($s in $Systems) { [void]$SysExact.Add($s) }
 $Rows = @(Import-Csv -LiteralPath $Mapping -Delimiter ';' -Encoding UTF8)
 $Column = 'QP_name'
 if ($Rows.Count -gt 0 -and -not ($Rows[0].PSObject.Properties.Name -contains 'QP_name')) {
-    if ($Rows[0].PSObject.Properties.Name -contains 'QP_neu') { $Column = 'QP_neu' }
-    else { throw 'Column QP_name is missing in the mapping.' }
+    throw 'Column QP_name is missing in the mapping.'
 }
 $CsvNames = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
 

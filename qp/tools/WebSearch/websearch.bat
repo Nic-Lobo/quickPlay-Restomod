@@ -4,7 +4,6 @@ rem Tool dialog: Supports Parameters on, parameters: "%%GAMENAME%%" "%%SYSTEM%%"
 rem   game and system  : "%%GAMENAME%%" "%%SYSTEM%%"
 rem   system only      : "" "%%SYSTEM%%"
 rem   with extra words : "%%GAMENAME%%" "%%SYSTEM%%" "moby"  (added at the end of the search)
-rem System names to search under another name: websearch_change_systems.csv
 rem PowerShell drops empty arguments, so only arguments with a value are passed.
 set ARGS=
 if not "%~1"=="" set ARGS=-Name "%~1"

@@ -583,22 +583,13 @@ begin
 end;
 {-----------------------------------------------------------------------------}
 // dats\system_mapping.csv: QuickPlay system -> its names in other frontends and
-// scrapers, used by QuickPlay and the tools.  Until 4.8.0 beta 2 it was in the
-// tools folder: that file is taken over (it stays where it is), else the default.
+// scrapers, used by QuickPlay and the tools.  Made from the default.
 procedure TQPSettings.CreateSystemMapping(path : string);
 var
-  OldFile : String;
   tmpStream : TResourceStream;
 begin
   if not _AllowWrite then
     Exit;
-
-  OldFile := Paths.AppDir + 'tools\system_mapping.csv';
-  if FileExists(OldFile) then
-  begin
-    Windows.CopyFile(PChar(OldFile), PChar(path), True);
-    Exit;
-  end;
 
   tmpStream := TResourceStream.Create(HInstance, 'mapping_txt', 'TEXT');
   try

@@ -41,7 +41,6 @@ THEME = "linear-es-de"
 BACKGROUND = (0xC8, 0xC8, 0xC8)          # grey background behind transparent parts
 TARGET_SUBDIR = os.path.join("images", "SysImages")
 SYSTEM_TABLE = "system_mapping.csv"   # central table in <QuickPlay>\\dats
-MAPPING = "system_name_mapping.csv"   # older separate table (only if the central one is missing)
 EXTENSIONS = (".webp", ".png", ".jpg", ".jpeg")
 ENC = "latin-1"                          # QuickPlay config files are ANSI; latin-1 keeps every byte as it is
 
@@ -110,21 +109,17 @@ def safe_name(s):
 
 
 def read_mapping(qp):
-    # until 4.8.0 beta 2 the table was in the tools folder
-    places = [(ci_child(qp, "dats") or os.path.join(qp, "dats"), SYSTEM_TABLE), (os.path.dirname(SCRIPTDIR), SYSTEM_TABLE), (SCRIPTDIR, MAPPING),
-              (os.path.join(os.path.dirname(SCRIPTDIR), "Softlinks_QP_ES"), MAPPING)]
-    for folder, name in places:
-        p = ci_child(folder, name)
-        if p:
-            es = {}
-            with open(p, "r", encoding="utf-8-sig", newline="") as f:
-                for z in csv.DictReader(f, delimiter=";"):
-                    n = (z.get("QP_name") or z.get("QP_neu") or "").strip()
-                    e = (z.get("ES_name") or "").strip()
-                    if n and e:
-                        es[n.lower()] = e
-            return es, p
-    return {}, None
+    p = ci_child(ci_child(qp, "dats") or os.path.join(qp, "dats"), SYSTEM_TABLE)
+    if not p:
+        return {}, None
+    es = {}
+    with open(p, "r", encoding="utf-8-sig", newline="") as f:
+        for z in csv.DictReader(f, delimiter=";"):
+            n = (z.get("QP_name") or "").strip()
+            e = (z.get("ES_name") or "").strip()
+            if n and e:
+                es[n.lower()] = e
+    return es, p
 
 
 def find_systemart(esdir, theme):

@@ -44,8 +44,6 @@ PATHS_FILE = "paths.ini"
 SYSTEM_TABLE = "system_mapping.csv"              # central table in <QuickPlay>\\dats (QuickPlay and all tools):
                                                  # QP system -> ES short name, ScreenScraper ID, LaunchBox platform
 SSID_COLUMNS = ("QP_name", "ES_name", "SS_ID", "SS_name", "LB_platform", "Source")
-MAPPING = "system_name_mapping.csv"              # older separate tables (only if the central one is missing)
-SS_IDS = "ScreenScraper_IDs.csv"
 TEMPLATE = "fill_quickplay.py"
 SETTINGS_FILE = "infoscraper.ini"                   # login data + GUI settings (written by infoscraper_gui.py)
 WORK_STATE = "_work.json"                        # what a work folder belongs to (for the GUI)
@@ -235,16 +233,6 @@ def read_systems(qp):
         return []
 
 
-def search_file(name):
-    places = [SCRIPTDIR, os.path.join(os.path.dirname(SCRIPTDIR), "Softlinks_QP_ES"),
-              os.path.join(QPDIR, "Softlinks_QP_ES")]
-    for folder in places:
-        p = ci_child(folder, name)
-        if p:
-            return p
-    return None
-
-
 def default_table():
     """Place of the central table: <QuickPlay>\\dats\\system_mapping.csv."""
     qp = QPDIR or find_qp("")
@@ -254,19 +242,13 @@ def default_table():
 
 
 def system_table():
-    """Path of the central system_mapping.csv in <QuickPlay>\\dats (until 4.8.0 beta 2 in the
-    tools folder), or None."""
-    if os.path.isfile(default_table()):
-        return default_table()
-    for folder in (os.path.dirname(SCRIPTDIR), SCRIPTDIR):
-        p = ci_child(folder, SYSTEM_TABLE)
-        if p:
-            return p
-    return None
+    """Path of the central system_mapping.csv in <QuickPlay>\\dats, or None."""
+    p = default_table()
+    return p if os.path.isfile(p) else None
 
 
 def read_mapping():
-    path = system_table() or search_file(MAPPING)
+    path = system_table()
     es = {}
     if not path:
         return es, None
@@ -275,12 +257,9 @@ def read_mapping():
             e = (z.get("ES_name") or "").strip()
             if not e:
                 continue
-            new = (z.get("QP_name") or z.get("QP_neu") or "").strip()   # QP_neu: older column name
-            old = (z.get("QP_alt") or "").strip()
-            if new:
-                es[new] = e
-            if old:
-                es.setdefault(old, e)
+            name = (z.get("QP_name") or "").strip()
+            if name:
+                es[name] = e
     return es, path
 
 
@@ -316,8 +295,8 @@ def read_ssids():
 
 
 def ssid_table_path():
-    """Table the IDs are read from / written to: the central one, else the old ScreenScraper_IDs.csv."""
-    return system_table() or ci_child(SCRIPTDIR, SS_IDS) or default_table()
+    """Table the IDs are read from / written to: the central one."""
+    return default_table()
 
 
 def read_ssid_rows(path=None):

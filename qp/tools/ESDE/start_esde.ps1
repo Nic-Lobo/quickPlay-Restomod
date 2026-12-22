@@ -48,17 +48,10 @@ if (Get-Process -Name 'ES-DE' -ErrorAction SilentlyContinue) { Show-Message 'ES-
 
 # ---------- QuickPlay system -> ES-DE short name ----------
 $ESName = ''
-$MapFile = @(
-    (Join-Path $ScriptDir '..\..\dats\system_mapping.csv'),  # central table in <QuickPlay>\dats
-    (Join-Path $ScriptDir '..\system_mapping.csv'),          # until 4.8.0 beta 2 in the tools folder
-    (Join-Path $ScriptDir 'system_name_mapping.csv'),
-    (Join-Path $ScriptDir '..\Softlinks_QP_ES\system_name_mapping.csv')
-) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-if ($System -and $MapFile) {
+$MapFile = Join-Path $ScriptDir '..\..\dats\system_mapping.csv'   # central table in <QuickPlay>\dats
+if ($System -and (Test-Path -LiteralPath $MapFile)) {
     foreach ($row in (Import-Csv -LiteralPath $MapFile -Delimiter ';' -Encoding UTF8)) {
-        # QP_name; QP_neu / QP_alt: column names of older versions of the file
-        if ((("" + $row.QP_name).Trim() -ieq $System.Trim()) -or (("" + $row.QP_neu).Trim() -ieq $System.Trim()) -or
-            (("" + $row.QP_alt).Trim() -ieq $System.Trim())) {
+        if (("" + $row.QP_name).Trim() -ieq $System.Trim()) {
             $ESName = ("" + $row.ES_name).Trim()
             if ($ESName) { break }
         }

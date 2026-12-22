@@ -116,13 +116,8 @@ if (-not $QPDir) {
     elseif ($grandParent -and (Test-Path -LiteralPath (Join-Path $grandParent 'dats\emulators.ini'))) { $QPDir = $grandParent }
     else   { $QPDir = $ToolPaths['qpdir'] }
 }
-if (-not $Mapping) {
-    # central table <QuickPlay>\dats\system_mapping.csv; until 4.8.0 beta 2 in the tools
-    # folder, the old separate file only if both are missing
-    if ($QPDir) { $Mapping = Join-Path $QPDir 'dats\system_mapping.csv' }
-    if (-not $Mapping -or -not (Test-Path -LiteralPath $Mapping)) { $Mapping = Join-Path (Split-Path $ScriptDir -Parent) 'system_mapping.csv' }
-    if (-not (Test-Path -LiteralPath $Mapping)) { $Mapping = Join-Path $ScriptDir 'system_name_mapping.csv' }
-}
+# central table <QuickPlay>\dats\system_mapping.csv
+if (-not $Mapping -and $QPDir) { $Mapping = Join-Path $QPDir 'dats\system_mapping.csv' }
 
 $Stamp   = Get-Date -Format 'yyyyMMdd_HHmmss'
 $Mode    = if ($Run) { 'RUN' } else { 'TEST' }
@@ -188,7 +183,6 @@ foreach ($z in [System.IO.File]::ReadAllLines($EmuIni, $Latin1)) {
 $SysES = @{}
 foreach ($z in (Import-Csv -LiteralPath $Mapping -Delimiter ';' -Encoding UTF8)) {
     $n = ("" + $z.QP_name).Trim(); $e = ("" + $z.ES_name).Trim()
-    if (-not $n) { $n = ("" + $z.QP_neu).Trim() }   # older column name
     if ($n -and $e) { $SysES[$n] = $e }
 }
 

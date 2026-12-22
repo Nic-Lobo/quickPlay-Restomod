@@ -24,9 +24,10 @@ Since 4.8.0 beta 2
 * Multi-Directory Scan: folders with the short system names of another
   frontend (column ES_name in dats\system_mapping.csv) get their system,
   also with F7 and F8.  New option "Skip empty ROM folders"
-* system_mapping.csv moved from tools to dats: QuickPlay uses it too.  An
-  existing tools\system_mapping.csv is taken over at the first start (it
-  stays in tools, but is no longer used)
+* system_mapping.csv moved from tools to dats: QuickPlay uses it too.  Own
+  changes in tools\system_mapping.csv are not taken over
+* WebSearch: the table websearch_change_systems.csv is gone, the search
+  uses the QuickPlay system name
 * Core File Editor, Rename...: also changes the system in dats\system_mapping.csv
   and dats\SystemAliases.ini
 * Media Folders: the choice is only about the names of the folders ("Frontend":
