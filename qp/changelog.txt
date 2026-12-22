@@ -1,4 +1,4 @@
-Since 4.8.0 beta 2
+QuickPlay 4.8.0 beta 3 - Restomod Edition (NL Fork)
 
 * Media Folders (Utilities menu and step 3 of the welcome wizard): the
   names of the media folders are set in one place and used by Populate,
@@ -42,6 +42,18 @@ Since 4.8.0 beta 2
   tools\defaults and are only copied if they are missing: updating does
   not reset them
 
+QuickPlay 4.8.0 beta 2 - Restomod Edition (NL Fork)
+
+* Card View: games as cards with pictures (View -> Card View, Ctrl+K),
+  switch between list and cards
+* VCL style support (dark mode, Carbon style included): dark scroll bars,
+  splitters and text fields
+* New tool Theme Switcher: presets for colours, fonts, background tiles
+  and style of the lists and the media panel
+* New tool Infoscraper QP: fills ROMData.dat and History.dat with
+  ScreenScraper info (with GUI)
+* MixImages: layout editor
+* Many small fixes
 
 QuickPlay 4.8.0 beta 1 - Restomod Edition (NL Fork)
 
