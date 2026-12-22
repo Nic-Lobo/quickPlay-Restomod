@@ -29,6 +29,8 @@ Since 4.8.0 beta 2
   stays in tools, but is no longer used)
 * Core File Editor, Rename...: also changes the system in dats\system_mapping.csv
   and dats\SystemAliases.ini
+* Media Folders: the choice is only about the names of the folders ("Frontend":
+  named like the frontend, also for own folders); "Link" can be set for all
 * Card View: the box for the picture shows the names of the tabs; the choice
   stays when a media folder gets another name.  Games without this picture:
   SearchOrder in dats\CardView.ini (was fixed)

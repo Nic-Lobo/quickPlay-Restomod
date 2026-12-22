@@ -894,22 +894,18 @@ begin
   ClientWidth := W + 2 * Margin;
 
   Y := Margin;
-  AddHead('Where is your media?', 0, W);
+  AddHead('How are your media folders named?', 0, W);
   Inc(Y, Unit1 * 7 div 4);
-  AddLabel(Self, 'In your own folders: choose QuickPlay or Custom.  The tool Softlinks can link the ' +
-           'ticked folders into another frontend.', Margin, Y, W, 2);
-  Inc(Y, Unit1 * 3);
-  AddLabel(Self, 'In the folders of another frontend: choose Frontend.  The paths in QuickPlay point ' +
-           'to its folders, no links are needed.', Margin, Y, W, 2);
-  Inc(Y, Unit1 * 7 div 2);
   AddLabel(Self, 'Used by Populate (Media Panel Options, path configuration), the Card View, the ' +
            'manual icon and the tools Softlinks, Missing Media and MixImages.',
            Margin, Y, W, 2);
-  Inc(Y, Unit1 * 4);
+  Inc(Y, Unit1 * 3);
+  AddLabel(Self, 'The base folder of your media (MediaDir) is set in tools\paths.ini (for the tools).', Margin, Y, W, 1);
+  Inc(Y, Unit1 * 3);
 
-  FRadQP := AddRadio('&QuickPlay: own folders, named like the tabs');
-  FRadCustom := AddRadio('&Custom: own folders, own names');
-  FRadFrontend := AddRadio('&Frontend: use the folders of the frontend selected below');
+  FRadQP := AddRadio('&QuickPlay: named like the tabs');
+  FRadCustom := AddRadio('&Custom: your own names');
+  FRadFrontend := AddRadio('&Frontend: named like the frontend selected below');
   Inc(Y, Unit1 div 2);
 
   HeadTop := Y;
@@ -968,13 +964,14 @@ begin
   FCmbFrontend.OnChange := FrontendChange;
   FCmbFrontend.TabOrder := Box.TabOrder;
 
-  Lbl := AddLabel(Self, 'Link: used by the tool Softlinks.  The other frontend can write into linked ' +
-                  'folders, e.g. overwrite your mix images.' + #13#10 +
+  Lbl := AddLabel(Self, 'Link: used by the tool Softlinks.  Not needed if QuickPlay uses the folders of ' +
+                  'the frontend itself: Softlinks sees that and changes nothing.  The other frontend ' +
+                  'can write into linked folders, e.g. overwrite your mix images.' + #13#10 +
                   'Empty folder: the type is not used.  Only the settings are saved: folders on ' +
                   'disk, links and paths in the media panel are not changed.',
-                  Margin, Y + 4, W, 4);
+                  Margin, Y + 4, W, 5);
   Lbl.Font.Color := clGrayText;
-  Inc(Y, Unit1 * 13 div 2);
+  Inc(Y, Unit1 * 8);
 
   Btn := TButton.Create(Self);
   Btn.Parent := Self;
@@ -1003,7 +1000,6 @@ begin
     begin
       FEdits[i].Text := Names[i];
       FEdits[i].Enabled := CanEdit;
-      FLinks[i].Enabled := not FRadFrontend.Checked;   //no links needed there
     end;
   finally
     FShowing := False;

@@ -108,8 +108,8 @@ begin
   Info.WordWrap := True;
   Info.SetBounds(lblROMText.Left, lblROMText.Top, lblROMText.Width, lblROMText.Height);
   Info.Caption := 'Screenshots, boxes and other media are kept in one folder per type.  ' +
-    'Choose whether you have your own folders or use the ones of another frontend, ' +
-    'how they are named and in which tab they are shown.' + #13#10#13#10 +
+    'Choose how the folders are named (like the tabs, like another frontend, or your own ' +
+    'names) and in which tab they are shown.' + #13#10#13#10 +
     'Populate (Media Panel Options) and the bundled tools use these names.  You can change them later ' +
     'with ''Utilities/Media Folders''.';
 
