@@ -310,7 +310,7 @@ const
     (0, 4, 11, 10, 9, 2, 7, 12, 5, 13, 8, 3, 1, 6, 14);
   DEF_WIN_LEFT = 364;
   DEF_WIN_TOP = 156;
-  DEF_WIN_WIDTH = 1704;
+  DEF_WIN_WIDTH = 1671;
   DEF_WIN_HEIGHT = 1125;
 
 
@@ -700,8 +700,8 @@ begin
   //create sensible defaults for the type of layout sent in.
   Case Layout of
     qpwNormal :       begin
-                        // Restomod defaults (window 1704 x 1125)
-                        Defaults[0] := 753;    // ImgHorz
+                        // Restomod defaults (window 1671 x 1125)
+                        Defaults[0] := 649;    // ImgHorz
                         Defaults[1] := 1047;   // ImgVert
                         Defaults[2] := 287;    // DirHorz
                         Defaults[3] := 1047;   // DirVert

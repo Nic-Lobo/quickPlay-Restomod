@@ -1911,7 +1911,7 @@ begin
 
   Context.Values['GAMENAME'] := ROM.Name;
 
-  //the system of the game's emulator, eg 'Atari 7800 ProSystem'
+  //the system of the game's emulator, eg 'Atari 7800'
   Emu := EmuList.GetEmuForROM(ROM);
   if Emu <> nil then
     Context.Values['SYSTEM'] := Emu.System;

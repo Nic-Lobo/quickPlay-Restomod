@@ -108,7 +108,7 @@ const
     'Video Technology CreatiVision', 'Tangerine Oric-1', 'Tomy Tutor', 'Mattel Electronics Aquarius',
     'Apple Lisa', 'Apple Lisa2');
   MAME_SYS_NEW : array[0..29] of String = (
-    'Acorn Computers BBC Micro', 'Atari 800', 'Atari 7800 ProSystem', 'Bally Astrocade',
+    'Acorn Computers BBC Micro', 'Atari 800', 'Atari 7800', 'Bally Astrocade',
     'Bit Corporation Gamate', 'Casio PV-1000', 'Commodore Plus/4', 'Commodore 64', 'Dragon Data Dragon 32',
     'Emerson Arcadia 2001', 'Funtech Super A''Can', 'Creatronic Mega Duck',
     'NEC PC Engine', 'Nintendo Family Computer', 'Nintendo Entertainment System', 'Nintendo Pok'#$E9'mon Mini',
