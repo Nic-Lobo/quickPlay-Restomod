@@ -35,6 +35,7 @@ import os
 import re
 import shutil
 import sys
+import unicodedata
 
 # =============================================================== SETTINGS
 # Local paths are set in paths.ini in the tools root folder (the folder above this script):
@@ -231,6 +232,24 @@ def read_systems(qp):
             return [z.strip() for z in f if z.strip()]
     except OSError:
         return []
+
+
+def read_aliases(qp):
+    """{folder name (see plain_words): QP system} of <QP>\\dats\\SystemAliases.ini."""
+    p = os.path.join(ci_child(qp, "dats") or os.path.join(qp, "dats"), "SystemAliases.ini")
+    aliases = {}
+    try:
+        with open(p, "r", encoding="cp1252", errors="replace") as f:
+            for z in f:
+                z = z.strip()
+                if z.startswith((";", "[")) or "=" not in z:
+                    continue
+                name, system = z.split("=", 1)
+                if plain_words(name) and system.strip():
+                    aliases[plain_words(name)] = system.strip()
+    except OSError:
+        pass
+    return aliases
 
 
 def default_table():
@@ -638,18 +657,10 @@ def name_words(name):
             and not re.fullmatch(r"[\-.,]+", w)]
 
 
-def starts_with_words(name, prefix):
-    """True if the words of name begin with the words of prefix ('goodgen' fits 'GoodGEN_300_GM_V1',
-    'goodgb' does not fit 'GoodGBA_314')."""
-    n, p = words_of(name), words_of(prefix)
-    return bool(p) and (n == p or n.startswith(p + " "))
-
-
-def path_set(romdir, systems, history_names=()):
+def path_set(romdir, systems):
     """Set folder of a ROM path: going up from the ROM folder, the first folder whose name contains
-    a word of systems.dat ('CD', 'Game', 'Games', 'ROM', 'ROMs' do not count); if there is none, the first folder
-    whose first word is the beginning of a history folder. Returns (folder name, system name of
-    systems.dat that is contained in it - the longest - or '')."""
+    a word of systems.dat ('CD', 'Game', 'Games', 'ROM', 'ROMs' do not count). Returns (folder name,
+    system name of systems.dat that is contained in it - the longest - or '')."""
     sys_words = set()
     for s in systems or []:
         sys_words.update(words_of(s).split())
@@ -660,12 +671,6 @@ def path_set(romdir, systems, history_names=()):
         if any(w in sys_words for w in words_of(part).split()):
             chosen = part
             break
-    if not chosen:
-        for part in reversed(parts):
-            w = name_words(part)
-            if w and any(starts_with_words(h, w[0]) for h in history_names):
-                chosen = part
-                break
     system = ""
     if chosen:
         padded = " %s " % words_of(" ".join(name_words(chosen)))
@@ -682,51 +687,45 @@ def contains_system(padded, system):
     return bool(w) and re.search(r" %s " % " ?".join(re.escape(x) for x in w), padded) is not None
 
 
-def ends_with_system(name, system, systems):
-    """True if the folder name ends with the system and not with another, longer system
-    ('No-Intro Sega Genesis 32X' does not end with 'Sega Genesis')."""
-    n, s = norm(name), norm(system)                 # 'GameBoy' = 'Game Boy'
-    if not s or not n.endswith(s):
-        return False
-    for o in systems or []:
-        o = norm(o)
-        if len(o) > len(s) and o.endswith(s) and n.endswith(o):
-            return False
-    return True
+def plain_words(s):
+    """Lower case, without accents, only letters and digits: 'No-Intro' -> 'no intro'."""
+    s = unicodedata.normalize("NFD", (s or "").lower())
+    return words_of("".join(c for c in s if not unicodedata.combining(c)))
 
 
-def find_history_by_path(found, romdir, systems, qp_system=""):
-    """History folder by the set folder of the ROM path (see path_set):
-    with a system name in it: the history folder starts with its first word and ends with the
-    system (the QP system of the list); without: it starts with the first word (folders that end
-    with another system of systems.dat do not count), one more word is added while several fit;
-    if still several fit, those that end with the QP system.
-    Returns (folders, True if a system name was in the set folder)."""
-    names = [os.path.basename(f) for f in found]
-    chosen, system = path_set(romdir, systems, names)
-    words = name_words(chosen)
-    if not words:
-        return [], False
-    cands = [f for f in found if starts_with_words(os.path.basename(f), words[0])]
-    if system:
-        return [f for f in cands if ends_with_system(os.path.basename(f), qp_system or system, systems)], True
-    # a folder that ends with another system of systems.dat is not one for this list,
-    # even if it is the only one ('No-Intro Nintendo DS' for 'Nintendo Game Boy')
-    if qp_system:
-        cands = [f for f in cands if ends_with_system(os.path.basename(f), qp_system, systems)
-                 or not any(ends_with_system(os.path.basename(f), o, systems)
-                            for o in systems or [] if norm(o) != norm(qp_system))]
-    k = 1
-    while len(cands) > 1 and k < len(words):
-        k += 1
-        more = [f for f in cands if starts_with_words(os.path.basename(f), " ".join(words[:k]))]
-        if not more:
-            break
-        cands = more
-    if len(cands) > 1:
-        # still several (e.g. all "TOSEC ..." folders): only those that end with the QP system
-        cands = [f for f in cands if qp_system and ends_with_system(os.path.basename(f), qp_system, systems)]
-    return cands, False
+def detect_system(name, systems, mapping, aliases):
+    """QP system of a folder name (or ''). The same rules as in the Multi-Directory Scan of
+    QuickPlay (TQPSystemDetector.DetectSystem in src\\uEmuUtils.pas) - keep both in step:
+    ES name of the central table, exact alias, all words of a system name (most words win),
+    a single word that is an alias, a name that starts with an alias."""
+    n = plain_words(name)
+    if not n:
+        return ""
+    for system, es in mapping.items():
+        if es.lower() == name.strip().lower() and system in systems:
+            return system
+    if n in aliases:
+        return aliases[n]
+    words = n.split()
+    best, best_key = "", (0, 0)
+    for system in systems:
+        sw = plain_words(system).split()
+        i = 0
+        while i < len(sw):
+            if sw[i] in words:
+                i += 1
+            elif i + 1 < len(sw) and sw[i] + sw[i + 1] in words:     # 'Gameboy' = 'Game Boy'
+                i += 2
+            else:
+                break
+        if sw and i >= len(sw) and (len(sw), len(system)) > best_key:
+            best, best_key = system, (len(sw), len(system))
+    if best:
+        return best
+    found = [w for w in words if len(w) >= 3 and w in aliases]
+    if not found:
+        found = [a for a in aliases if n.startswith(a + " ")]
+    return aliases[max(found, key=len)] if found else ""
 
 
 def new_history_name(romdir, systems, set_name, qp_system):
@@ -742,11 +741,10 @@ def new_history_name(romdir, systems, set_name, qp_system):
     return ("%s %s" % (set_name, qp_system)).strip()
 
 
-def find_history(qp, entry, qp_system, set_name="", systems=None, romdir=""):
+def find_history(qp, entry, qp_system, set_name="", systems=None, mapping=None):
     """Returns (folder|None, kind, candidates, how).
-    kind: 'exact' | 'similar' (one folder by the ROM path) | 'ambiguous' | 'none'
-    how : 'exact' | 'path_system' (ROM path, start + system) | 'path_start' (ROM path, start of
-          the name) | ''"""
+    kind: 'exact' | 'similar' (one folder with the system and set of the list) | 'ambiguous' | 'none'
+    how : 'exact' | 'system' (system and set of the folder name) | ''"""
     hroot = ci_child(qp, "history")
     if not hroot or not os.path.isdir(hroot):
         return None, "none", [], ""
@@ -769,13 +767,14 @@ def find_history(qp, entry, qp_system, set_name="", systems=None, romdir=""):
             continue
         if root != hroot and any(d.lower() == "history.dat" for d in files):
             found.append(root)
-    # by the ROM path (set folder, see find_history_by_path)
-    by_path, with_system = find_history_by_path(found, romdir, systems, qp_system) if romdir else ([], False)
-    how = "path_system" if with_system else "path_start"
-    if len(by_path) == 1:
-        return by_path[0], "similar", by_path, how
-    if by_path:
-        return None, "ambiguous", sorted(by_path)[:8], how
+    # the folders whose name has the system and the set (Good, No-Intro ...) of the list
+    aliases = read_aliases(qp)
+    cands = [f for f in found if find_set(os.path.basename(f)) == set_name and
+             norm(detect_system(os.path.basename(f), systems or [], mapping or {}, aliases)) == norm(qp_system)]
+    if len(cands) == 1:
+        return cands[0], "similar", cands, "system"
+    if cands:
+        return None, "ambiguous", sorted(cands)[:8], "system"
     return None, "none", [], ""
 
 
@@ -921,7 +920,7 @@ def analyse_entry(ctx, entry, qp_system, wname=None):
     info["launchbox"] = find_launchbox(ctx.lb, info["lb_platform"]) if ctx.lb else None
     info["lb_db"] = bool(ctx.lb and launchbox_db_path(ctx.lb))
     hdir, kind, candidates, how = find_history(ctx.qp, entry, qp_system, info["set"], ctx.systems,
-                                          info["romdir"])
+                                               ctx.mapping)
     info["history_dir"], info["history_kind"], info["history_candidates"] = hdir, kind, candidates
     info["history_how"] = how
     new_name = new_history_name(info["romdir"], ctx.systems, info["set"], qp_system)
@@ -1329,7 +1328,7 @@ def main():
             log("  History      : %s  (name matches)" % hdir)
         elif kind in ("similar", "ambiguous"):
             if kind == "similar":
-                log("  History      : %s  (found by the ROM path - please confirm)" % hdir)
+                log("  History      : %s  (found by system and set - please confirm)" % hdir)
             else:
                 log("  History      : several possible folders:")
                 for i, k in enumerate(candidates, 1):

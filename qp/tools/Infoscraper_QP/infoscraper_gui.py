@@ -586,7 +586,7 @@ class ScrapingApp:
     def history_changed(self, kind=None, user=False):
         """Hint above the dropdown:
         grey  : exact name, or a folder chosen by hand
-        yellow: found by the ROM path (start + system / start of the name), or a new folder
+        yellow: found by system and set of the folder name, or a new folder
         red   : several folders to choose from, or the work folder was prepared with
                 another folder and has results"""
         info = self.info or {}
@@ -602,11 +602,8 @@ class ScrapingApp:
             if not hdir:
                 text, colour = ("New folder - it is created when copying back; assign it to the "
                                 "system in QuickPlay."), AMBER
-            elif suggested and how == "path_system":
-                text, colour = "Found by the ROM path (start + system) - please check.  " + count, AMBER
-            elif suggested and how == "path_start":
-                text, colour = ("Found by the beginning of the ROM folder name - please check.  "
-                                + count), AMBER
+            elif suggested and how == "system":
+                text, colour = "Found by system and set of the folder name - please check.  " + count, AMBER
             else:
                 text, colour = count, GREY
             prepared = self.prepared_history()

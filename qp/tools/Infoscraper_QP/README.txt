@@ -28,9 +28,9 @@ FROM QUICKPLAY (Tools tab) - THE WINDOW
     Settings   Source: local files only / local files + ScreenScraper / ScreenScraper only
                (default: local files only; saved when the window closes. Without local
                data in the work folder it is prepared again before scraping). History folder (found by
-               name or by the ROM path, or a new folder) and what to do with an existing
+               name or by system and set, or a new folder) and what to do with an existing
                History.dat: merge or new. The hint above the history folder: grey = exact
-               name or chosen by hand, orange = found by the ROM path or a new folder,
+               name or chosen by hand, orange = found by system and set or a new folder,
                red = several folders / results that were not copied back.
                "Rename folder..." gives a NEW history folder another name (an existing one
                is not renamed - it is assigned to the system in QuickPlay).
@@ -114,18 +114,13 @@ HOW THE SYSTEM IS FOUND
 HISTORY FOLDER (QP\history\...)
   1. The same name as "<set> <QP system name>", the list entry, its last part, the QP system name
      or the name without the year, and the folder contains a History.dat -> "name matches", used without asking.
-  2. Otherwise by the ROM path: going up from the ROM folder, the first folder whose name contains
-     a word of systems.dat ("CD", "Game", "Games", "ROM", "ROMs" do not count) is the set folder; if there is
-     none, the first folder whose first word is the beginning of a history folder.
-     - The system name of systems.dat is in it (e.g. "No-Intro Sega Genesis (20260221)"):
-       the history folder must start with its first word ("No-Intro") and end with the system
-       ("No-Intro Sega Genesis 32X" does not fit "Sega Genesis").
-     - No system name in it (e.g. "GoodGen 3.0 Goodmerged"): the history folder must start with
-       its first word ("GoodGen" -> "GoodGEN_300_GM_V1"); if several fit, the next word is added;
-       if still several fit, those that end with the system.
-     Dates in brackets and version numbers like 3.0 are ignored.
+  2. Otherwise by system and set: the folder whose name has the system of the list and the same set
+     as the ROM path (Good, No-Intro, TOSEC, Redump or none of them). The system is detected from the
+     folder name as in the Multi-Directory Scan of QuickPlay: dats\system_mapping.csv, systems.dat and
+     dats\SystemAliases.ini. If a folder is not found, add a line there, e.g.
+     bbc=Acorn Computers BBC Micro  (finds "Tosec Acorn BBC").
      One match: preselected (console: question Y/N). Several: choose (console: by number).
-     Folders with other names (e.g. old GoodTools folders like GoodGEN_300_GM_V1): window,
+     Folders for another system (e.g. GoodGEN_300_GM_V1 also has the 32X games): window,
      "Choose folder..." next to the history folder.
   3. Nothing found (or N): new folder named after the set folder up to the system name
      ("No-Intro Sega Genesis (20260221)" -> "No-Intro Sega Genesis"), else <set> <QP system name>. The set is read from the ROM path as for the softlinks
