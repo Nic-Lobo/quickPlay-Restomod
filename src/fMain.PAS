@@ -6191,6 +6191,13 @@ begin
         TimerAutoMove.Enabled := False;
         SetupROMSFolder(CurFol, Node);
         VTRoms.Update;  //the ROM list of the folder too, see above
+        //the cards instead of it.  Without 'Skip slow images' (Appearance
+        //Options -> Media Panel) with their pictures, up to SlowMediaMs
+        if (_CardView <> nil) and _CardView.Active then
+          if Settings.MediaScrollImages = 1 then
+            _CardView.Update
+          else
+            _CardView.DrawWithImages(SlowMediaMs);
 
         if _MediaSearch.DefaultFolderImg = jfiQPLogo then
           _MediaSearch.BuildPageControl(nil, nil, nil)

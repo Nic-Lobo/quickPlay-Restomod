@@ -144,6 +144,7 @@ type
     procedure Layout;
     procedure UpdateBar;
     procedure SetTopY(Value : Integer);
+    function VisibleImagesLoaded : Boolean;
     function Cols : Integer;
     function RowHeight : Integer;
     function ContentHeight : Integer;
@@ -196,6 +197,9 @@ type
     procedure AddToMenu(Menu : TMenuItem; Index : Integer);
     //the list was filtered or sorted: the cards follow
     procedure ListChanged;
+    //draw the cards now (another folder with a held key), waiting up to MaxMs
+    //for the pictures of the cards that can be seen
+    procedure DrawWithImages(MaxMs : Cardinal);
     //focus the cards if they are shown, else the ROM list
     procedure FocusList;
     //a step from the game controller (VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT,
@@ -852,6 +856,42 @@ begin
   FDirty := True;
   if FActive then
     Invalidate;
+end;
+
+procedure TQPCardView.DrawWithImages(MaxMs : Cardinal);
+var
+  Start : UInt64;
+begin
+  if not FActive or not HandleAllocated then
+    Exit;
+  //Windows only draws when no key is waiting
+  Update;   //(Paint asks the loader for the pictures)
+  //the loader hands its pictures over through TThread.Queue (ImageArrived)
+  Start := GetTickCount64;
+  while not VisibleImagesLoaded and (GetTickCount64 - Start < MaxMs) do
+    CheckSynchronize(5);
+  Update;
+end;
+
+function TQPCardView.VisibleImagesLoaded : Boolean;
+var
+  First, Last, i : Integer;
+  Key : String;
+begin
+  Result := True;
+  if (FVT = nil) or (FCache = nil) or (FCount = 0) or (RowHeight <= 0) then
+    Exit;
+  //the cards that can be seen, as in Paint
+  First := (FTopY div RowHeight) * Cols;
+  Last := ((FTopY + ClientHeight) div RowHeight + 1) * Cols - 1;
+  if Last >= FCount then
+    Last := FCount - 1;
+  for i := First to Last do
+  begin
+    Key := CardKey(i);
+    if (Key <> '') and not FCache.ContainsKey(Key) then
+      Exit(False);
+  end;
 end;
 
 procedure TQPCardView.VTStructureChange(Sender : TBaseVirtualTree; Node : PVirtualNode;
