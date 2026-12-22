@@ -573,12 +573,104 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+// replaces OldName with NewName in the column ColName of a table with ';'
+// (UTF-8, first line = the column names).  Only that field of a line changes.
+// Result: number of lines changed.
+function RenameInTable(const FileName, ColName, OldName, NewName : String) : Integer;
+var
+  Lines, Cols : TStringList;
+  Col, i, k, P, Start, Len : Integer;
+  S : String;
+begin
+  Result := 0;
+  if not FileExists(FileName) then
+    Exit;
+  Lines := TStringList.Create;
+  Cols := TStringList.Create;
+  try
+    Lines.LoadFromFile(FileName, TEncoding.UTF8);
+    if Lines.Count = 0 then
+      Exit;
+    Cols.Delimiter := ';';
+    Cols.StrictDelimiter := True;
+    Cols.DelimitedText := StringReplace(Lines[0], #$FEFF, '', []);
+    Col := Cols.IndexOf(ColName);
+    if Col = -1 then
+      Exit;
+    for i := 1 to Lines.Count-1 do
+    begin
+      S := Lines[i];
+      //the field: after the Col-th ';' up to the next one
+      Start := 1;
+      k := 0;
+      P := 1;
+      while (k < Col) and (P <= Length(S)) do
+      begin
+        if S[P] = ';' then
+        begin
+          Inc(k);
+          Start := P + 1;
+        end;
+        Inc(P);
+      end;
+      if k < Col then
+        Continue;
+      Len := 0;
+      while (Start + Len <= Length(S)) and (S[Start + Len] <> ';') do
+        Inc(Len);
+      if SameText(Trim(Copy(S, Start, Len)), OldName) then
+      begin
+        Lines[i] := Copy(S, 1, Start - 1) + NewName + Copy(S, Start + Len, MaxInt);
+        Inc(Result);
+      end;
+    end;
+    if Result > 0 then
+      Lines.SaveToFile(FileName, TEncoding.UTF8);
+  finally
+    FreeAndNil(Cols);
+    FreeAndNil(Lines);
+  end;
+end;
+
+// the folder name aliases (name=system) of OldName get NewName.  Line by line,
+// so that the comments of the file stay.  Result: number of aliases changed.
+function RenameAliases(const FileName, OldName, NewName : String) : Integer;
+var
+  Lines : TStringList;
+  i, P : Integer;
+  S : String;
+begin
+  Result := 0;
+  if not FileExists(FileName) then
+    Exit;
+  Lines := TStringList.Create;
+  try
+    Lines.LoadFromFile(FileName, TEncoding.ANSI);
+    for i := 0 to Lines.Count-1 do
+    begin
+      S := Lines[i];
+      P := Pos('=', S);
+      if (P > 1) and (Copy(TrimLeft(S), 1, 1) <> ';') and
+         SameText(Trim(Copy(S, P + 1, MaxInt)), OldName) then
+      begin
+        Lines[i] := Copy(S, 1, P) + NewName;
+        Inc(Result);
+      end;
+    end;
+    if Result > 0 then
+      Lines.SaveToFile(FileName, TEncoding.ANSI);
+  finally
+    FreeAndNil(Lines);
+  end;
+end;
+
 // renames a system in the emulators, the media panel settings, the system
-// file extensions and (if wanted) the EFind files.  systems.dat itself is
-// saved by the caller.  Returns a summary.
+// file extensions, the system table (system_mapping.csv), the folder name
+// aliases and (if wanted) the EFind files.  systems.dat itself is saved by the
+// caller.  Returns a summary.
 function TPrefForm.RenameSystem(const OldName, NewName : String) : String;
 var
-  i, nEmu, nMedia, nExt, nEFind : Integer;
+  i, nEmu, nMedia, nExt, nEFind, nTable, nAlias : Integer;
   MediaCfg : String;
   SR : TSearchRec;
   Ini : TMemIniFile;
@@ -611,6 +703,11 @@ begin
   //file extensions: [System]
   if RenameIniSection(MainFrm.Settings.Paths.SysFileExtFile, OldName, NewName) then
     Inc(nExt);
+
+  //the names of the system in other frontends and scrapers, and the folder names
+  nTable := RenameInTable(MainFrm.Settings.Paths.CfgDir + 'system_mapping.csv', 'QP_name',
+                          OldName, NewName);
+  nAlias := RenameAliases(MainFrm.Settings.Paths.CfgDir + 'SystemAliases.ini', OldName, NewName);
 
   //EFind files (templates for finding emulators): System=
   if MessageDlg('Also change the system in the EFind files (templates used by ''Find Emulators'')?',
@@ -645,8 +742,9 @@ begin
     end;
   end;
 
-  Result := Format('%d emulators, %d media panel sections, %d file extension sections and ' +
-                   '%d EFind entries changed.', [nEmu, nMedia, nExt, nEFind]);
+  Result := Format('%d emulators, %d media panel sections, %d file extension sections, ' +
+                   '%d lines of system_mapping.csv, %d folder aliases and %d EFind entries changed.',
+                   [nEmu, nMedia, nExt, nTable, nAlias, nEFind]);
 end;
 
 {-----------------------------------------------------------------------------}
@@ -744,7 +842,8 @@ begin
     end;
 
   if IsSystems then
-    Summary := 'The emulators, the media panel settings and the file extensions of this system are changed too.'
+    Summary := 'The emulators, the media panel settings, the file extensions, system_mapping.csv and ' +
+               'the folder aliases of this system are changed too.'
   else
     Summary := 'All games with this ' + What + ' in all ROM lists are changed too.';
   if MessageDlg('Rename "' + OldName + '" to "' + NewName + '"?' + #13#10#13#10 + Summary + #13#10 +
