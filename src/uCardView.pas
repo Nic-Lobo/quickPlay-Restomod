@@ -144,6 +144,7 @@ type
     procedure Layout;
     procedure UpdateBar;
     procedure SetTopY(Value : Integer);
+    function VisibleRange(out First, Last : Integer) : Boolean;
     function VisibleImagesLoaded : Boolean;
     function Cols : Integer;
     function RowHeight : Integer;
@@ -861,16 +862,39 @@ end;
 procedure TQPCardView.DrawWithImages(MaxMs : Cardinal);
 var
   Start : UInt64;
+  First, Last : Integer;
 begin
   if not FActive or not HandleAllocated then
     Exit;
-  //Windows only draws when no key is waiting
-  Update;   //(Paint asks the loader for the pictures)
-  //the loader hands its pictures over through TThread.Queue (ImageArrived)
+  //the pictures of the cards that can be seen are asked for first, so the
+  //cards are drawn once, with them (not empty first).  Not yet possible before
+  //the first Paint or after another card size: Paint sets that up.
+  EnsureItems;
+  Layout;
+  if (FCardW - 2 * PAD = FImageW) and (FPicH = FImageH) and VisibleRange(First, Last) then
+    RequestImages(First, Last)
+  else
+    Update;   //(Paint asks the loader for the pictures)
+  //the loader hands its pictures over through TThread.Queue (ImageArrived);
+  //Windows only draws when no key is waiting, so it is drawn here
   Start := GetTickCount64;
   while not VisibleImagesLoaded and (GetTickCount64 - Start < MaxMs) do
     CheckSynchronize(5);
   Update;
+end;
+
+//the cards that can be seen, as in Paint.  False: no cards
+function TQPCardView.VisibleRange(out First, Last : Integer) : Boolean;
+begin
+  First := 0;
+  Last := -1;
+  Result := (FVT <> nil) and (FCount > 0) and (RowHeight > 0);
+  if not Result then
+    Exit;
+  First := (FTopY div RowHeight) * Cols;
+  Last := ((FTopY + ClientHeight) div RowHeight + 1) * Cols - 1;
+  if Last >= FCount then
+    Last := FCount - 1;
 end;
 
 function TQPCardView.VisibleImagesLoaded : Boolean;
@@ -879,13 +903,8 @@ var
   Key : String;
 begin
   Result := True;
-  if (FVT = nil) or (FCache = nil) or (FCount = 0) or (RowHeight <= 0) then
+  if (FCache = nil) or not VisibleRange(First, Last) then
     Exit;
-  //the cards that can be seen, as in Paint
-  First := (FTopY div RowHeight) * Cols;
-  Last := ((FTopY + ClientHeight) div RowHeight + 1) * Cols - 1;
-  if Last >= FCount then
-    Last := FCount - 1;
   for i := First to Last do
   begin
     Key := CardKey(i);

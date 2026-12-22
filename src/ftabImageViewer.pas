@@ -196,6 +196,8 @@ begin
   //background around the image and the video (Appearance Options -> Media Panel)
   PanImageArea.ParentBackground := False;
   PanImageArea.Color := MainFrm.Settings.MediaBackColor;
+  //the next image at once, without the background in between
+  PanImageArea.DoubleBuffered := True;
   _Video.Color := MainFrm.Settings.MediaBackColor;
 
   ImageList.Clear;

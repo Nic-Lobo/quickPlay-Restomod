@@ -39,6 +39,9 @@ begin
   //background around the image and behind transparent parts of PNGs
   //(Appearance Options -> Media Panel), like the screenshots
   Color := MainFrm.Settings.MediaBackColor;
+  //the image at once, without the background in between (the tab is made
+  //again for every folder)
+  DoubleBuffered := True;
 
   if FileExists(Img) and ujImages.HasImageFileExt(Img) then
     ImgQP.Picture.LoadFromFile(Img);
