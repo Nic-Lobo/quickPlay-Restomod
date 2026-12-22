@@ -829,7 +829,7 @@ uses StrUtils, FindFile, ShellAPI, IniFiles,
      uRomUtils, uEmuUtils, fCustomRomData, uQPVTEditor, uQuery,
      uQPConst, uExe, fTools, fMediaPanelOptions, fAppearanceOptions,
      fTxtEditor, uMediaMiscTypes, uQPCompObj, ujMiscResourceStrs, uFolderDialog,
-     fMediaFolders;
+     fMediaFolders, pngimage;
 
 {$R *.DFM}
 
@@ -4772,6 +4772,70 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+// a PNG from the resources (RCDATA, see 'Defaults Resource') as a picture of the
+// image list, with its transparency.  Result: its index, -1 if it is missing.
+function AddPngToImageList(List : TImageList; const ResName : String) : Integer;
+var
+  Res : TResourceStream;
+  Png : TPngImage;
+  Bmp : TBitmap;
+  Alpha : PByteArray;
+  Px : PRGBQuad;
+  C : TColor;
+  x, y : Integer;
+begin
+  Result := -1;
+  if FindResource(HInstance, PChar(ResName), RT_RCDATA) = 0 then
+    Exit;
+  Png := TPngImage.Create;
+  Bmp := TBitmap.Create;
+  try
+    Res := TResourceStream.Create(HInstance, ResName, RT_RCDATA);
+    try
+      Png.LoadFromStream(Res);
+    finally
+      FreeAndNil(Res);
+    end;
+    Bmp.PixelFormat := pf32bit;
+    Bmp.SetSize(List.Width, List.Height);
+    for y := 0 to Bmp.Height-1 do
+    begin
+      Px := Bmp.ScanLine[y];
+      Alpha := nil;
+      if y < Png.Height then
+        Alpha := Png.AlphaScanline[y];
+      for x := 0 to Bmp.Width-1 do
+      begin
+        if (x < Png.Width) and (y < Png.Height) then
+        begin
+          C := ColorToRGB(Png.Pixels[x, y]);
+          Px^.rgbRed := GetRValue(C);
+          Px^.rgbGreen := GetGValue(C);
+          Px^.rgbBlue := GetBValue(C);
+          if Alpha <> nil then
+            Px^.rgbReserved := Alpha^[x]
+          else
+            Px^.rgbReserved := $FF;
+        end
+        else
+        begin
+          Px^.rgbRed := 0;
+          Px^.rgbGreen := 0;
+          Px^.rgbBlue := 0;
+          Px^.rgbReserved := 0;
+        end;
+        Inc(Px);
+      end;
+    end;
+    Result := List.Add(Bmp, nil);   //ImageList1 is 32 bit: the alpha channel is used
+  finally
+    FreeAndNil(Bmp);
+    FreeAndNil(Png);
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
 procedure TMainFrm.FormCreate(Sender: TObject);
 var
   MnuMediaFolders : TMenuItem;
@@ -4880,7 +4944,8 @@ begin
 
   //Utilities menu: the names of the media folders
   MnuMediaFolders := TMenuItem.Create(Self);
-  MnuMediaFolders.Caption := 'Media &Folders...';
+  MnuMediaFolders.Caption := 'Media &Folders';
+  MnuMediaFolders.ImageIndex := AddPngToImageList(ImageList1, 'MediaFolders_png');
   MnuMediaFolders.OnClick := MediaFoldersClick;
   Tools1.Insert(Tools1.IndexOf(MediaPanelOptions1) + 1, MnuMediaFolders);
 

@@ -150,6 +150,3 @@ ES paths are read from <ESDir>\ES-DE\settings\es_settings.xml,
 else:
   ROMs:   <ESDir>\ROMs
   Media:  <ESDir>\ES-DE\downloaded_media
-
-Open: systems that share one system in QP but are separate in ES
-(naomi, naomi2, atomiswave).
