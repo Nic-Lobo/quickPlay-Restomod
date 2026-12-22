@@ -2,9 +2,11 @@
   Get System Images  -  README
 =====================================================================
 
-Takes the system pictures of an ES-DE theme, converts them to PNG on a
-grey background (C8C8C8) and enters them as system image (SysImage) of
+Takes the system pictures of an ES-DE theme, converts them to PNG with a
+transparent background and enters them as system image (SysImage) of
 each system in the QuickPlay media panel.
+A background colour instead: BACKGROUND at the top of get_system_images.py,
+e.g. BACKGROUND = (0xC8, 0xC8, 0xC8) for grey.
 
   Source : <ESDir>\themes\linear-es-de\system\systemart\<es name>.webp
            (also <ESDir>\ES-DE\themes\...; ESDir from tools\paths.ini)

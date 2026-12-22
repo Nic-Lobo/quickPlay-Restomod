@@ -4,8 +4,8 @@
 get_system_images.py - system images for the QuickPlay media panel from an ES-DE theme
 
 Takes the system pictures of an ES-DE theme (default: linear-es-de,
-<ESDir>\\themes\\<theme>\\system\\systemart\\<es name>.webp), converts them to PNG on a
-grey background (C8C8C8) and saves them as <QuickPlay>\\images\\SysImages\\<QP system>.png.
+<ESDir>\\themes\\<theme>\\system\\systemart\\<es name>.webp), converts them to PNG
+(transparent, or on the colour BACKGROUND below) and saves them as <QuickPlay>\\images\\SysImages\\<QP system>.png.
 Then it enters each picture as SysImage of its system in <QuickPlay>\\dats\\MediaPanelCfg.ini.
 
 The QP system -> ES short name assignment comes from the central table
@@ -38,7 +38,8 @@ except ImportError:
     sys.exit("Pillow is missing. Install it with:  pip install Pillow")
 
 THEME = "linear-es-de"
-BACKGROUND = (0xC8, 0xC8, 0xC8)          # grey background behind transparent parts
+BACKGROUND = False                       # False: transparent background; a colour behind the
+                                         # transparent parts, e.g. (0xC8, 0xC8, 0xC8) for grey
 TARGET_SUBDIR = os.path.join("images", "SysImages")
 SYSTEM_TABLE = "system_mapping.csv"   # central table in <QuickPlay>\\dats
 EXTENSIONS = (".webp", ".png", ".jpg", ".jpeg")
@@ -144,7 +145,10 @@ def find_art(folder, es):
 def convert(src, dest):
     with Image.open(src) as im:
         im = im.convert("RGBA")
-        out = Image.new("RGBA", im.size, BACKGROUND + (255,))
+        if not BACKGROUND:
+            im.save(dest, "PNG")
+            return
+        out = Image.new("RGBA", im.size, tuple(BACKGROUND) + (255,))
         out.alpha_composite(im)
         out.convert("RGB").save(dest, "PNG")
 
