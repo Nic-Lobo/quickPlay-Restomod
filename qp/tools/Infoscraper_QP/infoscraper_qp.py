@@ -729,7 +729,7 @@ def detect_system(name, systems, mapping, aliases):
     """QP system of a folder name (or ''). The same rules as in the Multi-Directory Scan of
     QuickPlay (TQPSystemDetector.DetectSystem in src\\uEmuUtils.pas) - keep both in step:
     ES name of the central table, exact alias, all words of a system name (most words win),
-    a single word that is an alias, a name that starts with an alias."""
+    a name that starts with an alias, a single word that is an alias."""
     n = plain_words(name)
     if not n:
         return ""
@@ -754,9 +754,9 @@ def detect_system(name, systems, mapping, aliases):
             best, best_key = system, (len(sw), len(system))
     if best:
         return best
-    found = [w for w in words if len(w) >= 3 and w in aliases]
+    found = [a for a in aliases if n.startswith(a + " ")]
     if not found:
-        found = [a for a in aliases if n.startswith(a + " ")]
+        found = [w for w in words if len(w) >= 3 and w in aliases]
     return aliases[max(found, key=len)] if found else ""
 
 

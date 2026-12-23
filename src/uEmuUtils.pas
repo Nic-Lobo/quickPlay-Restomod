@@ -442,7 +442,7 @@ end;
 
 // System for a folder name: exact short name, exact alias, then all words of a
 // system name (the system with the most words wins), then an alias the name
-// starts with.
+// starts with, then a single word that is an alias.
 function TQPSystemDetector.DetectSystem(const FolderName : String) : String;
 var
   N, Key : String;
@@ -515,9 +515,19 @@ begin
     end;
     if Result = '' then
     begin
-      // 3. a single word of the name is an alias (e.g. "NES", "N64" in
-      //    "No-Intro Nintendo N64 (20260714)"), longest word wins
+      // 3. name starts with an alias (e.g. "Super Nintendo (2024)"), longest alias wins.
+      //    Before the single words: "Nintendo - Super Famicom (2024)" has the word "famicom"
       BestAlias := -1;
+      for i := 0 to Aliases.Count-1 do
+      begin
+        Key := Aliases.Names[i];
+        if (Pos(Key + ' ', N) = 1) and
+           ((BestAlias = -1) or (Length(Key) > Length(Aliases.Names[BestAlias]))) then
+          BestAlias := i;
+      end;
+      // 4. a single word of the name is an alias (e.g. "NES", "N64" in
+      //    "No-Intro Nintendo N64 (20260714)"), longest word wins
+      if BestAlias = -1 then
       for w := 0 to FW.Count-1 do
       begin
         // words of 1-2 letters (e.g. "pc", "gb") are too vague here
@@ -534,20 +544,6 @@ begin
   finally
     FreeAndNil(FW);
   end;
-  if Result <> '' then
-    Exit;
-
-  // 4. name starts with an alias (e.g. "GoodN64 v3.27"), longest alias wins
-  BestAlias := -1;
-  for i := 0 to Aliases.Count-1 do
-  begin
-    Key := Aliases.Names[i];
-    if (Pos(Key + ' ', N) = 1) and
-       ((BestAlias = -1) or (Length(Key) > Length(Aliases.Names[BestAlias]))) then
-      BestAlias := i;
-  end;
-  if BestAlias <> -1 then
-    Result := Aliases.ValueFromIndex[BestAlias];
 end;
 
 {-----------------------------------------------------------------------------}
