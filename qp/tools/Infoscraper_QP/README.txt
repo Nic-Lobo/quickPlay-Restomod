@@ -12,15 +12,16 @@ INSTALLATION
     ESDir=<ES-DE folder> (for the gamelist.xml), QPDir= only if QuickPlay is not found.
     LaunchBoxDir=<LaunchBox folder> (or its Data\Platforms folder) for the platform XMLs,
     e.g. written by Skraper in LaunchBox mode. A Windows shortcut (.lnk) does not work here.
-  The system comes from QuickPlay (%SYSTEM%); ES name, ScreenScraper ID and LaunchBox platform
+  The system comes from the emulators of the list; ES name, ScreenScraper ID and LaunchBox platform
   come from the central table <QuickPlay>\dats\system_mapping.csv (shared by all tools).
 
 FROM QUICKPLAY (Tools tab) - THE WINDOW
   Tool: path tools\Infoscraper_QP\infoscraper_tool.bat, Supports Parameters on,
-  parameter format: "%ROMDATA%" "%SYSTEM%"  (%SYSTEM% = system of the emulator of the
-  selected game, so a game of the list must be selected; without both parameters the tool
-  does not start).
-  Select a game of the list in QuickPlay and start the tool. The window infoscraper_gui.py opens:
+  parameter format: "%ROMDATA%"  (the list selected in QuickPlay; no game has to be selected).
+  The system comes from the emulators of the list (dats\emulators.ini). The older format
+  "%ROMDATA%" "%SYSTEM%" still works, but needs a selected game.
+  Select a list in QuickPlay and start the tool. The window infoscraper_gui.py opens; for a
+  folder without games it starts with the tab "Multi scan":
 
   Tab "Scraping"
     System     data folder, QP system, ES name, ScreenScraper ID, set, gamelist.xml,
@@ -48,6 +49,23 @@ FROM QUICKPLAY (Tools tab) - THE WINDOW
                              are backed up to Backup_<time> in the work folder first
     "Changes" shows how many lines of the ROMData.dat and how many entries of the
     History.dat differ from QuickPlay - after scraping and before copying back.
+  Tab "Multi scan"   (infoscraper_multi.py)
+    The same steps for several lists one after the other.
+    Ticks      Tree of all lists as in QuickPlay, click on the column "Scan" (or press Space).
+               At the first start all lists of level 2 are ticked (level 1 = Arcade, Console ...).
+               "Tick only this level" ticks the lists of another level. The ticks and the decisions
+               below are saved in multi_scan.json.
+    Colours    red = still open, orange = please check, green = scraped / copied back.
+               Scraping starts when no ticked list is red - settle it below the tree or untick it:
+               - no history folder: "Choose folder..." or "Create a new history folder" (also for
+                 several selected lists at once, Ctrl / Shift)
+               - several systems in one list: choose one, "Use this system"
+               - no local data: other source
+    1. Scrape ticked lists       Runs without questions. A list that fails does not stop the others;
+               if ScreenScraper refuses further queries (daily limit), the run ends.
+    2. Copy all back to QuickPlay   All scraped lists at once, QuickPlay is closed only once.
+    An existing History.dat is always merged. Lists that share a history folder go on with the
+    History.dat of the list before.
   Tab "Systems"
     Edit the central table dats\system_mapping.csv: QP system, ES name, SS ID, ScreenScraper
     name, LaunchBox platform, note. Other tools (softlinks, ES-DE start, system images) use the
@@ -106,7 +124,8 @@ NAME SEARCH
   of the ROMData.dat, then the file name (helps with MAME short names like "blckjack").
 
 HOW THE SYSTEM IS FOUND
-  QuickPlay passes it (%SYSTEM%: every emulator belongs to exactly one system). Row of the
+  It comes from the emulators of the list (every emulator belongs to exactly one system; if there
+  are several, the one with the most games) or from QuickPlay (%SYSTEM%). Row of the
   central table dats\system_mapping.csv with this QP_name (letter case, spaces and punctuation
   do not matter). From the row: ES name, SS ID, LaunchBox platform. No row: add one on the
   tab "Systems" ("Edit ID...").

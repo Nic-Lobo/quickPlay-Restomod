@@ -2,8 +2,8 @@
 setlocal
 rem QuickPlay tool: opens the Infoscraper QP window (infoscraper_gui.py) for the list
 rem selected in QuickPlay: prepare, scrape, check the changes, copy back.
-rem Tool dialog: Supports Parameters on, parameter format: "%%ROMDATA%%" "%%SYSTEM%%"
-rem (%%SYSTEM%% = system of the emulator of the selected game: a game must be selected).
+rem Tool dialog: Supports Parameters on, parameter format: "%%ROMDATA%%"
+rem (the system comes from the emulators of the list; no game has to be selected).
 rem The console version without window is infoscraper_console.bat.
 rem "python" first: with some Python versions "py -3" gave an SSL certificate error with ScreenScraper
 title Infoscraper QP

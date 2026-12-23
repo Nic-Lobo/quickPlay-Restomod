@@ -234,6 +234,38 @@ def read_systems(qp):
         return []
 
 
+def read_emulator_systems(qp):
+    """{emulator (lower case): system} of <QP>\\dats\\emulators.ini."""
+    p = os.path.join(ci_child(qp, "dats") or os.path.join(qp, "dats"), "emulators.ini")
+    systems, emu = {}, ""
+    try:
+        with open(p, "r", encoding="cp1252", errors="replace") as f:
+            for z in f:
+                z = z.strip()
+                if z.startswith("[") and z.endswith("]"):
+                    emu = z[1:-1].lower()
+                elif emu and z.lower().startswith("system="):
+                    systems.setdefault(emu, z[7:].strip())
+    except OSError:
+        pass
+    return systems
+
+
+def list_systems(dat, emulators):
+    """(number of games, [(system, games), ...] - the most games first) of a ROMData.dat:
+    the systems of the emulators of its games."""
+    games, found = 0, {}
+    with open(dat, "r", encoding=LATIN1, errors="replace") as f:
+        for z in f:
+            fl = z.rstrip("\r\n").split(SEPARATOR)
+            if len(fl) >= 6 and fl[4].strip():
+                games += 1
+                system = emulators.get(fl[5].strip().lower(), "")
+                if system:
+                    found[system] = found.get(system, 0) + 1
+    return games, sorted(found.items(), key=lambda x: -x[1])
+
+
 def read_aliases(qp):
     """{folder name (see plain_words): QP system} of <QP>\\dats\\SystemAliases.ini."""
     p = os.path.join(ci_child(qp, "dats") or os.path.join(qp, "dats"), "SystemAliases.ini")
@@ -901,7 +933,7 @@ def analyse_entry(ctx, entry, qp_system, wname=None):
     info.update(game=r["game"], emulator=r["emulator"], romdir=r["romdir"], count=r["count"])
     qp_system = (qp_system or "").strip()
     if not qp_system:
-        info["error"] = "no system given (QuickPlay tool parameter %SYSTEM%)"
+        info["error"] = "no system: the emulators of the list have none in dats\\emulators.ini"
         return info
     es = ctx.mapping.get(qp_system, "")
     if not es and qp_system:                       # mapping ignoring case/punctuation
@@ -1085,6 +1117,14 @@ def compare_results(work, state=None):
     res["hist_removed"] = sum(1 for e in eq if not (e & nw)) if res["hist_exists"] else 0
     res["hist_same"] = _same_file(hw, hq)
     return res
+
+
+def has_results(work, state):
+    """True if the work folder has changes that were not copied back to QuickPlay."""
+    r = compare_results(work, state)
+    rom = not (r["rom_same"] or r["rom_changed"] == 0)
+    hist = r["hist_exists"] and not r["hist_same"] and (r["hist_new"] or r["hist_removed"])
+    return bool(rom or hist)
 
 
 def _same_file(a, b):

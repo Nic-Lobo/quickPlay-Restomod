@@ -16,6 +16,7 @@ Before copying back the window shows how many lines of the ROMData.dat and how m
 entries of the History.dat change.
 
 Other tabs:
+    Multi scan          the same for several lists at once (infoscraper_multi.py)
     Systems             edit the central table dats\\system_mapping.csv (QP system -> ES short
                         name, ScreenScraper system ID, LaunchBox platform; used by all tools)
     Login               your ScreenScraper login data, saved in infoscraper.ini
@@ -24,9 +25,10 @@ The source (gamelist.xml / ScreenScraper) and "Only games without an entry in th
 History.dat" are saved in infoscraper.ini when the window closes.
 
 Usage:
-    python infoscraper_gui.py "<list relative to QP\\data>" "<system>"
-    As QuickPlay tool: infoscraper_tool.bat with the parameters "%ROMDATA%" "%SYSTEM%"
-    (the system of the emulator of the selected game; a game must be selected).
+    python infoscraper_gui.py ["<list relative to QP\\data>" ["<system>"]]
+    As QuickPlay tool: infoscraper_tool.bat with the parameter "%ROMDATA%" (the selected list).
+    Without a system it comes from the emulators of the list. Without a list (or with a folder
+    that has no games) the window starts with the tab "Multi scan".
 """
 
 import os
@@ -47,6 +49,7 @@ except ImportError:
     print("tkinter is missing. Install Python from python.org (tcl/tk is included).")
     sys.exit(1)
 
+import infoscraper_multi
 import infoscraper_qp as sq
 
 
@@ -190,6 +193,7 @@ class ScrapingApp:
     def __init__(self, root, ctx, entry, qp_system):
         self.root = root
         self.ctx = ctx
+        self.title, self.sources = TITLE, SOURCES       # for the tab "Multi scan"
         self.settings = sq.read_settings()
         self.info = None           # analysis of the current entry
         self.state = None          # _work.json of its work folder
@@ -208,6 +212,8 @@ class ScrapingApp:
         self.qp_system = qp_system
         self.select_entry()
         self.update_buttons()
+        if not self.info or self.info["error"]:         # no list selected in QuickPlay
+            self.notebook.select(self.multi.frame)
 
     def login_values(self):
         return {k: self.settings.get(k, "") for k in ("user", "password", "devid", "devpassword")}
@@ -221,10 +227,17 @@ class ScrapingApp:
         self.notebook = ttk.Notebook(self.root)
         self.notebook.grid(row=0, column=0, sticky="nsew", padx=6, pady=6)
         self.notebook.add(self.build_scraping_tab(), text="Scraping")
+        self.multi = infoscraper_multi.MultiTab(self)
+        self.notebook.add(self.multi.frame, text="Multi scan")
+        self.notebook.bind("<<NotebookTabChanged>>", lambda e: self.tab_changed())
         self.ids_tab = self.build_ids_tab()
         self.notebook.add(self.ids_tab, text="Systems")
         self.login_tab = self.build_login_tab()
         self.notebook.add(self.login_tab, text="Login")
+
+    def tab_changed(self):
+        if self.notebook.select() == str(self.multi.frame):
+            self.root.after(50, self.multi.load)
 
     def build_scraping_tab(self):
         tab = ttk.Frame(self.notebook, padding=8)
@@ -467,7 +480,17 @@ class ScrapingApp:
         entry = self.entry_var.get().strip().strip("\\/")
         if not entry:
             return
-        self.info = sq.analyse_entry(self.ctx, entry, self.qp_system)
+        system = self.qp_system
+        if not system:                   # started without %SYSTEM%: the emulators of the list
+            dat = sq.ci_child(os.path.join(self.ctx.datadir, entry.replace("\\", os.sep)), "ROMData.dat")
+            systems = sq.list_systems(dat, sq.read_emulator_systems(self.ctx.qp))[1] if dat else []
+            system = systems[0][0] if systems else ""
+            how = "from the emulators of the list"
+            if len(systems) > 1:
+                how += "; also: " + ", ".join(s for s, _n in systems[1:])
+        else:
+            how = "from QuickPlay"
+        self.info = sq.analyse_entry(self.ctx, entry, system)
         self.state = None
         info = self.info
         self.root.title("%s - %s" % (TITLE, entry))
@@ -483,7 +506,7 @@ class ScrapingApp:
         self.fields["data"].configure(text=info["data"], foreground="")
         self.fields["games"].configure(text="%d   (emulator: %s)" % (info["count"], info["emulator"]),
                                        foreground="")
-        self.fields["system"].configure(text="%s   (from QuickPlay)" % info["qp_system"], foreground="")
+        self.fields["system"].configure(text="%s   (%s)" % (info["qp_system"], how), foreground="")
         self.fields["es"].configure(text=info["es"] or "-", foreground="")
         self.show_ssid()
         self.fields["set"].configure(text="%s   (%s)" % (info["set"] or "unknown", info["romdir"]),
@@ -632,10 +655,7 @@ class ScrapingApp:
         """True if the work folder has changes that were not copied back to QuickPlay."""
         if not (self.info and self.state):
             return False
-        r = sq.compare_results(self.info["work"], self.state)
-        rom = not (r["rom_same"] or r["rom_changed"] == 0)
-        hist = r["hist_exists"] and not r["hist_same"] and (r["hist_new"] or r["hist_removed"])
-        return bool(rom or hist)
+        return sq.has_results(self.info["work"], self.state)
 
     def ensure_prepared(self):
         """Before scraping: (re)prepare the work folder if there is none yet, or if the selected
@@ -748,7 +768,7 @@ class ScrapingApp:
         return "%s-%s-%s %s:%s" % m.groups() if m else s
 
     def update_buttons(self):
-        running = self.proc is not None or getattr(self, "waiting_qp", False)
+        running = self.proc is not None or self.waiting_qp or self.multi.running
         ok = bool(self.info and not self.info.get("error"))
         prepared = bool(ok and self.state)
         _, chosen = self.chosen_history() if ok else (None, False)
@@ -756,7 +776,8 @@ class ScrapingApp:
         hdir, _ = self.chosen_history() if ok else (None, False)
         self.rename_button.configure(state="normal" if ok and chosen and not hdir and not running
                                      else "disabled")
-        self.stop_button.configure(state="normal" if self.proc is not None else "disabled")
+        self.stop_button.configure(state="normal" if self.proc is not None and not self.multi.running
+                                   else "disabled")
         self.copy_button.configure(state="normal" if prepared and not running else "disabled")
         self.open_button.configure(state="normal" if ok and os.path.isdir(self.info["work"]) else "disabled")
         note = ""
@@ -772,6 +793,7 @@ class ScrapingApp:
             if ok and self.hmode_var.get() == "new" and hdir and sq.history_file(hdir):
                 note = "(not possible with a new History.dat - choose 'Merge')"
         self.only_new_note.configure(text=note)
+        self.multi.update_buttons()
 
     def login(self):
         return {k: v.get().strip() for k, v in self.login_vars.items()}
@@ -866,18 +888,33 @@ class ScrapingApp:
         self.log("=== Scraping: %s  (source: %s, SS ID %s, History.dat %s%s%s)" % (
             info["entry"], SOURCE_NAMES[source], info["ss_id"] or "-", st.get("history_mode"),
             ", only games without History entry" if only_new else "", ""))
-        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
         try:
-            self.proc = subprocess.Popen(
-                [python_for_console(), "-u", script], cwd=work, env=env, stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-                errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            self.start_script(script, work)
         except OSError as e:
-            self.proc = None
             messagebox.showerror(TITLE, "Python could not be started:\n%s" % e, parent=self.root)
-            return
+
+    def start_script(self, script, work):
+        """Runs the fill_quickplay.py of a work folder; its output comes with poll_messages."""
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
+        self.proc = subprocess.Popen(
+            [python_for_console(), "-u", script], cwd=work, env=env, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+            errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.update_buttons()
         threading.Thread(target=self.read_output, args=(self.proc,), daemon=True).start()
+
+    def has_developer_login(self):
+        """ScreenScraper needs DevID / DevPassword (tab Login or template); else a message."""
+        with open(self.ctx.template, "rb") as f:
+            text = f.read().decode("utf-8", errors="replace")
+        login = self.login()
+        if all(login[key] or template_value(text, var) for key, var in (("devid", "SS_DEVID"),
+                                                                        ("devpassword", "SS_DEVPASSWORD"))):
+            return True
+        messagebox.showwarning(TITLE, "For ScreenScraper the developer login (DevID / DevPassword) "
+                               "is needed. Please enter it on the Login tab.", parent=self.root)
+        self.notebook.select(self.login_tab)
+        return False
 
     def read_output(self, proc):
         for z in proc.stdout:
@@ -887,7 +924,7 @@ class ScrapingApp:
 
     def stop_scrape(self):
         if self.proc is not None:
-            self.log("Stopping ... (the answers so far stay in ss_cache.json)")
+            (self.multi.log if self.multi.running else self.log)("Stopping ... (the answers so far stay in ss_cache.json)")
             try:
                 self.proc.terminate()
             except OSError:
@@ -897,7 +934,13 @@ class ScrapingApp:
         try:
             while True:
                 kind, value = self.messages.get_nowait()
-                if kind == "line":
+                if self.multi.running:
+                    if kind == "line":
+                        self.multi.output(value)
+                    else:
+                        self.proc = None
+                        self.multi.list_done(value)
+                elif kind == "line":
                     self.log(value)
                 elif kind == "done":
                     self.proc = None
@@ -933,21 +976,25 @@ class ScrapingApp:
                                        "in the work folder first." % (r["rom_changed"], hist),
                                        parent=self.root):
                 return
-        # QuickPlay writes its files when it closes: close it (like ThemeSwitcher), copy, start again
+        self.close_qp_and(self.do_copy_back)
+
+    def close_qp_and(self, action):
+        """QuickPlay writes its files when it closes: close it (like ThemeSwitcher), then call
+        action(exe), which copies and starts QuickPlay again (exe = None: it was not running)."""
         running = sq.qp_processes(self.ctx.qp)
         if running:
             self.waiting_qp = True
             self.update_buttons()
             self.log("=== Closing QuickPlay ...")
             sq.close_windows_of([pid for pid, _exe in running])
-            self.root.after(500, self.wait_for_qp, running[0][1], time.time() + 60)
+            self.root.after(500, self.wait_for_qp, running[0][1], time.time() + 60, action)
         else:
-            self.do_copy_back(None)
+            action(None)
 
-    def wait_for_qp(self, restart_exe, until):
+    def wait_for_qp(self, restart_exe, until, action):
         if sq.qp_processes(self.ctx.qp):
             if time.time() < until:
-                self.root.after(500, self.wait_for_qp, restart_exe, until)
+                self.root.after(500, self.wait_for_qp, restart_exe, until, action)
                 return
             self.waiting_qp = False
             self.update_buttons()
@@ -957,7 +1004,15 @@ class ScrapingApp:
             return
         self.waiting_qp = False
         time.sleep(0.3)                  # let QuickPlay's files settle
-        self.do_copy_back(restart_exe)
+        action(restart_exe)
+
+    def restart_qp(self, restart_exe):
+        if restart_exe:
+            try:
+                subprocess.Popen([restart_exe], cwd=os.path.dirname(restart_exe))
+                self.log("QuickPlay was started again.")
+            except OSError as e:
+                self.log("QuickPlay could not be started: %s" % e)
 
     def do_copy_back(self, restart_exe):
         info, st = self.info, self.state
@@ -970,12 +1025,7 @@ class ScrapingApp:
             self.log("=== Copied back: %s" % info["entry"])
             for z in lines:
                 self.log("  " + z)
-        if restart_exe:
-            try:
-                subprocess.Popen([restart_exe], cwd=os.path.dirname(restart_exe))
-                self.log("QuickPlay was started again.")
-            except OSError as e:
-                self.log("QuickPlay could not be started: %s" % e)
+        self.restart_qp(restart_exe)
         self.refresh_work()
         self.update_buttons()
         if lines is not None:
@@ -1119,6 +1169,7 @@ class ScrapingApp:
                 self.ctx.ssids, self.info.get("qp_system"), self.info.get("es"))
             self.show_ssid()
         self.fill_table(self.selected_index())
+        self.multi.analyse_again()
         return True
 
     def reload_table(self):
@@ -1213,11 +1264,17 @@ class ScrapingApp:
             if not messagebox.askyesno(TITLE, "Still waiting for QuickPlay to close. Cancel and close?",
                                        parent=self.root):
                 return
-        if self.proc is not None:
+        if self.proc is not None or self.multi.running:
             if not messagebox.askyesno(TITLE, "Scraping is still running. Stop it and close?",
                                        parent=self.root):
                 return
+            self.multi.stop()
             self.stop_scrape()
+        elif self.multi.finished:
+            if not messagebox.askyesno(TITLE, "The results of the multi scan (%d lists) were not copied back "
+                                       "to QuickPlay yet. Close anyway?" % len(self.multi.finished),
+                                       parent=self.root):
+                return
         if self.table_dirty:
             a = messagebox.askyesnocancel(TITLE, "Save the changes of the ScreenScraper ID table?",
                                           parent=self.root)
@@ -1235,6 +1292,7 @@ class ScrapingApp:
             sq.write_settings(values)
         except OSError:
             pass
+        self.multi.save_selection()
         self.root.destroy()
 
 
@@ -1317,12 +1375,6 @@ def main():
         return 1
     entry = entry_from_arg(sys.argv[1] if len(sys.argv) > 1 else "", ctx.datadir)
     qp_system = (sys.argv[2] if len(sys.argv) > 2 else "").strip().strip('"').strip()
-    if not (entry and qp_system):
-        root.withdraw()
-        messagebox.showerror(TITLE, "Please start Infoscraper QP from QuickPlay (Tools) with a game "
-                             "of the list selected.\n\nTool configuration: 'Supports Parameters' on, "
-                             "parameter format:\n\"%ROMDATA%\" \"%SYSTEM%\"")
-        return 1
     ScrapingApp(root, ctx, entry, qp_system)
     root.update_idletasks()
     w = min(max(900, root.winfo_reqwidth()), root.winfo_screenwidth() - 40)
