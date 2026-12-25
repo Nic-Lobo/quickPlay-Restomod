@@ -111,7 +111,7 @@ Emulatoren, Media-Panel-Sektionen usw.). Gleiches gilt für Spieltypen und Sprac
 - `dats\system_mapping.csv` – zentrale Zuordnung QP-System →
   ES-DE, ScreenScraper, LaunchBox, für QuickPlay und alle Tools (statt eigener Tabellen je Tool).
   Vorgabe in `src\Defaults Resource\` (`mapping_txt`). Keine zusätzlichen Spalten ohne Rücksprache.
-- Mitgeliefert: `ESDE`, `Infoscraper_QP`, `missing_media`, `MixImages`, `Multiloader`,
+- Mitgeliefert: `ESDE`, `Infoscraper_QP`, `missing_media`, `MixImages`, `Multiloader`, `OneClick_QP_ES`,
   `Softlinks_QP_ES`, `SystemImages`, `ThemeSwitcher`, `WebSearch`, `Show Media Directory.bat`.
 - QuickPlay übergibt das gewählte Spiel über Variablen wie `%ROMDATA%`, `%GAMENAME%`,
   `%SYSTEM%`, `%MEDIADIR:<Tab>%` (siehe `uExe.pas`).

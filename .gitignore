@@ -89,6 +89,8 @@ qp/tools/MixImages/miximages.ini
 qp/tools/Softlinks_QP_ES/*.log
 qp/tools/Softlinks_QP_ES/softlinks_analysis.csv
 qp/tools/missing_media/results/
+qp/tools/OneClick_QP_ES/*.log
+qp/tools/OneClick_QP_ES/work/
 
 #Tools: files of the user, made by QuickPlay from qp/tools/defaults if missing
 qp/tools/paths.ini

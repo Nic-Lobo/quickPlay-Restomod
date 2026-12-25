@@ -1,3 +1,12 @@
+QuickPlay 4.8.0 beta 4 - Restomod Edition (NL Fork)
+
+* New tool 1 Click QP to ES: sets up a new QuickPlay from an ES-DE
+  installation - emulators (RetroArch), lists, game info and media panel.
+  QuickPlay uses the folders of ES-DE, nothing is copied or linked.  It
+  starts from scratch: the tool asks first and keeps the old files in the
+  folder backup.  Existing installations: add the tool in the Tools tab
+  yourself (tools\OneClick_QP_ES\oneclick_tool.bat)
+
 QuickPlay 4.8.0 beta 3 - Restomod Edition (NL Fork)
 
 * Media Folders (Utilities menu and step 3 of the welcome wizard): the
