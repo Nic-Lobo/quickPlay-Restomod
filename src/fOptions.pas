@@ -285,7 +285,25 @@ end;
 
 procedure TPrefForm.BtnDelRegClick(Sender: TObject);
 begin
-  MainFrm.Settings.CreateDefaultIni(true, MainFrm.Settings.Paths.SettingsFile);
+  //sets the options of this page to their defaults (as for a new installation).
+  //Nothing is saved yet: OK keeps them, Cancel keeps the old ones.  (Before, the
+  //whole settings.ini was overwritten while QuickPlay kept its settings, so OK
+  //wrote them back and Cancel lost e.g. the MAME paths at the next start.)
+  chkUpdatesOnStart.Checked := True;
+  ChkAutoDel.Checked := False;
+  ChkMinimise.Checked := True;
+  ChkOldMini.Checked := False;
+  ChkRunDlg.Checked := False;
+  ChkClearFilter.Checked := True;
+  ChkRememberROM.Checked := True;
+  ChkJoy.Checked := False;
+
+  ChkVideoEnabled.Checked := True;
+  TxtVideoDelay.Value := 3;
+  ChkVideoSound.Checked := False;
+  ChkVideoBackground.Checked := True;
+  ChkRandomEnabled.Checked := False;
+  TxtRandomDelay.Value := 30;
 end;
 
 {-----------------------------------------------------------------------------}
