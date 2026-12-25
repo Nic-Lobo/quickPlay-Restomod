@@ -9,6 +9,8 @@ Everything that is done by hand otherwise, with the same rules as in QuickPlay:
   Media Folders         the folder names of the other frontend
   Media Panel Options   tabs of mediapanel_template.ini, filled like "Populate"
   Infoscraper QP        game info and History.dat from the gamelist.xml (local files only)
+  Get System Images     pictures of the ES-DE theme, only for the systems that get a list
+The arcade list (MAME) gets the core that ES-DE uses and the game names of the gamelist.xml.
 
 QuickPlay starts from scratch: data, dats and history are moved to backup\\OneClick_<time>,
 the new dats files are the defaults inside QP.exe. If something fails, the old folders are put
@@ -29,10 +31,16 @@ import subprocess
 import sys
 import threading
 import time
+import xml.etree.ElementTree as ET
 
 SCRIPTDIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(os.path.dirname(SCRIPTDIR), "Infoscraper_QP"))
+for _tool in ("SystemImages", "Infoscraper_QP"):
+    sys.path.insert(0, os.path.join(os.path.dirname(SCRIPTDIR), _tool))
 import infoscraper_qp as sq                                              # noqa: E402
+try:
+    import get_system_images as gi
+except (ImportError, SystemExit):                  # it ends itself if Pillow is missing
+    gi = None
 
 TITLE = "1 Click QP to ES"
 TEMPLATE = os.path.join(SCRIPTDIR, "mediapanel_template.ini")
@@ -45,6 +53,7 @@ ARCHIVES = ["*.zip", "*.rar", "*.ace", "*.7z"]     # as SupportedFileExtsForFind
 IMAGE_EXTS = (".png", ".gif", ".jpg", ".jpeg", ".jpe", ".jif", ".jfif", ".bmp", ".dib", ".rle",
               ".tiff", ".wmf", ".zip")
 RETROARCH = "retroarch.exe"
+ARCADE = "arcade"                                  # the system whose ROMs have short names (MAME)
 VIDEOS = "%VIDEOS%"                                # in the template: the video folder of the system
 # files in dats made by the tool: name -> resource in QP.exe (src\Defaults Resource\defaults.rc);
 # QuickPlay makes the others at its next start
@@ -143,6 +152,26 @@ def exe_resources(exe):
     return found
 
 
+def core_of(command):
+    """File name of the RetroArch core in a command line, or ''."""
+    m = re.search(r"([\w-]+_libretro\.dll)", command or "")
+    return m.group(1) if m else ""
+
+
+def read_xml(path):
+    """Text of an ES-DE file, or ''."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except (OSError, TypeError):
+        return ""
+
+
+def without_emulator(text):
+    """ES-DE writes <alternativeEmulator> before <gameList>: two root elements, no valid XML."""
+    return re.sub(r"\s*<alternativeEmulator>.*?</alternativeEmulator>", "", text, flags=re.S)
+
+
 # ------------------------------------------------------------------ what is there
 class Setup:
     """Finds everything (changes nothing in QuickPlay and ES-DE)."""
@@ -233,6 +262,7 @@ class Setup:
                 e["name"] = name + " Win32" if e.get("system", "").lower() == "arcade" else name
                 found.append(e)
         good = {e["system"].lower() for e in found if e["recommended"]}
+        self.all_emulators = found
         found = [e for e in found if e["recommended"] or e.get("system", "").lower() not in good]
         return sorted(found, key=lambda e: by_name(e["name"]))
 
@@ -243,11 +273,46 @@ class Setup:
 
     def missing_core(self, emulator):
         """File name of the core if it is not installed, else ''."""
-        m = re.search(r"([\w-]+_libretro\.dll)", emulator.get("param", ""))
-        if not m or not self.retroarch:
+        core = core_of(emulator.get("param", ""))
+        if not core or not self.retroarch:
             return ""
-        core = os.path.join(os.path.dirname(self.retroarch), "cores", m.group(1))
-        return "" if os.path.isfile(core) else m.group(1)
+        return "" if os.path.isfile(os.path.join(os.path.dirname(self.retroarch), "cores", core)) else core
+
+    def es_command(self, name, gamelist):
+        """(command line, where it comes from) that ES-DE uses for a ROM folder: the emulator chosen
+        in ES-DE (gamelist.xml), else the launch command of systeminfo.txt."""
+        m = re.search(r"<alternativeEmulator>.*?<label>(.*?)</label>", read_xml(gamelist), re.S)
+        if m:
+            label = m.group(1).strip()
+            for file in (os.path.join(self.es, "ES-DE", "custom_systems", "es_systems.xml"),
+                         os.path.join(self.es, "resources", "systems", "windows", "es_systems.xml")):
+                for system in re.findall(r"<system>.*?</system>", read_xml(file), re.S):
+                    if re.search(r"<name>\s*%s\s*</name>" % re.escape(name), system):
+                        c = re.search(r'<command label="%s">(.*?)</command>' % re.escape(label), system, re.S)
+                        if c:
+                            return c.group(1).strip(), "gamelist.xml: " + label
+            return label, "gamelist.xml"
+        m = re.search(r"^Launch command:\s*\n(.*)", read_xml(os.path.join(self.roms, name, "systeminfo.txt")), re.M)
+        return (m.group(1).strip(), "systeminfo.txt") if m else ("", "")
+
+    def arcade_emulator(self, name, gamelist, system):
+        """The EFind entry with the core that ES-DE uses; it is added to the emulators.
+        Without one: the recommended emulator, and a note."""
+        default = self.pick_emulator(system)
+        command, source = self.es_command(name, gamelist)
+        if not command:
+            return default
+        core = core_of(command).lower()
+        e = next((e for e in self.all_emulators if core and e.get("system", "").lower() == system.lower()
+                  and core_of(e.get("param", "")).lower() == core), None)
+        if e is None:
+            self.notes.append("%s: no RetroArch entry in EFind for '%s' (%s) - %s is used"
+                              % (name, core or command, source, default["name"] if default else "none"))
+            return default
+        self.notes.append("%s: core %s (%s)" % (name, core, source))
+        if e not in self.emulators:
+            self.emulators = sorted(self.emulators + [e], key=lambda x: by_name(x["name"]))
+        return e
 
     # --- Multi-Directory Scan ---
 
@@ -293,14 +358,16 @@ class Setup:
                 title = "%s (%d)" % (base, n)
                 n += 1
             used.add(title.lower())
-            emulator = self.pick_emulator(system)
+            gamelist = sq.find_gamelist(self.es, name)[0]
+            arcade = system.lower() == ARCADE
+            emulator = self.arcade_emulator(name, gamelist, system) if arcade else self.pick_emulator(system)
             core = self.missing_core(emulator) if emulator else ""
             self.lists.append({"folder": name, "path": folder, "system": system, "title": title,
                                "files": files, "filters": filters,
                                "emulator": emulator["name"] if emulator else "",
                                "problem": "no RetroArch emulator for this system" if not emulator
                                else ("core not installed: " + core if core else ""),
-                               "gamelist": sq.find_gamelist(self.es, name)[0]})
+                               "gamelist": gamelist, "arcade": arcade})
 
 
 def list_dir(folder):
@@ -359,7 +426,7 @@ def media_panel(setup, folders_ini, histories):
 
         def existing(sub):
             return [p for p in (os.path.join(b, sub) for b in bases) if sub and os.path.isdir(p)]
-        image = os.path.join(setup.qp, "images", "SysImages", system.replace("/", "_") + ".png")
+        image = os.path.join(setup.qp, "images", "SysImages", sq.safe_name(system) + ".png")
         out += ["[%s-CFG]" % system, "SysImage=" + (image if os.path.isfile(image) else "")]
         for k, v in cfg.items():
             if v == VIDEOS:
@@ -455,14 +522,12 @@ def scrape(ctx, item, log):
     info["work"] = work = os.path.join(WORKDIR, "scrape")
     shutil.rmtree(work, ignore_errors=True)
     sq.create_work_folder(ctx, info, info["history_dir"], "merge", "xml")
-    # ES-DE writes <alternativeEmulator> before <gameList>: two root elements, no valid XML
     xml = os.path.join(work, "gamelist.xml")
     if os.path.isfile(xml):
-        with open(xml, "rb") as f:
-            text = f.read()
+        text = without_emulator(read_xml(xml))
         os.chmod(xml, 0o666)                                 # the copy of a read-only file
-        with open(xml, "wb") as f:
-            f.write(re.sub(rb"\s*<alternativeEmulator>.*?</alternativeEmulator>", b"", text, flags=re.S))
+        with open(xml, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
     r = subprocess.run([python_for_console(), os.path.join(work, sq.TEMPLATE)], cwd=work, env=env,
                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -474,6 +539,66 @@ def scrape(ctx, item, log):
         raise ToolError("%s: fill_quickplay.py failed (see the log)" % item["title"])
     sq.copy_back(work)
     return sq.read_work_state(work)["history_dir"]
+
+
+def name_games(item, dat, log):
+    """Arcade: the names of the gamelist.xml instead of the ROM names. Only the shown name; pictures
+    and History.dat are found by the file name. After the Infoscraper, which uses the ROM names."""
+    names = {}
+    text = without_emulator(read_xml(item["gamelist"]))
+    if text:
+        for g in ET.fromstring(re.sub(r"^\s*<\?xml.*?\?>", "", text).strip()).findall("game"):
+            path = (g.findtext("path") or "").replace("\\", "/")
+            path = path[2:] if path.startswith("./") else path
+            name = " ".join((g.findtext("name") or "").replace(SEP, " ").split())
+            if name and "/" not in path:                     # not the games in subfolders
+                names[path.lower()] = name
+    lines = read_text(dat).split("\r\n")
+    games, count = [], 0
+    for z in lines[1:]:
+        fields = z.split(SEP)
+        if len(fields) < 6:
+            continue
+        name = names.get(re.split(r"[\\/]", fields[4])[-1].lower())
+        if name:
+            fields[0] = name
+            count += 1
+        games.append(fields)
+    games.sort(key=lambda f: by_name(f[0]))
+    write_text(dat, "\r\n".join([lines[0]] + [SEP.join(f) for f in games]) + "\r\n")
+    log("   names: %d of %d games from the gamelist.xml" % (count, len(games)))
+
+
+def system_images(setup, log):
+    """Get System Images for the systems that get a list: images\\SysImages\\<system>.png.
+    Pictures that are already there stay. A missing picture is only reported."""
+    if gi is None:
+        log("System images: skipped - Python needs Pillow (pip install Pillow)")
+        return
+    art = gi.find_systemart(setup.es, gi.THEME)
+    if not art:
+        log("System images: skipped - theme %s not found" % gi.THEME)
+        return
+    target = os.path.join(setup.qp, gi.TARGET_SUBDIR)
+    os.makedirs(target, exist_ok=True)
+    made, there = 0, 0
+    for system, folder in {x["system"]: x["folder"] for x in reversed(setup.lists)}.items():
+        dest = os.path.join(target, sq.safe_name(system) + ".png")
+        if os.path.isfile(dest):
+            there += 1
+            continue
+        src = gi.find_art(art, folder) or gi.find_art(art, setup.mapping.get(system, folder))
+        if not src:
+            log("System images: no picture for %s (%s)" % (system, folder))
+            continue
+        try:
+            gi.convert(src, dest)
+            made += 1
+        except Exception as e:                               # a broken picture must not stop the rest
+            log("System images: %s: %s" % (system, e))
+            if os.path.isfile(dest):
+                os.remove(dest)
+    log("System images: %d made, %d already there" % (made, there))
 
 
 def close_quickplay(qp, log):
@@ -531,6 +656,9 @@ def create(setup, log):
             folder = scrape(ctx, x, log)
             if folder and folder not in histories.setdefault(x["system"], []):
                 histories[x["system"]].append(folder)
+            if x["arcade"]:
+                name_games(x, os.path.join(root, x["title"], "ROMData.dat"), log)
+        system_images(setup, log)
         write_text(os.path.join(dats, "MediaPanelCfg.ini"), media_panel(setup, folders_ini, histories))
         log("Media panel: %d systems" % len(setup.systems))
     except BaseException:

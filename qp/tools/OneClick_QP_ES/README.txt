@@ -32,6 +32,14 @@ WHAT IT DOES (the same rules as in QuickPlay)
                 the media folders that exist, and the tab Info
   Game info     Infoscraper QP for every list, only with local files
                 (gamelist.xml, LaunchBox if LaunchBoxDir is set)
+  System images images\SysImages\<System>.png from the ES-DE theme
+                linear-es-de (as Get System Images), only for the systems
+                that get a list. Pictures that are already there stay.
+                Needs Pillow (pip install Pillow), else they are skipped.
+  Arcade (MAME) Emulator: the RetroArch core that ES-DE uses - the one chosen
+                in ES-DE (gamelist.xml), else the launch command in
+                ROMs\mame\systeminfo.txt. EFind needs an entry for it.
+                Names: from the gamelist.xml instead of the ROM names.
 
 NOT DONE, BUT REPORTED
   - ROM folders without a QuickPlay system
@@ -47,4 +55,4 @@ FILES
   oneclick_qp_es.py         the tool
   mediapanel_template.ini   tabs of the media panel
   oneclick.log              log of the last run
-  The tool also needs tools\Infoscraper_QP.
+  The tool also needs tools\Infoscraper_QP and tools\SystemImages.

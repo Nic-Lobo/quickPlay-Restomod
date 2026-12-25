@@ -6,6 +6,9 @@ QuickPlay 4.8.0 beta 4 - Restomod Edition (NL Fork)
   starts from scratch: the tool asks first and keeps the old files in the
   folder backup.  Existing installations: add the tool in the Tools tab
   yourself (tools\OneClick_QP_ES\oneclick_tool.bat)
+* 1 Click QP to ES: also makes the system images (theme linear-es-de) for
+  the systems that get a list.  Arcade (MAME): uses the RetroArch core that
+  is chosen in ES-DE, and the game names of its gamelist.xml
 
 QuickPlay 4.8.0 beta 3 - Restomod Edition (NL Fork)
 
