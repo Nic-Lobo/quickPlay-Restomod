@@ -4841,6 +4841,11 @@ var
   MnuMediaFolders : TMenuItem;
 
 begin
+  //the folder icons of the list tree (folders.ini, TreeImages): 32 bit, so that
+  //icons with soft edges (alpha channel) are shown right.  Before any icon is
+  //added: a new colour depth empties the list.
+  EmuFolders.ColorDepth := cd32Bit;
+
   //MemCheckLogFileName := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'memcheck.txt';
   //MemChk;
 

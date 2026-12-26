@@ -9,6 +9,14 @@ QuickPlay 4.8.0 beta 4 - Restomod Edition (NL Fork)
 * 1 Click QP to ES: also makes the system images (theme linear-es-de) for
   the systems that get a list.  Arcade (MAME): uses the RetroArch core that
   is chosen in ES-DE, and the game names of its gamelist.xml
+* New script images\SysImages\assign_sysimages.bat: enters the pictures of
+  its folder as system images (file name = system name)
+* Folder icons (icons): new set made from the RetroArch system icons, one per
+  system (CC BY 4.0, see icons\readme.txt).  assign_icons.bat gives the
+  folders of the list tree the icon of their system (subfolders: the
+  content icon "<system> - content.ico", if there is one).  The icons of
+  QuickPlay 4.7 are no longer included
+* Folder icons in the list tree: icons with soft edges are shown right
 
 QuickPlay 4.8.0 beta 3 - Restomod Edition (NL Fork)
 
