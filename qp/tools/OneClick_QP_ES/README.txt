@@ -29,7 +29,8 @@ WHAT IT DOES (the same rules as in QuickPlay)
                 A second folder of a system gets the number (2).
   Media folders the names of ES-DE in dats\MediaFolders.ini
   Media panel   the tabs of mediapanel_template.ini for every system, with
-                the media folders that exist, and the tab Info
+                the media folders that exist, and the tab Info. Tabs in
+                [TabsOff] of the template (Marquees) are not enabled.
   Game info     Infoscraper QP for every list, only with local files
                 (gamelist.xml, LaunchBox if LaunchBoxDir is set)
   Icons         icons\assign_icons.py gives each list the icon of its system

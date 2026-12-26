@@ -417,6 +417,7 @@ def media_panel(setup, folders_ini, histories):
     tab_folders[panel["Tab"].lower()] = [names[k.strip()] for k in panel["Types"].split(";")
                                          if names.get(k.strip())]
     cfg = template["System-CFG"]
+    off = {k.lower() for k, v in template.get("TabsOff", {}).items() if v == "1"}
     info_tabs = {v.lower() for k, v in cfg.items() if k.startswith("InfoTab")}
     out = ["[MediaSettings]"] + ["%s=%s" % x for x in template["MediaSettings"].items()] + [""]
     for system in setup.systems:
@@ -442,7 +443,7 @@ def media_panel(setup, folders_ini, histories):
                 paths = histories.get(system, [])
             else:
                 paths = [p for sub in tab_folders.get(caption.lower(), []) for p in existing(sub)]
-                if any(has_images(p) for p in paths):
+                if caption.lower() not in off and any(has_images(p) for p in paths):
                     switches = b"\x01" + switches[1:]
             line = join_tab(caption, switches, paths, rest)
             if split_tab(line) != (caption, switches, paths, rest):
