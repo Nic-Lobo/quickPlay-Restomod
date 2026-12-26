@@ -17,6 +17,9 @@ QuickPlay 4.8.0 beta 4 - Restomod Edition (NL Fork)
   content icon "<system> - content.ico", if there is one).  The icons of
   QuickPlay 4.7 are no longer included
 * Folder icons in the list tree: icons with soft edges are shown right
+* New tool tools\MoreTools\SystemIcons: makes folder icons from the RetroArch
+  icon sets and assigns them; convert\png_to_ico.bat converts PNG files to .ico
+* The old pictures of the images folder are now in images\QP_old
 
 QuickPlay 4.8.0 beta 3 - Restomod Edition (NL Fork)
 
