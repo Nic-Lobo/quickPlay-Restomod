@@ -32,6 +32,7 @@ WHAT IT DOES (the same rules as in QuickPlay)
                 the media folders that exist, and the tab Info
   Game info     Infoscraper QP for every list, only with local files
                 (gamelist.xml, LaunchBox if LaunchBoxDir is set)
+  Icons         icons\assign_icons.py gives each list the icon of its system
   System images images\SysImages\<System>.png from the ES-DE theme
                 linear-es-de (as Get System Images), only for the systems
                 that get a list. Pictures that are already there stay.
@@ -55,4 +56,5 @@ FILES
   oneclick_qp_es.py         the tool
   mediapanel_template.ini   tabs of the media panel
   oneclick.log              log of the last run
-  The tool also needs tools\Infoscraper_QP and tools\SystemImages.
+  The tool also needs tools\Infoscraper_QP, tools\SystemImages and
+  icons\assign_icons.py.

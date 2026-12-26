@@ -10,6 +10,7 @@ Everything that is done by hand otherwise, with the same rules as in QuickPlay:
   Media Panel Options   tabs of mediapanel_template.ini, filled like "Populate"
   Infoscraper QP        game info and History.dat from the gamelist.xml (local files only)
   Get System Images     pictures of the ES-DE theme, only for the systems that get a list
+  Assign Icons          the icons of the folder icons for the lists
 The arcade list (MAME) gets the core that ES-DE uses and the game names of the gamelist.xml.
 
 QuickPlay starts from scratch: data, dats and history are moved to backup\\OneClick_<time>,
@@ -601,6 +602,26 @@ def system_images(setup, log):
     log("System images: %d made, %d already there" % (made, there))
 
 
+def list_icons(setup, root, log):
+    """Assign Icons: icons\\assign_icons.py gives the new lists the icon of their system.
+    A problem is only reported."""
+    script = os.path.join(sq.ci_child(setup.qp, "icons") or "", "assign_icons.py")
+    if not os.path.isfile(script):
+        log("Icons: skipped - icons\\assign_icons.py not found")
+        return
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+    r = subprocess.run([python_for_console(), script], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if r.returncode:
+        log("Icons: assign_icons.py failed\n" + r.stdout.strip())
+        return
+    without = [x["title"] for x in setup.lists
+               if not read_ini(os.path.join(root, x["title"], "folders.ini")).get("Icon", {}).get("CmbIcon")]
+    log("Icons: %d of %d lists%s" % (len(setup.lists) - len(without), len(setup.lists),
+                                     ", none for: " + ", ".join(without) if without else ""))
+
+
 def close_quickplay(qp, log):
     """Closes the QuickPlay of this folder (it writes its files when it closes)."""
     until = time.time() + 60
@@ -658,6 +679,7 @@ def create(setup, log):
                 histories[x["system"]].append(folder)
             if x["arcade"]:
                 name_games(x, os.path.join(root, x["title"], "ROMData.dat"), log)
+        list_icons(setup, root, log)
         system_images(setup, log)
         write_text(os.path.join(dats, "MediaPanelCfg.ini"), media_panel(setup, folders_ini, histories))
         log("Media panel: %d systems" % len(setup.systems))

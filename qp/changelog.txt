@@ -8,7 +8,8 @@ QuickPlay 4.8.0 beta 4 - Restomod Edition (NL Fork)
   yourself (tools\OneClick_QP_ES\oneclick_tool.bat)
 * 1 Click QP to ES: also makes the system images (theme linear-es-de) for
   the systems that get a list.  Arcade (MAME): uses the RetroArch core that
-  is chosen in ES-DE, and the game names of its gamelist.xml
+  is chosen in ES-DE, and the game names of its gamelist.xml.  The lists
+  get the icons of their systems (icons\assign_icons.py)
 * New script images\SysImages\assign_sysimages.bat: enters the pictures of
   its folder as system images (file name = system name)
 * Folder icons (icons): new set made from the RetroArch system icons, one per
