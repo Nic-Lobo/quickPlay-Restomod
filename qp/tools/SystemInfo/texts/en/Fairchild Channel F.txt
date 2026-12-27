@@ -1,0 +1,26 @@
+﻿Name			Fairchild Channel F
+
+Also known as		Fairchild Video Entertainment System
+Developer  		Jerry Lawson
+Manufacturer		Fairchild Camera and Instrument
+Type			Home video game console
+Generation 		Second
+Released			NA: November 1976
+			JP: October 1977
+Lifespan			1976–1983
+Introductory price		US$169.95 (equivalent to $960 in 2025)
+Discontinued		1983
+Units sold  		350,000 (as of 1979)
+Media			ROM cartridge
+CPU			Fairchild F8
+Memory			64 bytes RAM
+			2 KB video buffer
+Display			c. 104 × 60 pixels (of 128 x 64 VRAM)
+Controller input		Joystick/digital paddle, JetStik (has added fire button)
+Best-selling game		Videocart-17: Pinball Challenge
+
+The Fairchild Channel F, short for "Channel Fun", is a home video game console, the first to be based on a microprocessor and to use ROM cartridges (branded "Videocarts") instead of having games built in. It was released by Fairchild Camera and Instrument in November 1976 across North America at a retail price of US$169.95 (equivalent to $960 in 2025). It was launched as the "Video Entertainment System", but Fairchild rebranded their console as "Channel F" the next year while keeping the Video Entertainment System descriptor.
+
+The Fairchild Channel F sold only about 350,000 units before Fairchild sold the technology to Zircon International in 1979, trailing well behind the Atari 2600. The system was discontinued in 1983.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Fairchild_Channel_F

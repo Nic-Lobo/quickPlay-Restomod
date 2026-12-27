@@ -1,0 +1,36 @@
+﻿Name			Sega Pico
+
+Also known as		Kids Computer Pico
+			KOR: Samsung Pico
+Manufacturer		Sega Toys
+Type			Home video game console
+Generation 		Fourth
+Released			JP: June 1993
+			NA: November 1994
+			EU: 1994
+			KOR: 1995
+Introductory price		JP¥13,440
+			US$139
+			CN¥690
+			US$49.95 (Majesco)
+Discontinued		EU: 1998
+			NA: February 1998
+			KOR: 2002
+			JP: 2005
+Units sold  		JP: 3.4 million
+			NA: 400,000 (as of January 1996)
+Media			"Storyware" (Cartridge)
+CPU			Motorola 68000 @ 7.6 MHz
+Memory			64 KB RAM, 64 KB VRAM
+Display			Progressive: 320×224, 256×224 (NTSC) or 320×240, 256×240 (PAL) pixels, 512 color palette, 61 colors on-screen
+			Interlaced: 320×448, 256×448 (NTSC) or 320×480, 256×480 (PAL)
+Sound			Texas Instruments SN76489, NEC PD7759
+Successor  		Advanced Pico Beena
+
+The Sega Pico, also known as Kids Computer Pico, is an educational video game console by Sega Toys. The Pico was released in June 1993 in Japan and November 1994 in North America and Europe. Sales in South Korea and China began in 1995 and 2002 respectively.
+
+Marketed as "edutainment", the main focus of the Pico was educational video games for children between 3 and 7 years old. Releases for the Pico were focused on education for children and included titles supported by licensed franchised animated characters, including Sega's own Sonic the Hedgehog series.
+
+Though the Pico was sold continuously in Japan through the release of the Beena, in North America and Europe the Pico was less successful and was discontinued in early 1998, later being re-released by Majesco. Overall, Sega claims sales of 3.4 million Pico consoles and 11.2 million game cartridges, and over 350,000 Beena consoles and 800,000 cartridges. It was succeeded by the Advanced Pico Beena, released in Japan in 2005. The ePico, the successor to the Pico and Beena, was also released in Japan in 2024.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Sega_Pico

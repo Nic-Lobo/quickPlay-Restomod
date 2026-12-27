@@ -1,0 +1,34 @@
+﻿Name			Coleco ColecoVision
+
+Manufacturer		Coleco
+Type			Home video game console
+Generation 		Second
+Released			NA: August 1982
+			EU: July 1983
+Discontinued		August 1985
+Units sold  		> 2 million (1982–83)
+Media			ROM cartridge
+CPU			Zilog Z80A @ 3.58 MHz
+Memory			1 KB scratchpad RAM
+			16 KB video RAM
+			8 KB ROM
+Storage			8/16/24/32 KB
+Graphics			TMS9928A (NTSC)
+			TMS9929A (PAL)
+Sound			SN76489
+Controller input		Joystick + numeric keypad
+			Roller Controller
+			Driving Controller
+			Super Action Controller
+Best-selling game		Donkey Kong (pack-in)
+Predecessor		Coleco Telstar series (1978)
+
+The ColecoVision is a second-generation home video game console developed by Coleco and launched in North America in August 1982. It was released later in July 1983 in Europe by CBS Electronics as the CBS ColecoVision.
+
+The console offered a closer experience to more powerful arcade video games compared to competitors such as the Atari 2600 and Intellivision. The initial catalog of 12 games on ROM cartridge included the first home version of Nintendo's Donkey Kong as the pack-in game. Approximately 136 games were published for the ColecoVision between 1982 and 1984, including Sega's Zaxxon and some ports of lesser-known arcade games that found a larger audience on the console, such as Lady Bug, Cosmic Avenger, and Venture.
+
+Coleco released a series of hardware add-ons and special controllers to expand the capabilities of the console. "Expansion Module #1" allowed the system to play Atari 2600 cartridges. "Expansion Module #3", released some time later, converted the system into the Adam home computer, using the ColecoVision hardware primarily as a display system and handling joysticks. The resulting system ran all ColecoVision games as well as new software for the Adam.
+
+The ColecoVision was discontinued in 1985, when Coleco withdrew from the video game market. Coleco had already contemplated shifting focus to their successful Cabbage Patch Kids toy line after the costly failure of their Adam computer.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/ColecoVision

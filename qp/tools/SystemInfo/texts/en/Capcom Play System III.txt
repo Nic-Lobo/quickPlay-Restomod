@@ -1,0 +1,18 @@
+﻿Name			Capcom Play System III
+
+Manufacturer		Capcom
+Type			Arcade system board
+Released			November 21, 1996
+Discontinued		September 13, 1999
+Media			ROM cartridge
+			CD-ROM
+CPU			Hitachi SH-2 @ 25 MHz
+Display			Raster (horizontal), 384×224/496×224 resolution, 32768 colors on screen, 16,777,216-color palette
+Input			8-way joystick, from 3 to 6 buttons
+Predecessor		CP System II
+
+The CP System III, also known as Capcom Play System 3 or CPS-3 for short, is an arcade system board that was the successor to Capcom's CP System and CP System II arcade hardware. It was used for only six arcade games released between 1996 and 1999, consisting of Red Earth (1996), Street Fighter III (1997), JoJo's Bizarre Adventure (1998), and their updated releases. It would be the last proprietary system board Capcom would produce before moving on to the Dreamcast-based Naomi platform. Technical support for the CPS-3 ended on February 28, 2019.
+
+Like its forerunners, games can be exchanged without altering the core hardware. The CP System III uses CDs instead of separate daughterboards to store the games on, which are then loaded onto the system's CD drive to be stored into memory to allow for it to be played. Like its predecessor, games are encrypted, and must be decrypted via game-specific security cartridges, which will decrypt the contents stored within the system memory in run time.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/CP_System_III

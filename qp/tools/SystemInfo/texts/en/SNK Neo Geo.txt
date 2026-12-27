@@ -1,0 +1,40 @@
+﻿Name			SNK Neo Geo
+
+Manufacturer		SNK Corporation
+Type			Arcade system board
+			Home video game console
+Generation 		Fourth
+Released			April 16, 1990
+			JP: April 16, 1990 (MVS)
+			JP: April 26, 1990 (AES)
+			NA: August 22, 1990 (MVS)
+			AU: August 1990 (MVS)
+			NA: July 1, 1991 (AES)
+			EU: 1991
+Introductory price		US$649.99
+Discontinued		1997 (AES), 2004 (MVS)
+Units sold  		1 million (MVS)
+			410,000 (AES)
+Media			ROM cartridge
+CPU			Motorola 68000 @ 12 MHz
+			Zilog Z80A @ 4 MHz
+Memory			64 KB RAM, 84 KB VRAM, 2 KB sound memory
+Storage			Memory card
+Display			320×224 resolution, 3840 on-screen colors out of a palette of 65536
+Sound			Yamaha YM2610
+Power			8 W older systems
+			5 W newer systems
+Dimensions		325 × 237 × 60 mm (12.8 × 9.3 × 2.4 inches)
+Best-selling game		Samurai Shodown
+Successor  		Neo Star (cancelled)
+			Hyper Neo Geo 64
+
+The Neo Geo (Greek for 'New World'), stylized as NEO•GEO, is a video game platform released in 1990 by Japanese game company SNK Corporation. It was initially released in two ROM cartridge-based formats: an arcade system board (Multi Video System; MVS) and a home video game console (Advanced Entertainment System; AES). A CD-ROM-based home console iteration, the Neo Geo CD, was released in 1994. The arcade system can hold multiple cartridges that can be exchanged out, a unique feature that contrasted to the dedicated single-game arcade cabinets of its time, making it popular with arcade operators.
+
+The Neo Geo was marketed as the first 24-bit system; its CPU is actually a 16/32-bit 68000 with an 8-bit Z80 coprocessor, while its GPU chipset has a 24-bit graphics data bus. It was a very powerful system when released, more so than any video game console at the time, and many arcade systems such as rival Capcom's CPS, which did not surpass it until the CP System II in 1993.
+
+The Neo Geo AES was originally released solely as a rental console for video game stores in Japan called the Neo Geo Rental System, with its high manufacturing costs causing SNK not to release it for retail sale. This was later reversed due to high demand and it was released at retail as a luxury console. Adjusted for inflation, it was the most expensive home video game console ever released at the time, costing US$649.99 (equivalent to $1,540 in 2025). The AES had identical hardware to the MVS, allowing home users to play the games exactly as they were in the arcades; however, cartridges are not inter-compatible due to different physical sizes, meaning that software releases differed for the two systems.
+
+The Neo Geo MVS was a success during the 1990s due to the cabinet's low cost, multiple cartridge slots, and compact size. Several successful video game series were released for the platform, such as Fatal Fury, Art of Fighting, Samurai Shodown, World Heroes, The King of Fighters, Twinkle Star Sprites and Metal Slug; game software production lasted until 2004, making Neo Geo the longest-supported arcade system of all time. The AES had a very niche market in Japan, though sales were very low in the U.S. due to its high price for both the hardware and software, but it has since gained a cult following and is now considered a collectable. Worldwide, one million Neo Geo MVS units and 410,000 Neo Geo AES units were sold.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Neo_Geo

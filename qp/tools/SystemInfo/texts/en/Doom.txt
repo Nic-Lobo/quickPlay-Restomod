@@ -1,0 +1,22 @@
+﻿Name			Doom
+
+Created by 		John Carmack
+			John Romero
+			Adrian Carmack
+			Kevin Cloud
+			Tom Hall
+Original work		Doom (1993)
+Owner			id Software
+Years			1993–present
+Novel			Novel series
+Comics			Doom (1996)
+Film			Doom (2005)
+Direct-to-video		Doom: Annihilation (2019)
+Traditional 		Doom: The Boardgame (2004)
+Video games		List of video games
+
+Doom (stylized in all uppercase) is an American media franchise created by John Carmack, John Romero, Adrian Carmack, Kevin Cloud, and Tom Hall. The series usually focuses on the exploits of Flynn Taggart (often referred to as Doomguy, Doom Marine, or Doom Slayer) operating under the auspices of the Union Aerospace Corporation (UAC), who fights hordes of demons and the undead to save Earth from an apocalyptic invasion.
+
+The original Doom is considered one of the first pioneering first-person shooter games, introducing IBM-compatible computers to features such as 3D graphics, third-dimension spatiality, networked multiplayer gameplay, and support for player-created modifications with the Doom WAD format. By 2005, the Doom series sold 10 million copies. The series has spawned numerous sequels, novels, comic books, board games, and film adaptations.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Doom_(franchise)

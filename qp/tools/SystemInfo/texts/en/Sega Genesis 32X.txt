@@ -1,0 +1,34 @@
+﻿Name			Sega Genesis 32X
+
+Developer  		Sega
+Manufacturer		Sega
+Type			Video game console add-on
+Generation 		Fifth
+Released			November 21, 1994
+			NA: November 21, 1994
+			EU: November 1994
+			JP: December 3, 1994
+			BR: March 1995
+Introductory price		¥16,800 (equivalent to ¥18,991 in 2024)
+			US$159.99 (equivalent to $348 in 2025)
+			£169.99 (equivalent to £359 in 2025)
+Discontinued		1996
+Units sold  		665,000
+Media			ROM cartridge, CD-ROM (with Sega CD)
+CPU			2× SH-2 32-bit RISC @ 23 MHz
+Memory			256 KB RAM, 256 KB VRAM
+Display			320 × 240 resolution, 32,768 on-screen colors
+Dimensions		110 × 210 × 100 mm (4.3 × 8.3 × 3.9 in)
+Weight			495 g (17.5 oz)
+Backward compatibility	Sega Genesis cartridges
+Related			Sega CD
+
+The 32X is an add-on for the Sega Genesis video game console. Codenamed "Project Mars", it was designed to expand the power of the Genesis and serve as a transitional console into the 32-bit era until the release of the Sega Saturn. The 32X uses its own ROM cartridges and has its own library of games. It was distributed under the name Super 32X in Japan and South Korea, Genesis 32X in North America, Mega 32X in Brazil, and Mega Drive 32X in all other regions.
+
+Sega unveiled the 32X at the Consumer Electronics Show in June 1994, and presented it as a low-cost option for 32-bit games. It was developed in response to the Atari Jaguar and concerns that the Saturn would not make it to market by the end of 1994. Though the 32X was conceived as a new, standalone console, at the suggestion of Sega of America executive Joe Miller and his team, it became an add-on for the Genesis that made the console more powerful. The final design contained two 32-bit central processing units and a visual display processor.
+
+The 32X failed to attract third-party developers and consumers because of the announcement of the Saturn's simultaneous release in Japan. Sega's efforts to rush the 32X to market cut into time for game development, resulting in a weak library of 40 games that did not fully use the hardware, including Genesis ports. Sega produced 800,000 32X units and sold an estimated 665,000 by the end of 1994, selling the rest at steep discounts until it was discontinued in 1996 as Sega turned its focus to the Saturn.
+
+The 32X is considered a commercial failure. Initial reception was positive, highlighting the low price and power expansion to the Genesis. Later reviews, both contemporary and retrospective, were mostly negative because of its limited game library, poor market timing and its market fragmentation of the Genesis.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/32X

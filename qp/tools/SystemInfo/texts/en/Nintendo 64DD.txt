@@ -1,0 +1,25 @@
+﻿Name			Nintendo 64DD
+
+Also known as		NUS-010
+Developer  		Nintendo, Alps Electric
+Manufacturer		Alps Electric
+Type			Video game console peripheral
+Generation 		Fifth
+Released			JP: December 11, 1999
+Discontinued		JP: February 28, 2001
+Units sold  		15,000+
+Storage			36 MB ROM
+Removable storage     	64 MB magnetic disks
+Connectivity		28.8 kbps dial-up modem
+Online services		Randnet
+Predecessor		Satellaview
+
+The 64DD is a electronic device developed by Nintendo to expand the capabilities of the Nintendo 64 with rewritable magnetic disks and online connectivity. Announced in 1995 before the Nintendo 64's 1996 launch, it faced multiple delays before its release in Japan on December 11, 1999. The "64" references both the Nintendo 64 console and the 64 MB storage capacity of the disks, while "DD" stands for "disk drive" or "dynamic drive". Despite its innovative features, it struggled to gain traction and was discontinued after a short-lived run in Japan.
+
+Plugging into the extension port on the console's underside, the 64DD enabled expanded, rewritable data storage via proprietary 64 MB magnetic disks. It introduced a real-time clock for persistent game world elements and included a standardized font and audio library to optimize storage efficiency. Its games and hardware accessories allowed users to create movies, characters, and animations for use across various titles and shared online. The system could connect to the Internet via a dedicated online service, Randnet, which supported e-commerce, online gaming, and media sharing. Described as "the first writable bulk data storage device for a modern video game console", Nintendo envisioned the 64DD as an enabling technology for pioneering new game genres and applications, though many of these remained in development for years and never saw full realization.
+
+By the time the 64DD was discontinued in February 2001, only ten software disks had been released, and Randnet had just 15,000 subscribers. A commercial failure, the peripheral was never released outside Japan. Many games originally planned for the 64DD were instead released as standard Nintendo 64 titles, ported to the more-powerful GameCube, or canceled altogether.
+
+IGN lamented the device as "broken promises" and "vaporware", but described what was launched as "an appealing creativity package" for a niche audience, delivering both a "well-designed, user-driven experience" and a "limited online experiment." Ultimately, the 64DD only partially fulfilled Nintendo president Hiroshi Yamauchi's "longtime dream of a network that connects Nintendo consoles all across the nation."
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/64DD

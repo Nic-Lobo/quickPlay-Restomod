@@ -1,0 +1,68 @@
+﻿Name			Sony PlayStation
+
+Codename 		PSX
+Also known as		PS
+			PS1
+			PS one (redesign)
+Developer  		Sony Computer Entertainment
+Manufacturer		Sony Electronics
+Product family		PlayStation
+Type			Home video game console
+Generation 		Fifth
+Released			3 December 1994
+			PlayStation
+			JP: 3 December 1994
+			NA: 9 September 1995
+			EU: 29 September 1995
+			AU: 15 November 1995
+			ZA: November 1996
+			HK/SG/TH/MY: December 1996
+			TW: December 1997PS One
+			JP: 7 July 2000
+			NA: 19 September 2000
+			EU: 29 September 2000
+			HK/SG/TH/MY/TW: November 2000
+			IND: 24 January 2002
+			KR: 22 February 2002
+Introductory price		¥39,800 (equivalent to ¥44,990 in 2024)
+			US$299 (equivalent to $630 in 2025)
+			£299 (equivalent to £610 in 2025)
+Discontinued		23 March 2006
+Units shipped		Worldwide: 102.49 million
+			North America: 40.78 million
+			Europe: 40.12 million
+			Asia: 21.59 million
+Media			CD
+CPU			R3000 @ 33.87 MHz
+Memory			2 MB RAM, 1 MB Video RAM (2MB in SCPH-7501 and later)
+Storage			Memory card
+Display			240p, 480i (NTSC)
+			288p, 576i (PAL)
+Sound			* Analog stereo
+			* PCM stereo (requires third-party Parallel I/O adapter) (SCPH-100x to 7000 only)
+			* Dolby Pro Logic surround (select games)
+Controller input		PlayStation controller, PlayStation Analog Joystick, Dual Analog Controller, DualShock
+Connectivity		List
+			Audio/video output
+			AV Multi port (with stereo audio)
+			Composite
+			S-Video
+			RGBS/SCART
+			RF modulator
+			Other
+			PlayStation Link Cable via Serial I/O
+			Parallel I/O
+Online services		i-mode Mobile Phone Connection Cable (Japan only)
+			Lightspan Online Connection CD (third-party)
+Best-selling game		Gran Turismo (10.85 million) (list)
+Successor  		PlayStation 2
+
+The PlayStation (codenamed PSX, abbreviated as PS, and retronymically PS1 or PS one) is a home video game console developed and marketed by Sony Computer Entertainment. It was released in Japan on 3 December 1994, followed by North America on 9 September 1995, Europe on 29 September 1995, and other regions following thereafter. As a fifth-generation console, the PlayStation primarily competed with the Nintendo 64 and the Sega Saturn.
+
+Sony began developing the PlayStation after a failed venture with Nintendo to create a CD-ROM peripheral for the Super Nintendo Entertainment System in the early 1990s. The console was primarily designed by Ken Kutaragi and Sony Computer Entertainment in Japan, while additional development was outsourced in the United Kingdom. An emphasis on 3D polygon graphics was placed at the forefront of the console's design. PlayStation game production was designed to be streamlined and inclusive, enticing the support of many third party developers.
+
+The console proved popular for its extensive game library, popular franchises, low retail price, and aggressive youth marketing which advertised it as the preferable console for adolescents and adults. Critically acclaimed games that defined the console include Gran Turismo, Crash Bandicoot, Spyro the Dragon, Tomb Raider, Resident Evil, Metal Gear Solid, Tekken 3, Final Fantasy VII, and Silent Hill. Sony ceased production of the PlayStation on 23 March 2006—over eleven years after it had been released, and in the same year the PlayStation 3 debuted. More than 4,000 PlayStation games were released, with cumulative sales of 962 million units.
+
+The PlayStation signaled Sony's rise to power in the video game industry. It received acclaim and sold strongly; in less than a decade, it became the first computer entertainment platform to ship over 100 million units. Its use of compact discs heralded the game industry's transition from cartridges. The PlayStation's success led to a line of successors, beginning with the PlayStation 2 in 2000. In the same year, Sony released a smaller and cheaper model, the PS one.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/PlayStation_(console)

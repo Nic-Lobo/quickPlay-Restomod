@@ -1,0 +1,31 @@
+﻿Name			3DO Interactive Multiplayer
+
+Developer  		The 3DO Company
+Manufacturer		Panasonic, Sanyo, GoldStar, Creative Technology
+Type			Home video game console
+Generation 		Fifth
+Released			NA: October 4, 1993
+			JP: March 20, 1994
+			EU: June 10, 1994
+			KOR: December 3, 1994
+Introductory price		US$699.99 (equivalent to $1,586.45 in March 2026)
+			JP¥79,800
+			KOR399,000
+Discontinued		1996
+Units sold  		2 million units
+Media			CD-ROM
+CPU			32-bit custom RISC CPU (ARM60) @ 12.5 MHz
+Memory			2 MB RAM, 1 MB VRAM
+Storage			32 KB SRAM
+Display			320×240 @ 60 Hz, 384×288 @ 50 Hz; 16-bit palettized color (from 24-bit) or 24-bit true color.
+Graphics			Panasonic FZ-1 "Madam" graphics accelerator
+Sound			Panasonic FZ-1 "Clio" DSP: 16-bit stereo @ 44.1 kHz, 4-Channel Dolby Surround
+Online services		Planned but canceled
+Best-selling game		Gex (1+ million)
+Successor  		Panasonic M2 (canceled)
+
+3DO is a video gaming hardware format developed by The 3DO Company and conceived by Electronic Arts founder Trip Hawkins. The specifications were originally designed by Dave Needle and RJ Mical of New Technology Group, and were licensed by third parties; most hardware were packaged as home video game consoles under the name Interactive Multiplayer, and Panasonic produced the first models in 1993 with further renditions released afterwards by manufacturers GoldStar, Sanyo, Creative Labs, and Samsung Electronics.
+
+Centered around a 32-bit ARM60 processor and a custom graphics chip, the format was initially marketed as a multimedia one but this shifted into purely video games within a year of launching. Despite having a highly promoted launch (including being named Time magazine's "1993 Product of the Year"), the high price relative to other game consoles, an oversaturated console market, and the system's mixed reviews prevented it from achieving success comparable to competing consoles from Sega and Sony, leading to its discontinuation by 1996. In 1997, The 3DO Company sold its "Opera" hardware to Samsung, a year after offloading its M2 successor hardware to Panasonic.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/3DO

@@ -1,0 +1,41 @@
+﻿Name			Adobe Flash
+
+Developer(s)		Wipro (2025–present for enterprise users)
+			Harman (2021–2025 for enterprise users)
+			Zhongcheng (2017–present in China)
+			Adobe Inc. (2005–2020)
+			Macromedia (1996–2005)
+			FutureWave (1993–1996)
+Target platform(s)      	Web browsers, iOS (via third-party software), Android, Windows, macOS, Linux
+Editor software		Adobe Animate
+			Flash Builder
+			FlashDevelop
+			Powerflasher FDT
+			Flash Catalyst
+			Scaleform
+Player software		Flash Player
+			Adobe AIR
+			OpenFL
+			Scaleform
+			Gnash
+			Lightspark
+			Ruffle
+Format(s)  		SWF
+			FLV
+			FLA
+Programming language(s)	ActionScript
+Application(s)		Animation
+			Browser games
+			Rich Internet applications
+			Desktop apps
+			Mobile apps
+			Mobile games
+			Console games
+			PC games
+Status			Active only for enterprise users and all users in China; discontinued outside China
+License			Proprietary
+Website			flash.com (archived 12-30-2020 from the original)
+
+Adobe Flash (formerly Macromedia Flash and FutureSplash) is a multimedia software platform used for production of animations, rich Internet applications, desktop applications, mobile apps, mobile games, and embedded web browser video players. Although Adobe Inc. discontinued support for Flash Player, it is developed by Zhongcheng in the Chinese market and by Wipro for the international enterprise market.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Adobe_Flash

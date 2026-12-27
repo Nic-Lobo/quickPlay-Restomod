@@ -1,0 +1,18 @@
+﻿Name			VTech V.Smile
+
+Manufacturer		VTech
+Product family		V.Smile
+Type			Educational home video game console
+Generation 		Sixth
+Released			WW: August 4, 2004
+Discontinued		2010
+Units sold  		11 million
+Media			Smartridge
+System on a chip		Sunplus SPG200 @ 27MHz
+Controller input		Up to 2 V.Smile controllers, optional keyboard/mouse, graphics tablet, and dance pad available
+Predecessor		VTech Socrates
+Successor  		V.Flash
+
+The V.Smile (stylized as V.SMILE TV Learning System) is a sixth-generation educational home video game console manufactured and released by VTech. The system was first released on August 4, 2004. Its titles are available on ROM cartridges called "Smartridges", a pun on the system's educational nature. Several variants of the V.Smile console are sold, including handheld versions and models with added functionality such as touch tablet integrated controllers or microphones. The V.Motion is a variant that includes motion-sensitive controllers and has titles designed to take advantage of motion-related "active learning". Without the cartridge, it will loop back to the startup screen.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/V.Smile

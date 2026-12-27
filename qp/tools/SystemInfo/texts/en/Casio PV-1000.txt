@@ -1,0 +1,20 @@
+﻿Name			Casio PV-1000
+
+Manufacturer		Casio
+Type			Home video game console
+Generation 		Third
+Released			JP: October 1983
+Lifespan			1983-1984
+Introductory price		14,800¥
+Media			ROM cartridge
+CPU			Zilog Z80 @ 3.579 MHz
+Memory			2 KB RAM
+Display			240 x 192 resolution, 8 colours
+Graphics			NEC D65010G031
+Sound			NEC D65010G031 - 3 square wave voices, 6 bits to control the period
+Input			Joystick
+Successor  		Casio Loopy
+
+The Casio PV-1000 is a third-generation home video game console manufactured by Casio and released in Japan in 1983. It was discontinued less than a year after release.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/PV-1000

@@ -1,0 +1,19 @@
+﻿Name			Game Park Holdings GP32/GP2X
+
+Manufacturer		Game Park
+Type			Handheld game console
+Generation 		Sixth
+Released			SK: November 23, 2001
+Introductory price		179,000
+Discontinued		2005
+Units shipped		~32,000
+Media			SmartMedia
+CPU			Samsung S3C2400X01
+Memory			8 MB of RAM
+Graphics			320x240
+Camera			None
+Successor  		GP2X
+
+The GP32 (GamePark 32) is a ARM-based handheld game console developed by the South Korean company Game Park. It was released on November 23 2001 in South Korea and distributed in some parts of Europe.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/GP32

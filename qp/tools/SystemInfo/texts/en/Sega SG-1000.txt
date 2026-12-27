@@ -1,0 +1,32 @@
+﻿Name			Sega SG-1000
+
+Manufacturer		Sega
+Type			Home video game console
+Generation 		Third
+Released			SG-1000/SC-3000
+			JP: July 15, 1983
+			AU: November 1983
+			SG-1000 II
+			JP: July 31, 1984
+			TW: 1986
+Discontinued		SG-1000
+			JP: July 1984
+			SG-1000 II
+			JP: October 1985
+Media			ROM cartridge
+			compact cassette
+			Sega My Card
+CPU			Zilog Z80A @ 3.58 MHz
+Memory			1 KB RAM (SG-1000)
+			2 KB RAM (SC-3000)
+			16 KB VRAM
+Display			256 × 192, 16 colors, 32 sprites
+Graphics			Texas Instruments TMS9918A
+Sound			Texas Instruments SN76489AN
+Successor  		Master System
+
+The SG-1000 is a home video game console manufactured by Sega. It was Sega's first entry into the home video game hardware business. Developed in response to a downturn in arcades starting in 1982, the SG-1000 was created on the advice of Hayao Nakayama, president of Sega's Japanese arm, and was released on July 15, 1983, the same day that Nintendo released the Family Computer in Japan. It also had a limited release in Australia and New Zealand.
+
+The SG-1000 was released in several forms, including the SC-3000 computer and the redesigned SG-1000 II released in 1984. The SG-1000 and the SC-3000 both support a library of 51 ROM cartridge games and 29 Sega My Card games. A third iteration of the console, the Mark III (later released worldwide as the Master System), was released in 1985 and provided an improved custom video display processor over previous iterations. All SG-1000 games are fully compatible with the Mark III and the Japanese version of the Master System.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/SG-1000

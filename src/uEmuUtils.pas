@@ -446,7 +446,7 @@ end;
 function TQPSystemDetector.DetectSystem(const FolderName : String) : String;
 var
   N, Key : String;
-  FW, SW : TStringList;
+  FW, SW, Joined : TStringList;
   i, w, s, BestCount, BestLen, BestAlias : Integer;
   AllFound : Boolean;
 begin
@@ -478,10 +478,14 @@ begin
 
   // 2. all words of a system name
   FW := TStringList.Create;
+  Joined := TStringList.Create;
   try
     FW.Delimiter := ' ';
     FW.StrictDelimiter := True;
     FW.DelimitedText := N;
+    // two folder words may also be one word of the system, e.g. "MSX 2" for "MSX2"
+    for w := 0 to FW.Count-2 do
+      Joined.Add(FW[w] + FW[w+1]);
     BestCount := 0;
     BestLen := 0;
     for i := 0 to SysWords.Count-1 do
@@ -495,7 +499,7 @@ begin
       w := 0;
       while w < SW.Count do
       begin
-        if FW.IndexOf(SW[w]) <> -1 then
+        if (FW.IndexOf(SW[w]) <> -1) or (Joined.IndexOf(SW[w]) <> -1) then
           Inc(w)
         else if (w + 1 < SW.Count) and (FW.IndexOf(SW[w] + SW[w+1]) <> -1) then
           Inc(w, 2)
@@ -542,6 +546,7 @@ begin
         Result := Aliases.ValueFromIndex[BestAlias];
     end;
   finally
+    FreeAndNil(Joined);
     FreeAndNil(FW);
   end;
 end;

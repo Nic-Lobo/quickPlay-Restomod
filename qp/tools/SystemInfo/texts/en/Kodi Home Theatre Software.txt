@@ -1,0 +1,25 @@
+﻿Name			Kodi Home Theatre Software
+
+Developer  		Kodi Foundation
+Release			2002 (as Xbox Media Player)
+			2003 (as Xbox Media Center)
+Written in  		C++ core, with C++ (binary) or Python scripts as add-ons (plug-in extensions) from third-party developers
+Operating system		Windows 10 and later, macOS, Android, iOS, iPadOS, tvOS (Apple TV OS), Linux, FreeBSD, webOS, Xbox One and Xbox Series X/S
+Platform			ARM, ARM64, MIPS, RISC-V, PowerPC, IA-32 (x86), and x64 (x86-64)
+Available in		77 (via add-ons) languages
+Type			Media center application, digital video recorder
+License			GPL-2.0-or-later
+Website			kodi.tv
+Repository 		github.com/xbmc/xbmc
+
+Kodi (formerly XBMC for Xbox Media Center) is a free and open-source media center application developed by the Kodi Foundation, a non-profit technology consortium. Kodi is available for multiple operating systems and hardware platforms, with a 10-foot user interface designed for use with large screens and remote controls. It allows users to play and view most streaming media, such as videos, music, and podcasts from the Internet, as well as all common digital media files from local and network storage media, or TV gateway viewer.
+
+Kodi was initially designed as a multi-platform media center application that has grown to become a multi-purpose technological convergence platform. It is fully customizable: skins can change its appearance, and plug-ins expand the application with new features, such as weather forecasts and more remote control options, and can allow users to access streaming media content via online services such as Amazon Prime Video, Crackle, Pandora, Napster, Spotify, and YouTube. The later versions also have a personal video-recorder (PVR) graphical front end for receiving live television with electronic program guide (EPG) and high-definition digital video recorder (DVR) support.
+
+The software was originally created in 2002 as an independently developed homebrew media player application named Xbox Media Player for the first-generation Xbox game console, changing its name in 2003 to Xbox Media Center (abbreviated as XBMC, which was adopted as the official name in 2008) and was later made available under the name XBMC as a native application for Android, Linux, BSD, macOS, iOS/tvOS, and Microsoft Windows-based operating systems. Then the project was renamed again from XBMC to "Kodi" in July 2014 with the release of Kodi 14 (instead of the expected XBMC 14 release), while still keeping "XBMC Foundation" as the name for its legal entity that owns Kodi's code as well as directly related trademarks and logos.
+
+Because of its open source and cross-platform nature, with its core code written in C++, modified versions of Kodi together with "just enough operating systems" have been used as a software appliance suite or software framework in a variety of devices, including smart TVs, set-top boxes, digital signage, hotel television systems, network connected media players and embedded systems based on armhf platforms like Raspberry Pi. Derivative applications such as MediaPortal and Plex have been spun off from Kodi, as well as just enough operating systems like LibreELEC.
+
+Kodi has attracted negative attention from the news media and law enforcement agencies due to some add-ons as plug-ins made available by third parties for the software that facilitate unauthorized access and playback of media content by different means of copyright infringement, as well as sellers of digital media players that pre-load them with third-party add-ons for the express purpose of making piracy easy. The XBMC Foundation have expressed that they do not endorse the use of third-party add-ons that are designed for the purpose of piracy, and it takes active steps to disassociate and distance the Kodi project from third-party add-ons that violate copyright. These steps include blocking such add-ons and banning all discussions about piracy in their community forums, as well as threatening legal action against those using the Kodi trademarks or logos to promote add-ons and digital media players that come with them pre-installed with such add-ons.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Kodi_(software)

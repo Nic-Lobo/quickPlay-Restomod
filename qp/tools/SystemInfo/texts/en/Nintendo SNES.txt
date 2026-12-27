@@ -1,0 +1,56 @@
+﻿Name			Super Nintendo Entertainment System
+
+Also known as		SNES
+			Super NES
+			Super Nintendo
+			KOR: Super Comboy
+Developer  		Nintendo R&D2
+Manufacturer		Nintendo
+Type			Home video game console
+Generation 		Fourth
+Released			November 21, 1990
+			JP: November 21, 1990
+			NA: August 23, 1991
+			FR/GB/IE: April 11, 1992
+			EU: June 1992
+			CHL: June 8, 1992
+			AU: July 3, 1992
+			DE: August 15, 1992
+			BR: August 30, 1993
+			RU: November 15, 1994
+Introductory price		¥25,000 (equivalent to ¥30,000 in 2024)
+			US$199 (equivalent to $470 in 2025)
+Discontinued		EU: 1998
+			NA: 1999
+			BR: 2003
+			KOR: April 1, 2003
+			JP: September 25, 2003
+Units sold  		Worldwide: 49.10 million
+			North America: 23.35 million
+			Japan: 17.17 million
+			Other: 8.58 million
+Media			Super NES Game Pak
+CPU			Ricoh 5A22 @ 3.58 MHz
+Memory			128 KB "work" RAM
+			64 KB SRAM
+			64 KB PSRAM
+Display			256 × 224, 512 × 224, 512 × 448
+Graphics			S-PPU1 and S-PPU2
+Sound			Nintendo S-SMP
+Online services		JP: Satellaview
+			JP/NA: XBAND
+			GB: BT Interactive TV (Trial)
+Best-selling game		Pack-in: Super Mario World (20.6 million)
+			Standalone: Street Fighter II: The World Warrior (6.3 million) (list)
+Predecessor		Nintendo Entertainment System
+Successor  		Nintendo 64
+
+The Super Nintendo Entertainment System (Super NES or SNES) is a home video game console developed and marketed by Nintendo. It was released as the Super Famicom (SFC) in Japan on November 21, 1990, as the Super NES in North America on August 23, 1991, and internationally throughout 1992. It was Nintendo's second programmable home console, following the Nintendo Entertainment System (NES). A fourth-generation console, the SNES primarily competed with the Sega Genesis in the console war, a fierce battle for market share in the United States and Europe.
+
+Masayuki Uemura, a Nintendo engineer, designed the 16-bit SNES in response to the introduction of the Genesis and NEC's TurboGrafx-16. The SNES had advanced graphical and sound capabilities compared to its competitors, with features such as Mode 7 to simulate 3D perspective and eight-channel ADPCM audio. Its CPU was designed to accommodate ongoing technological innovations by allowing it to interface with enhancement chips, such as Super FX, integrated into game cartridges. Its controller built on the NES's with additional face buttons and two shoulder buttons. Nintendo released many accessories, including the Super Game Boy adapter to play Game Boy games and the Japan-exclusive Satellaview modem peripheral.
+
+Nintendo released the SNES with Super Mario World (1990) as a pack-in game. It introduced the SNES relatively late in the fourth generation amidst intense competition with Sega, which positioned the Genesis as the preferable console for adolescents through aggressive youth marketing. Nonetheless, the SNES quickly became a success, helped by Nintendo's retention of key third-party developers such as Capcom, Enix, Konami, and Square. Over 1,700 SNES games were released, and Nintendo loosened its previously strict licensing requirements to better compete with Sega. The release of Donkey Kong Country (1994) helped maintain the SNES's popularity into the 32-bit era. Nintendo sold 49.1 million SNESs, making it the best selling fourth-generation home console.
+
+Nintendo released a successor, the Nintendo 64, on June 23, 1996. It discontinued the SNES in 1999 and the Super Famicom on September 25, 2003. Video game journalists regard the SNES as one of the greatest consoles; its library includes acclaimed games such as The Legend of Zelda: A Link to the Past (1991), EarthBound (1994), Final Fantasy VI (1994), Super Metroid (1994), Yoshi's Island (1995), and Kirby Super Star (1996). It remains popular among collectors and retro gamers, and via emulation with applications such as Snes9x and ZSNES. Nintendo has released emulated SNES games through the Virtual Console and Nintendo Classics services and the SNES Classic Edition dedicated console.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Super_Nintendo_Entertainment_System

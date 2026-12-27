@@ -1,0 +1,20 @@
+﻿Name			NEC PC-9800 Series
+
+Manufacturer		NEC
+Type			Personal computers
+Released			October 1982
+Discontinued		September 30, 2003
+Units shipped		18.3 million
+Operating system		N88-BASIC(86), CP/M-86, MS-DOS, Microsoft Windows, OS/2, PC-UX, NetWare
+CPU			Intel 8086, 80286, i386, i486, NEC V30, i586
+Graphics			Two NEC PD7220 display controllers
+Predecessor		PC-8800 series
+Language  		Japanese language
+
+The PC-9800 series, commonly shortened to PC-98 or simply 98, is a lineup of Japanese 16-bit and 32-bit personal computers manufactured by NEC from 1982 to 2003. While based on standard x86-16 and x86-32 processors, it uses an in-house architecture making it incompatible with IBM clones; some PC-98 computers used NEC's own V30 processor. The platform established NEC's dominance in the Japanese personal computer market, and, by 1999, more than 18 million units had been sold. While NEC did not market these specific machines in the West, it sold the NEC APC series, which had similar hardware to early PC-98 models.
+
+The PC-98 was initially released as a business-oriented personal computer which had backward compatibility with the successful PC-8800 series. The range of the series was expanded, and in the 1990s it was used in a variety of industry fields including education and hobbies. NEC succeeded in attracting third-party suppliers and a wide range of users, and the PC-98 dominated the Japanese PC market with more than 60% market share by 1991. IBM clones lacked sufficient graphics capabilities to easily handle Japan's multiple writing systems, in particular kanji with its thousands of characters. In addition, Japanese computer manufacturers marketed personal computers that were based on each proprietary architecture for the domestic market. Global PC manufacturers, with the exception of Apple, had failed to overcome the language barrier, and the Japanese PC market was isolated from the global market.
+
+By 1990, average CPUs and graphics capabilities were sufficiently improved. The DOS/V operating system enabled IBM clones to display Japanese text by using a software font only, giving a chance for global PC manufacturers to enter the Japanese PC market. The PC-98 is a non-IBM compatible x86-based computer and is thus capable of running ported (and localized) versions of MS-DOS and Microsoft Windows. However, as Windows spread, software developers no longer had to code their software separately for each specific platform. An influx of cheaper clone computers by American vendors, and later the popularity of Windows 95 reducing the demand for PC-98 legacy applications, led to NEC abandoning compatibility with the PC-98 platform in 1997 and releasing the PC98-NX series of Wintel computers, based on the PC System Design Guide.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/PC-98

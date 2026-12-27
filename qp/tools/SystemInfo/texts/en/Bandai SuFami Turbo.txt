@@ -1,0 +1,10 @@
+﻿Name			Bandai SuFami Turbo
+
+Manufacturer		Bandai
+Type			Video game console peripheral
+Generation 		Fourth generation
+Lifespan			JP: 1996
+
+The SuFami Turbo is a peripheral released in 1996 by Bandai for the Nintendo Super Famicom system.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/SuFami_Turbo

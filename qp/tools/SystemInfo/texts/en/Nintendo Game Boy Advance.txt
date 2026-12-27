@@ -1,0 +1,44 @@
+﻿Name			Nintendo Game Boy Advance
+
+Also known as		CN: iQue Game Boy Advance
+Developer  		Nintendo Research & Engineering
+Manufacturer		Nintendo
+Product family		Game Boy
+Type			Handheld game console
+Generation 		Sixth
+Released			March 21, 2001
+			JP: March 21, 2001
+			NA: June 11, 2001
+			PAL: June 22, 2001
+Introductory price		US$99.99 (equivalent to $180 in 2025)
+Discontinued		2010
+Units sold  		81.51 million
+Media			Game Boy Game Pak
+			Game Boy Color Game Pak
+			Game Boy Advance Game Pak
+System on a chip		Nintendo CPU AGB
+CPU			ARM7TDMI @ 16.8 MHz
+			Sharp SM83 @ 4.2 / 8.4 MHz
+Memory			288 KB RAM, 98 KB Video RAM
+Display			Reflective TFT LCD, 240 × 160 px, 61.2 × 40.8 mm (2.41 × 1.61 in)
+Power			2 × AA batteries
+Online services		JP: Mobile System GB
+Dimensions		82 × 144.5 × 24.5 mm (3.23 × 5.69 × 0.96 in)
+Best-selling game		Pokémon Ruby and Sapphire (16 million) (list)
+Backward compatibility	Game Boy
+			Game Boy Color
+Predecessor		Game Boy Color
+Successor  		Nintendo DS
+			Nintendo DSi
+Related			Game Boy Advance SP
+			Game Boy Micro
+
+The Game Boy Advance (GBA) is a handheld game console developed and marketed by Nintendo, which was released in Japan on March 21, 2001, and in other regions in June. It was later released in mainland China in 2004, under the name iQue Game Boy Advance. Compared to the Game Boy Color it succeeded, the console offered a significantly more powerful ARM7 processor and improved graphics, while retaining backward compatibility with games initially developed for its predecessor.
+
+The 32-bit GBA is part of the sixth generation of video game consoles, competing against Nokia's N-Gage and Bandai's Japan-only WonderSwan. The original model was followed in 2003 by the Game Boy Advance SP, a redesigned model with a frontlit screen and clamshell form factor. A newer revision of the SP with a backlit screen was released in 2005. A miniaturized redesign, the Game Boy Micro, was released in September 2005.
+
+By June 2010, the Game Boy Advance series including revisions, had sold 81.51 million units worldwide, massively outselling its competitors. Its successor, the Nintendo DS, launched on November 21, 2004, was backward compatible with GBA games. GBA sales ended by 2010 after over nine years.
+
+In 2008, the GBA was still Nintendo's predominant handheld console in terms of market presence and global installed base. It was only in late October 2008 that Nintendo announced that the Nintendo DS had officially surpassed the GBA worldwide in sales. This milestone consolidated the definitive global leadership transition between generations, although in specific markets, such as the United States, the GBA was only surpassed by the Nintendo DS in sales in late 2009.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Game_Boy_Advance

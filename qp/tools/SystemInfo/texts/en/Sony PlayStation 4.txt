@@ -1,0 +1,59 @@
+﻿Name			Sony PlayStation 4
+
+Also known as		PS4
+Developer  		Sony Interactive Entertainment
+Manufacturer		Sony Electronics, Foxconn
+Product family		PlayStation
+Type			Home video game console
+Generation 		Eighth
+Released			NA: November 15, 2013
+			PAL: November 29, 2013
+			ZA: December 13, 2013
+			JP: February 22, 2014
+Introductory price		¥39,980 (equivalent to ¥45,460 in 2024)
+			US$399.99 (equivalent to $550 in 2025)
+			€399.99 (equivalent to €500 in 2023)
+Discontinued		JP: March 28, 2024
+Units shipped		117 million (As of March 31, 2022)
+Media			Blu-ray
+			Blu-ray 3D
+			DVD
+			Digital distribution
+Operating system		PlayStation 4 system software
+System on a chip		AMD APU
+CPU			AMD Jaguar, 8-core @ 1.6 GHz (2.13 GHz on PS4 Pro)
+			Secondary low power processor (for background tasks)
+Memory			All models: 8 GB GDDR5 RAM
+			PS4 & Slim: 256 MB DDR3 RAM (for background tasks)
+			Pro: 1 GB DDR3 RAM (for background tasks)
+Storage			500 GB, 1 TB or 2 TB HDD
+Display			PS4 & Slim: 480p, 720p, 1080i, 1080p via HDMI 2.0a
+			Pro: 480p, 720p, 1080i, 1080p 4K UHD via HDMI 2.0b
+Graphics			PS4 & Slim: AMD GCN with 18 CUs @ 800 MHz (1.84 TFLOPS)
+			Pro: AMD GCN with 36 CUs @ 911 MHz (4.2 TFLOPS)
+Controller input		DualShock 4, PlayStation Move, PlayStation Vita
+Camera			PlayStation Camera
+Connectivity		All models: HDMI, Gigabit Ethernet
+			PS4: Wi-Fi (802.11n), Bluetooth 2.1, USB 3.0
+			Slim & Pro: Wi-Fi (802.11ac), Bluetooth 4.0, USB 3.1
+Online services		PlayStation Network
+			PlayStation Plus
+Dimensions		PS4: 2.09 × 12 × 10.8 in (53 × 305 × 274 mm)
+			Slim: 1.54 × 11.3 × 10.4 in (39 × 287 × 264 mm)
+			Pro: 2.17 × 12.9 × 11.6 in (55 × 328 × 295 mm)
+Weight			PS4 (1st gen): 2.8 kg (6.2 lbs)
+			PS4 (2nd gen): 2.5 kg (5.5 lbs)
+			Slim: 2.1 kg (4.6 lbs)
+			Pro: 3.3 kg (7.3 lbs)
+Best-selling game		Grand Theft Auto V (24.66 million) (list)
+Predecessor		PlayStation 3
+Successor  		PlayStation 5
+Website			playstation.com/ps4/
+
+The PlayStation 4 (PS4) is a home video game console developed by Sony Interactive Entertainment. Announced as the successor to the PlayStation 3 in February 2013, it was launched on November 15, 2013, in North America, November 29, 2013, in Europe, South America, and Australia, and on February 22, 2014, in Japan. A console of the eighth generation, it competed with Microsoft's Xbox One and Nintendo's Wii U and Switch.
+
+Moving away from the more complex Cell microarchitecture of its predecessor, the console features an APU from AMD built upon the x86-64 architecture, which can theoretically peak at 1.84 teraflops; AMD stated that it was the "most powerful" APU it had developed to date. The PlayStation 4 places an increased emphasis on social interaction and integration with other devices and services, including the ability to play games off-console on PlayStation Vita and other supported devices ("Remote Play"), the ability to stream gameplay online or to friends, with them controlling gameplay remotely ("Share Play"). The console's controller was also redesigned and improved over the PlayStation 3, with updated buttons and analog sticks, and an integrated touchpad among other changes. The console also supports HDR10 high-dynamic-range video and playback of 4K resolution multimedia.
+
+The PlayStation 4 was released to critical acclaim, with critics praising Sony for acknowledging its consumers' needs, embracing independent game development, and for not imposing the restrictive digital rights management schemes like those originally announced by Microsoft for the Xbox One. Critics and third-party studios, before its launch, also praised the capabilities of the PlayStation 4 in comparison to its competitors. Heightened demand also helped Sony top global console sales. In September 2016, the console was refreshed with a new, smaller revision, popularly referred to as the "Slim" model, as well as a high-end version called the PlayStation 4 Pro, which features an upgraded GPU and a higher CPU clock rate to support enhanced performance and 4K resolution in supported games. By October 2019, PS4 had become the second best-selling PlayStation console of all time, behind the PlayStation 2. Its successor, the PlayStation 5, was released in November 2020.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/PlayStation_4

@@ -91,9 +91,13 @@ qp/tools/Softlinks_QP_ES/softlinks_analysis.csv
 qp/tools/missing_media/results/
 qp/tools/OneClick_QP_ES/*.log
 qp/tools/OneClick_QP_ES/work/
+qp/tools/SystemInfo/texts/*
+!qp/tools/SystemInfo/texts/README.txt
+!qp/tools/SystemInfo/texts/en/
 
 #Tools: files of the user, made by QuickPlay from qp/tools/defaults if missing
 qp/tools/paths.ini
 qp/tools/Multiloader/Multiloader.ini
 qp/tools/Softlinks_QP_ES/systems_for_softlinks.txt
 qp/tools/Softlinks_QP_ES/softlinks.ini
+qp/tools/SystemInfo/articles.txt

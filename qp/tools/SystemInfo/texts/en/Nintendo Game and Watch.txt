@@ -1,0 +1,24 @@
+﻿Name			Nintendo Game and Watch
+
+Also known as		Tricotronic (West Germany, Austria)
+			Time-Out (North America)
+Developer  		Nintendo R&D1
+Manufacturer		Nintendo
+Type			Handheld electronic games
+Generation 		Second
+Released			28 April 1980
+Introductory price		¥5,800 (equivalent to ¥8,595 in 2024)
+Discontinued		1991
+Units sold  		43.4 million
+CPU			Sharp SM5xx MCU family
+Memory			80–128 nibble RAM
+Storage			1,792–4,032 byte ROM +
+			0/256 6-bit Melody ROM
+Display			Segmented liquid-crystal display
+Best-selling game		Donkey Kong (8 million)
+Successor  		Game Boy
+Made in			Japan
+
+Game & Watch is a series of handheld electronic games developed by Nintendo. Designed by Gunpei Yokoi, the first game, Ball was released in 1980 and the original production run of the devices continued until 1991. The name Game & Watch reflects their dual functionality: a single game paired with a digital clock on a segmented liquid-crystal display (LCD) screen. The Game & Watch series proved a monumental success, selling a total of 43.4 million units globally, marking Nintendo's first major worldwide success with electronic games.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Game_%26_Watch

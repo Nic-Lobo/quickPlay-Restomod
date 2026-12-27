@@ -1,0 +1,27 @@
+﻿Name			Amstrad GX4000
+
+Manufacturer		Amstrad
+Type			Home video game console
+Generation 		Third
+Lifespan			EU: September 1990
+Discontinued		1991
+Units sold  		15,000
+Media			ROM Cartridge
+CPU			Z80 @ 4 MHz
+Memory			64 kB RAM, 16 kB VRam
+Display			RGB and composite out
+			160×200, 16 colours
+			320×200, 4 colours
+			640×200, 2 colours
+			12-bit colour depth
+Graphics			ASIC
+Sound			AY-3-8912
+Best-selling game		Burnin' Rubber
+
+The GX4000 is a home video game console developed and marketed by Amstrad. It was released exclusively in Europe in September 1990, and was the company's only attempt at entering the console market. As part of the third generation of consoles, it was the first British-manufactured programmable games console.
+
+Development was based heavily on Amstrad's existing CPC Plus home computer range, with which it shared hardware architecture. This allowed for an easier transition of software, although many of the console's games were direct ports with minimal enhancements. The system featured improved graphical capabilities compared to earlier Amstrad computers and came with custom-designed gamepads, a sleek futuristic design, and support for RGB output—a feature uncommon among consoles at the time.
+
+Despite its technical advantages and a marketing budget of £20 million, the GX4000 sold poorly. Critics and consumers cited its limited and unimpressive game library, many of which were simplistic CPC ports, as a major drawback compared to the richer offerings from Sega and Nintendo. The console was discontinued within a year of release, and it has since become a curiosity of British gaming history, often cited as an example of a commercial failure in the home console market.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/GX4000

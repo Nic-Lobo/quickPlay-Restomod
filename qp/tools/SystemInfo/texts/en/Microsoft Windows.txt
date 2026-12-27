@@ -1,0 +1,37 @@
+﻿Name			Microsoft Windows
+
+Developer  		Microsoft
+Source model		Closed-source
+			Source-available (through Shared Source Initiative)
+Initial release		November 20, 1985
+Latest release		Windows 11 26H1 (10.0.28000.3784) (December 11, 2026) [±]
+			26H2 (10.0.26300.10253) (December 11, 2026) [±]
+Latest preview		Release Preview: 26H2 (10.0.26300.10253) (December 11, 2026) [±]
+			Release Preview (26H1): (10.0.28000.3784) (December 11, 2026) [±]
+			Beta: 26H2 (10.0.26320.10269) (December 14, 2026) [±]
+			Beta (26H1): (10.0.28020.3804) (December 14, 2026) [±]
+			Experimental: 26H2 (10.0.26340.10280} (December 16, 2026) [±]
+			Experimental (26H1): (10.0.28120.3816) (December 21, 2026) [±]
+			Experimental (Future Platforms): (10.0.29728.1002) (December 14, 2026) [±]
+Marketing target		Personal computing
+Available in		110 languages
+Update method		Windows Update
+			Microsoft Store
+			Windows Server Update Services (WSUS)
+Package manager		Windows Installer (.msi, .msp), App Installer (.msix. msixbundle), Microsoft Store (.appx, .appxbundle), Windows Package Manager
+Supported platforms   	IA-32, x86-64, ARM, ARM64
+			Previously: 16-bit x86, DEC Alpha, MIPS, PowerPC, Itanium
+Kernel type		Windows NT family: Hybrid
+			Windows Embedded Compact/Windows CE: Hybrid or Monolithic
+			Windows 9x and earlier: Monolithic (MS-DOS and VMM32)
+Default user interface 	Windows shell
+License			Proprietary commercial software
+Official website		windows.com
+
+Windows is a proprietary operating system developed by Microsoft. Windows is grouped into families that cater to particular sectors of the computing industry – Windows for personal computers, Windows Server for servers and Windows IoT for embedded systems. Windows itself is further grouped into editions that cater to different users: Home for home users, Professional for advanced users, Education for schools, and Enterprise for corporations. Windows is sold both as a consumer retail product and to computer manufacturers, who bundle and distribute it with their systems.
+
+The first version of Windows, Windows 1.0, was released on November 20, 1985, as a graphical operating system shell for MS-DOS in response to growing interest in graphical user interfaces (GUIs). The name Windows is a reference to the windowing system in GUIs. The 1990 release of Windows 3.0 catapulted its market success and led to the launch of various other product families, including the (now-defunct) Windows Mobile, Windows Phone, and Windows CE/Embedded Compact.
+
+Windows is the most popular desktop operating system in the world, with a 76% market share as of November 2026, and the second-most popular operating system overall, behind Android. As of November 2026, Windows 11 is the most used desktop version of Windows, with a market share of 74%.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Microsoft_Windows

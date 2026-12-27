@@ -1,0 +1,26 @@
+﻿Name			Tangerine Computer Systems Oric
+
+Developer  		Tangerine Computer Systems
+Manufacturer		Tangerine Computer Systems
+Type			Home computer
+Generation 		8-bit
+Released			United Kingdom: 1 September 1982
+Discontinued		1984
+Units sold  		210,000 in 1983
+Media			Cassette tape, Floppy disk
+Operating system		Oric Extended Basic v1.0
+CPU			6502A @ 1 MHz
+Memory			16 KB / 48 KB
+Display			40×28 text characters; 240×200 pixels, 8 colours
+Graphics			Custom ASIC (HCS 10017 ULA)
+Sound			AY-3-8912
+Predecessor		Tangerine Microtan 65
+Successor  		Oric Atmos
+
+Oric was a brand of home computers sold in the 1980s by Tangerine Computer Systems. Tangerine was based in the United Kingdom and sold their computers primarily in Europe. All computers in the Oric line were based on the MOS Technology 6502A microprocessor.
+
+With the success of the ZX Spectrum from Sinclair Research, Tangerine's backers suggested a home computer and Tangerine formed Oric Products International Ltd to develop the Oric-1. The computer was introduced in 1982. During 1983, approximately 160,000 Oric-1 computers were sold in the UK, plus another 50,000 in France (where it was the year's top-selling machine). This resulted in Oric being acquired and given funding for a successor model, the 1984 Oric Atmos.
+
+Oric was bought by Eureka, which produced the less successful Oric Telestrat (1986). Oric was dissolved the year the Telestrat was released. Eastern European legal clones of Oric machines were produced into the 1990s.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Oric_(computer)

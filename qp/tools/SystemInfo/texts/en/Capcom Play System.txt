@@ -1,0 +1,16 @@
+﻿Name			Capcom Play System
+
+Manufacturer		Capcom
+Type			Arcade system board
+Released			May 13, 1988
+Discontinued		May 11, 1995
+CPU			Motorola 68000 (@ 10 MHz)
+Display			Raster, 384 × 224 pixels (horizontal), 4096 colors
+Input			8-way joystick, from 3 to 6 buttons
+Successor  		CP System II
+
+The CP System, also known as Capcom Play System or CPS for short (and retroactively as CPS-1), is an arcade system board developed by Capcom that ran game software stored on removable daughterboards. More than two dozen arcade titles were released for CPS-1 including the highest-grossing arcade blockbuster hit of the 1990s which is Street Fighter II along with its Champion Edition, before Capcom shifted game development over to its successor, the CP System II. Technical support for the CPS-1 ended on March 31, 2015.
+
+The CP System is best known for its many brawlers (beat 'em up) genre titles such as the Top 5 which are Captain Commando, Dynasty Wars, Final Fight, Knights of the Round, and The King of Dragons. Then later on for the CP System Dash successor including the sequel to Dynasty Wars titled Warriors of Fate, and two other titles that are based off of American action-comics such as both Caddilacs and Dinosaurs and The Punisher.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/CP_System

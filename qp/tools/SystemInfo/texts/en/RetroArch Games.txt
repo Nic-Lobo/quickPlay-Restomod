@@ -1,0 +1,20 @@
+﻿Name			RetroArch Games
+
+Developer  		Libretro
+Release			May 26, 2010
+Stable release		1.22.2
+			/ 17 November 2025
+Written in  		C++, C
+Operating system		Haiku, Unix-like, Linux, Android, iOS, iPadOS, FreeBSD, macOS, Windows, Xbox Series X and Series S, Xbox One, Xbox, Nintendo Switch, New Nintendo 3DS, New Nintendo 2DS, GameCube, Wii, Wii U, PlayStation 4, PlayStation 3, PlayStation 2, PlayStation Vita, PlayStation Portable, PlayStation Classic, tvOS, webOS, AmigaOS, visionOS
+Platform			IA-32 (x86), x86-64 (x64), ARMv7, AArch64, PowerPC, MIPS, Cell
+Available in		English, Mandarin, Spanish, German, French, Italian, Japanese, Korean, Dutch, Polish, Portuguese, Russian, Vietnamese, Turkish, Arabic, Greek, Persian, Hebrew, Asturian
+Type			Video game console emulator
+License			GNU General Public License, version 3.0
+Website			www.retroarch.com, www.libretro.com
+Repository 		github.com/libretro/RetroArch
+
+RetroArch is a free and open-source, cross-platform frontend for emulators, game engines, video games, media players and other applications. It is the reference implementation of the libretro API, designed to be fast, lightweight, portable and without dependencies. It is licensed under the GNU GPLv3. RetroArch runs on many computers, home consoles, handheld consoles, smartphones, smart TV's, single-board computers and web browsers. As of 1 April 2024, versions for PlayStation 4 and PlayStation 3 are not out yet, but are available unofficially.
+
+RetroArch runs programs converted into dynamic libraries called libretro cores, using several user interfaces such as command-line interfaces, a few graphical user interfaces optimized for gamepads, several input, audio and video drivers, and other sophisticated features such as dynamic rate control, audio filters, multi-pass shaders, netplay, gameplay rewinding, cheats, etc.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/RetroArch

@@ -1,0 +1,26 @@
+﻿Name			Sony PocketStation
+
+Developer  		Sony Computer Entertainment
+Manufacturer		Sony Corporation
+Product family		PlayStation
+Type			Peripheral, handheld game console
+Generation 		Fifth
+Released			JP: January 23, 1999
+Lifespan			1999–2002
+Discontinued		JP: July 2002
+Media			PlayStation 1
+			PlayStation 2
+			CD-ROM (used for content transfer)
+			PlayStation 3
+CPU			ARM7T (32 bit RISC processor)
+Memory			2 KB
+Input			5× Digital buttons
+Connectivity		IrDA
+Power			1 CR-2032 lithium battery
+Dimensions		64 mm × 42 mm × 13.5 mm (2.52 in × 1.65 in × 0.53 in)
+Weight			30 grams (1.06 oz)
+Successor  		PlayStation Portable
+
+The PocketStation is a memory card peripheral by Sony Computer Entertainment for the PlayStation home video game console. It was released as a Japan-only console in 1999, though there were plans to produce it abroad. The device acted not only as a memory card but was interactive itself via a small monochrome LCD and buttons on its case. Many PlayStation games included software that could be downloaded and played on the PocketStation. A release in Europe and North America was planned but was ultimately canceled. The PocketStation shares similarities with Sega's VMU for the Dreamcast.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/PocketStation

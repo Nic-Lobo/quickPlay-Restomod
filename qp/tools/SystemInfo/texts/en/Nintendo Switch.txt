@@ -1,0 +1,89 @@
+﻿Name			Nintendo Switch
+
+Codename 		NX · HAC (Nintendo)
+			Odin (Nvidia)
+Developer  		Nintendo PTD
+Manufacturer		Foxconn
+			Hosiden
+Type			Video game console
+Generation 		Eighth/Ninth
+Released			Original: March 3, 2017
+			Lite: September 20, 2019
+			OLED: October 8, 2021
+Introductory price		Original: US$299.99 · ¥29,980 · €329.99
+			Lite: US$199.99 · ¥19,980 · €229.99
+			OLED: US$349.99 · ¥37,980 · €349.99
+Discontinued		EU: February 2027
+Units shipped		157.20 million (as of 2026, details)
+Media			Game card
+			digital distribution
+Operating system		Nintendo Switch system software
+System on a chip		Nvidia Tegra X1
+CPU			Quad-core ARM Cortex-A57 @ 1.02 GHz
+Memory			4 GB LPDDR4
+Storage			Original/Lite: 32 GB eMMC
+			OLED: 64 GB eMMC
+Removable storage     	microSD, up to 2 TB
+Display			Original: 6.2-in, IPS (237 ppi), 720p
+			Lite: 5.5-in, IPS (267 ppi), 720p
+			OLED: 7-in, OLED (210 ppi), 720p
+			Docked: 480p/720p/1080p via HDMI
+Graphics			256 Maxwell-based CUDA cores
+			Docked: 768 MHz, 393 GFLOPS
+			Undocked: 384 MHz, 197 GFLOPS
+Sound			Undocked: Linear PCM 2.0 ch stereo speakers (with pseudo-surround)
+			Docked: Linear PCM 5.1 ch
+Input			Joy-Con
+			Nintendo Switch Pro Controller
+			Multi-touch touchscreen
+			Others
+			GameCube controller (with adapter)
+			Joy-Con Wheel
+			Special NES controller
+			Special SNES controller
+			Special N64 controller
+			Special Genesis controller
+			Toy-Con
+			USB keyboard
+Connectivity		Wi-Fi 5 @ 2.4/5 GHz
+			Bluetooth 4.1
+			1 × USB-C
+			Headphone jack
+			Dock
+			Nintendo Switch
+			3 × USB 2.0
+			Nintendo Switch – OLED Model
+			2 × USB 2.0
+			1 x Ethernet
+Power			3.7 V 15.95 Wh (4,310 mAh) Li-ion battery
+			Duration: 2.5–6.5 hours/4.5–9 hours
+			Charger: 7.5 W 5.0 V 1.5 A/39 W 15.0 V 2.6 A
+			Other models
+			Lite
+			3.8 V 13.6 Wh (3,570 mAh) Li-ion battery
+			Duration: 3–7 hours
+Current firmware		23.6.0 (December 9, 2026) [±]
+Online services		Nintendo eShop
+			Nintendo Switch Online
+Dimensions		(In width x height x depth)
+			Original: 173 × 102 × 14 mm (6.81 × 4.02 × 0.55 in)
+			Lite: 208 × 91 × 14 mm (8.19 × 3.58 × 0.55 in)
+			OLED: 176 × 102 × 14 mm (6.93 × 4.02 × 0.55 in)
+Weight			Original: 297 g (10.5 oz)
+			Lite: 277 g (9.8 oz)
+			OLED: 319 g (11.3 oz)
+Best-selling game		Mario Kart 8 Deluxe (70.59 million, as of December 31, 2025) (list)
+Predecessor		Nintendo 3DS
+			Wii U
+Successor  		Nintendo Switch 2
+Website			nintendo.com/switch
+
+The Nintendo Switch is a video game console developed by Nintendo and released worldwide in most regions on March 3, 2017. Released in the middle of the eighth generation of home consoles, the Switch succeeded the Wii U and competed with Sony's PlayStation 4 and Microsoft's Xbox One; it also competes with the ninth-generation consoles, the PlayStation 5 and Xbox Series X/S.
+
+The Switch is a tablet that can either be docked for home console use or used as a portable device, making it a hybrid console. Its wireless Joy-Con controllers function as two halves of a standard controller and alternatively as individual controllers, featuring buttons, directional analog sticks for user input, motion sensing, and tactile feedback. A pair can attach to the sides of the console for handheld play, attach to a grip accessory to provide the form of a separated gamepad, or be used unattached. The system software supports online gaming through internet connectivity, as well as local wireless ad hoc connectivity with other consoles. Switch games and software are available on physical flash-based ROM cartridges and digital distribution via Nintendo eShop; the system has no region lockout. Two hardware revisions were released: the handheld-only Switch Lite, released on September 20, 2019; and a higher-end version featuring an OLED screen, released on October 8, 2021.
+
+The Switch was unveiled on October 20, 2016; the concept came about following Nintendo's financial losses from poor Wii U sales and market competition from mobile games. Nintendo's then-president Satoru Iwata pushed the company towards mobile gaming and novel hardware. The Switch's design was aimed at a wide demographic of players through multiple modes of use. Nintendo preemptively sought the support of many third-party developers and publishers, as well as independent studios, to help build the game library alongside its first-party games. Standard electronic components, such as a chipset based on Nvidia's Tegra line, were chosen to make game development easier for programmers and more compatible with existing game engines.
+
+The Switch received positive reviews, with praise for its innovative concept, intuitive design, and software library, but criticism for certain hardware and controller issues. It became a major commercial success; with over 155 million units shipped worldwide as of December 2025, it is the second-best-selling console, behind the PlayStation 2, and the best-selling Nintendo console. The Nintendo Switch 2, which is backward compatible with most Switch games, was released on June 5, 2025.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Nintendo_Switch

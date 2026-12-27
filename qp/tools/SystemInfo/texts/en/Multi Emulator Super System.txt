@@ -1,0 +1,16 @@
+﻿Name			Multi Emulator Super System
+
+Developers		Originally MESS Team, now MAME Team
+Release			1998
+Final release		0.161
+			/ 29 April 2015
+Operating system		Cross-platform
+Type			Emulator
+License			Since 2016: GPL-2.0-or-later
+			Until 2016: Custom
+Website			www.mamedev.org
+			mess.redump.net at the Wayback Machine (archived May 14, 2025)
+
+Multi Emulator Super System (MESS) was an emulator for various video game consoles and computer systems, based on the MAME core. It used to be a standalone program (which has since been discontinued), but is now integrated into MAME (which is actively developed).
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Multi_Emulator_Super_System

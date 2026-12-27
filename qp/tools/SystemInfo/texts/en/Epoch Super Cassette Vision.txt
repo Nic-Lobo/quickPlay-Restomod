@@ -1,0 +1,21 @@
+﻿Name			Epoch Super Cassette Vision
+
+Manufacturer		Epoch Co.
+Type			Home video game console
+Generation 		Third
+Released			JP: July 17, 1984
+			EU: 1984
+Introductory price		¥14,800
+Discontinued		1987
+Units sold  		c. 300,000
+Media			ROM cartridge
+CPU			NEC PD7801G @ 4 MHz
+Memory			128 bytes RAM, 4kB VRAM
+Display			309×246 resolution, 16 colors, 128 on-screen sprites
+Graphics			EPOCH TV-1 VDC
+Sound			PD1771C @ 6 MHz
+Predecessor		Cassette Vision
+
+The Super Cassette Vision (Japanese:, Hepburn) is a home video game console made by Epoch Co. and released in Japan on July 17, 1984, and in Europe, specifically France, later in 1984. A successor to the Cassette Vision, it competed with Nintendo's Family Computer and Sega's SG-1000 line in Japan.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Super_Cassette_Vision

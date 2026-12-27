@@ -1,0 +1,20 @@
+﻿Name			TRS-80 Color Computer
+
+Developer  		Tandy Corporation
+Manufacturer		Motorola
+Released			September 1980
+Introductory price		US$399 (equivalent to $1,560 in 2025)
+Discontinued		1991
+Operating system		Color BASIC / OS-9
+CPU			6809E @ 0.895 / 1.79 MHz
+Memory			4 / 16 / 32 / 64 / 128 / 512 KB
+Graphics			MC6847 video display generator
+Sound			6-bit DAC
+
+The TRS-80 Color Computer, later marketed as the Tandy Color Computer, is a series of home computers developed and sold by Tandy Corporation. Despite sharing a name with the earlier, Z80-based TRS-80, the Color Computer is a different system and a radical departure in design based on the Motorola 6809E and variants of the Motorola 6847 video display generator.
+
+The Tandy Color Computer line, nicknamed CoCo, started in 1980 with what is now called the Color Computer 1. It was available in 4K, 16K, and 32K models. The Color Computer 2 (1983) was a cost-reduced version with 16K and 64K models. The Color Computer 3 (1986) was a significant upgrade, adding a software-controlled option to double the processor speed, improved graphics, 128K or 512K memory, and a memory management unit. All three models maintain a high level of software and hardware compatibility, with few programs written for an older model being unable to run on the newer ones. The Color Computer 3 was discontinued in 1991.
+
+All Color Computer models shipped with Color BASIC, an implementation of Microsoft BASIC, in ROM. Variants of the OS-9 multitasking operating system were available from third parties.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/TRS-80_Color_Computer

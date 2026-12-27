@@ -1,0 +1,26 @@
+﻿Name			MSX2
+
+Developer  		ASCII Corporation
+			Microsoft Japan
+Manufacturer		National, Sony, Pioneer, Panasonic, Samsung, Sharp, Philips, Canon, Yamaha, Toshiba, Mitsubishi, Sanyo, JVC, Fujitsu, Spectravideo, GoldStar, Hitachi, Kyocera, Yashica, Daewoo, Dragon MSX, Casio
+Type			Home computer
+Released			October 21, 1983 (MSX)
+Discontinued		1993 (MSX turboR)
+Operating system		MSX BASIC, MSX-DOS
+CPU			Zilog Z80 or equivalent (MSX1, MSX2, MSX2+)
+			R800 (Turbo R)
+Memory			8–64 KB maximum (MSX1)
+			64-512 KB, expandable to up to 4 MB via memory mapper cartridge (MSX2 and higher)
+Graphics			TMS9918 or equivalent (MSX1)
+			Yamaha V9938 (MSX2)
+			Yamaha V9958 (MSX2+ and Turbo R)
+
+MSX is a standardized home computer and video game system architecture, announced by ASCII Corporation on June 16, 1983. It was initially conceived by Microsoft as a product for the Japanese market, and jointly marketed by Kazuhiko Nishi, the director at ASCII Corporation. Microsoft conceived the project as an attempt to create unified standards among various home computing system manufacturers of the period, in the same fashion as the VHS standard for home video tape machines. The first MSX computer sold to the public was a Mitsubishi ML-8000, released on October 21, 1983, thus marking its official release date.
+
+MSX systems were most popular in Japan, and were relatively popular in several other countries. The Sony MSX soon became the most popular manufacturer in Japan after its initial release. There are differing accounts of MSX sales worldwide. One source claims 9 million MSX units were sold, including 7 million in Japan alone, whereas ASCII Corporation founder Kazuhiko Nishi claims that 3 million were sold in Japan, and 1 million overseas. Despite Microsoft's involvement, few MSX-based machines were released in the United States.
+
+The meaning of the acronym MSX remains a matter of debate. In 2001, Kazuhiko Nishi recalled that many assumed that it was derived from "Microsoft Extended", referring to the built-in Microsoft Extended BASIC (MSX BASIC). Others believed that it stood for "Matsushita-Sony". Nishi said that the team's original definition was "Machines with Software eXchangeability", although in 1985 he said it was named after the MX missile. According to his book in 2020, he considered the name of the new standard should consist of three letters, like VHS. He felt "MSX" was fit because it means "the next of Microsoft", and it also contains the first letters of Matsushita (Panasonic) and Sony.
+
+Before the success of Nintendo's Family Computer, MSX was the platform for which major Japanese game studios such as Konami and Hudson Soft developed. The first two games in the Metal Gear series were originally released for MSX hardware.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/MSX

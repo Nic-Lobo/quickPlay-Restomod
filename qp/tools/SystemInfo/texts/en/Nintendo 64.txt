@@ -1,0 +1,50 @@
+﻿Name			Nintendo 64
+
+Codename 		Project Reality
+Also known as		Ultra 64 (prerelease title)
+			KOR: Hyundai Comboy 64
+Developer  		Nintendo R&D3
+Manufacturer		Nintendo
+Type			Home video game console
+Generation 		Fifth
+Released			June 23, 1996
+			JP: June 23, 1996
+			NA: September 29, 1996
+			EU/AU: March 1, 1997
+			CHL/BR: December 10, 1997
+Introductory price		US$199 (equivalent to $410 in 2025)
+			£249.99 (equivalent to £490 in 2025)
+Discontinued		2002
+Units sold  		WW: 32.93 million (details)
+			NA: 20.63 million
+			JP: 5.54 million
+			EU/AU: 6.75 million
+Media			Nintendo 64 Game Pak
+			64DD magnetic disc
+CPU			NEC VR4300 @ 93.75 MHz
+Memory			4 MB RDRAM (8 MB with Expansion Pak)
+Removable storage     	32 KB Controller Pak
+Graphics			SGI RCP @ 62.5 MHz
+Sound			16-bit, 44.1 kHz stereo
+			Dolby Pro Logic surround (select games)
+Controller input		Nintendo 64 controller, 4 ports
+Power			Switching supply, 12 & 3.3 V DC
+Online services		JP: Randnet
+			US: SharkWire Online (third-party)
+Dimensions		260 × 190 × 73 mm (10.24 × 7.48 × 2.87 in)
+Weight			1.1 kg (2.43 lb)
+Best-selling game		Super Mario 64 (11.62 million) (list)
+Predecessor		Super Nintendo Entertainment System
+Successor  		GameCube
+Related			Nintendo 64DD
+			iQue Player
+
+The Nintendo 64 (N64) is a home video game console developed and marketed by Nintendo. It was released in Japan on June 23, 1996, in North America on September 29, 1996, and in Europe and Australia on March 1, 1997. It was Nintendo's third major home console, following the Super Nintendo Entertainment System, and competed with Sony's PlayStation and the Sega Saturn in the fifth generation of consoles.
+
+Nintendo began developing the N64 in 1993 in collaboration with Silicon Graphics. Named for its 64-bit CPU, the N64 features a coprocessor that processes graphics and sound separately, allowing for 3D graphics. The N64 controller was the first to include a thumbstick as a standard feature, and the console includes four controller ports for multiplayer games. Accessories include the Expansion Pak to boost system RAM from 4 to 8 MB, the Rumble Pak for force feedback, and the Controller Pak, a memory card. In Japan, Nintendo released the 64DD, a peripheral that adds internet connectivity and enables expanded, rewritable data storage via proprietary magnetic disks. It was a commercial failure and was never released internationally.
+
+The N64 received acclaim for its hardware and technical innovations. The American news magazine Time declared it 1996's "Machine of the Year". Nintendo sold 32.93 million N64s; while it was a major success in North America, it underperformed in Japan and Europe. Nintendo's decision to use ROM cartridges rather than optical discs, citing reduced loading times and software piracy concerns, alienated third-party developers due to cost and storage constraints. Many third parties opted to prioritize PlayStation development. This contributed to a relatively small library of 388 games and required Nintendo to rely on its major first-party franchises such as Mario and The Legend of Zelda, as well as games by second-party developers such as Rare.
+
+The N64 outsold the Saturn, but sold far less than the PlayStation. Nintendo released a successor, the GameCube, on September 14, 2001. It discontinued the N64 in 2002. In retrospect, video game journalists regard the N64 as one of the most iconic game consoles. Several N64 games, such as Super Mario 64 (1996), GoldenEye 007 (1997), Star Fox 64 (1997), and The Legend of Zelda: Ocarina of Time (1998), have been listed by multiple sources as one of the best video games of all time. Nintendo has re-released many N64 games for its subsequent consoles via the Virtual Console and Nintendo Classics services. The N64 was the last major cartridge-based home console until the Nintendo Switch in 2017.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Nintendo_64

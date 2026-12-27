@@ -1,0 +1,23 @@
+﻿Name			NEC PC-8800 Series
+
+Developer  		NEC
+Manufacturer		New Nippon Electric (NEC Home Electronics)
+Type			Home computer
+Released			November 1981
+Operating system		N-88 BASIC
+CPU			NEC PD780C-1 @ 4 MHz and higher
+Memory			64 kilobytes and higher
+Display			Text 80 × 25, graphics 160 × 100, 8 colors (and higher)
+Graphics			SGP
+Sound			Internal beeper (and higher)
+Power			100 VAC
+Predecessor		PC-8000 series
+Successor  		PC-9800 series
+
+The PC-8800 series (Japanese:, Hepburn), commonly shortened to PC-88, are a brand of Zilog Z80-based 8-bit home computers released by NEC in 1981 and primarily sold in Japan.
+
+The PC-8800 series sold extremely well and became one of the four major Japanese home computers of the 1980s, along with the Fujitsu FM-7, Sharp X1 and the MSX computers. It was later eclipsed by NEC's 16-bit PC-9800 series, although it still maintained strong sales up until the early 1990s.
+
+NEC's American subsidiary, NEC Home Electronics (USA), marketed variations of the PC-8800 in the United States and Canada.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/PC-8800_series

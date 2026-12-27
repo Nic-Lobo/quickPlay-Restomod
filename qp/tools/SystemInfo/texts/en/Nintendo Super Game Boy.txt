@@ -1,0 +1,22 @@
+﻿Name			Nintendo Super Game Boy
+
+Developer  		Nintendo
+Manufacturer		Hori
+			Nintendo
+Type			Adapter cartridge
+Generation 		Fourth
+Released			Super Game Boy
+			JP: June 14, 1994
+			NA: June 1994
+			EU: September 24, 1994Super Game Boy 2
+			JP: January 30, 1998
+Discontinued		Super Game Boy
+			WW: 1998
+Media			Game Boy Game Pak
+Platform			Super NES
+Successor  		Game Boy Player
+Related			Game Boy, Super NES
+
+The Super Game Boy is a peripheral that allows Game Boy cartridges to be played on a Super Nintendo Entertainment System console. Released June 1994 in Japan and North America, and in September 1994 in Europe, it retailed for US$59.99 (equivalent to $130.31 in 2025) in the United States and £49.99 (equivalent to £105.48 in 2025) in the United Kingdom. In South Korea, it is called the Super Mini Comboy and was distributed by Hyundai Electronics. A revised model, the Super Game Boy 2, was released in Japan in January 1998.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Super_Game_Boy

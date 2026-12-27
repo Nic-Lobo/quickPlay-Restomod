@@ -1,0 +1,33 @@
+﻿Name			Atari Jaguar
+
+Developer  		Atari Corporation
+Manufacturer		IBM
+Type			Home video game console
+Generation 		Fifth
+Released			NA: November 23, 1993
+			EU: June 27, 1994
+			DE: September 1994
+			JP: December 8, 1994
+			ESP: April 1995
+Discontinued		1996
+Units sold  		250,000
+Media			ROM cartridge
+CPU			Motorola 68000 @ 13.295 MHz, 2 custom RISC processors @ 26.591 MHz each
+Memory			2 MB RAM
+Storage			Internal RAM, cartridge
+Display			Composite, S-Video, RGB, or RF TV out
+Graphics			Tom chip @ 26.591 MHz (32-bit RISC architecture, 4 KB internal RAM)
+Sound			Jerry chip @ 26.591 MHz (16-bit CD-quality stereo sound, two DACs, wavetable and AM synthesis)
+Controller input		PowerPad, Pro Controller
+Best-selling game		Alien vs Predator (52,223)
+Predecessor		7800
+			XEGS
+			Panther (canceled)
+
+The Atari Jaguar is a home video game console developed by Atari Corporation and released in North America in November 1993. Atari marketed it as the world's first 64-bit game system, drawing controversy as some argued that this configuration did not meet the definition of a 64-bit system. The Jaguar launched with Cybermorph as the pack-in game. A total of 63 licensed games (50 on cartridge, 13 on CD-ROM) were released for the system prior to its discontinuation in 1996.
+
+Development started in the early 1990s by Flare Technology, which focused on the system after cancellation of the Panther console. The Jaguar became a more important system for Atari after discontinuing Atari ST computers in favor of consoles. However, game development was complicated by the complex multi-chip architecture, hardware bugs, and poor programming tools. Underwhelming sales further eroded third-party support.
+
+The Jaguar launched as part of the fifth generation of video game consoles, but like other early fifth generation consoles, it struggled to capture major market share from the dominant last generation consoles, the Genesis and Super NES. Atari attempted to extend the system's lifespan by releasing the Jaguar CD add-on, and emphasizing the Jaguar's price, which was over US$100 cheaper than that of its fifth generation competitors, among them the Sega Saturn and Sony PlayStation, which both launched in 1995. However, the Jaguar failed to find its niche. Atari internally abandoned the system by the end of that year, liquidating its inventory by 1996. The commercial failure of the Jaguar prompted Atari to leave the console market and restructure itself as a third-party developer. After Hasbro Interactive acquired all of Atari Corporation's properties, it released the Jaguar patents into the public domain in 1999 and declared it an open platform. Since its discontinuation, the Jaguar has gained a cult following, with new games being released for the system by a homebrew community.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Atari_Jaguar

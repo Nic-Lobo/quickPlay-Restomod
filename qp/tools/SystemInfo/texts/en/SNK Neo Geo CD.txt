@@ -1,0 +1,23 @@
+﻿Name			SNK Neo Geo CD
+
+Manufacturer		SNK
+Type			Home video game console
+Generation 		Fourth
+Released			JP: September 9, 1994
+			EU: December 3, 1994
+			AU: December 23, 1994
+			NA: January 15, 1996
+Introductory price		NA: US$399
+			JP: ¥49,800
+Discontinued		1997
+Units sold  		570,000
+Media			CD-ROM
+CPU			Motorola 68000 @ 12 MHz
+Predecessor		Neo Geo AES
+Website			neogeo.co.jp at the Wayback Machine (archived 1997-10-11)
+
+The Neo Geo CD also called as NeoCD is a home video game console produced by SNK Corporation, released on September 9, 1994. The system is the same platform as the cartridge-based Neo Geo released four years earlier, but converted to the cheaper CD media format which retailed at $49 to 79 per title compared to up to $300 for the equivalent cartridge.
+
+The Neo Geo CD was launched with a bundled control pad instead of a joystick like the AES version of the Neo Geo came with; however, the system was compatible with controllers from the AES. The Neo Geo CD met with limited success due to it being plagued with long loading times that could vary from 30 to 60 seconds, depending on the game, and its lack of 3D graphics capabilities at a time when 3D graphics were becoming ubiquitous in the video game industry. As of September 30, 1997, there had been 570,000 Neo Geo CD units sold worldwide; production of all Neo Geo consoles were discontinued in 1997, while new software continued to be released and backported by the Neo Geo MVS until 2004.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Neo_Geo_CD

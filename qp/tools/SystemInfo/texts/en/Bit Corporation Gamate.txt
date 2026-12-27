@@ -1,0 +1,24 @@
+﻿Name			Bit Corporation Gamate
+
+Manufacturer		Bit Corporation
+			United Microelectronics
+Type			Handheld game console
+Generation 		Fourth generation
+Lifespan			1990–1994
+Media			ROM Card
+CPU			UMC UA6588F (earlier revision)
+			NCR 81489 (later revision)
+			both 6502 based
+Memory			16KB RAM
+Display			LCD in 4 greyscale
+Graphics			160 x 152 pixels
+Sound			AY-3-8910
+			mono internal speaker
+Power			6V, four AA batteries
+Dimensions		16.7 × 9.7 × 3.3 cm (6.58 × 3.82 × 1.3 inches)
+
+The Gamate, known as (pinyin: chaojí xiaozi, literally "Super Boy") in Taiwan and (pinyin: chaojí shéntóng, literally "Super Child Prodigy") in China, is a handheld game console manufactured by Bit Corporation in the early 1990s, and released in Australia, some parts of Europe, Asia (Taiwan and China), Argentina, and the United States.
+
+The only emulator that supports it is MAME, with games also playable on a MiSTer. 61 games are known to have been released for the system, but additional ones may have been produced.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Gamate

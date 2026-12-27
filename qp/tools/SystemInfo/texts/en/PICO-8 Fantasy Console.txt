@@ -1,0 +1,25 @@
+﻿Name			PICO-8 Fantasy Console
+
+Developer  		Lexaloffle Games
+Release			April 2015
+Stable release		0.2.7
+			/ 16 August 2025
+Operating system		Windows, Mac OS, Linux
+Platform			PC, Raspberry Pi, HTML5 (player only)
+Included with		PocketCHIP
+Available in		English, Japanese
+Type			Virtual machine, game engine, fantasy video game console
+License			Proprietary
+Website			lexaloffle.com/pico-8.php
+
+PICO-8 is a virtual machine and game engine created by Lexaloffle Games. It is a fantasy video game console that mimics the limited audio-visual capabilities of 8-bit systems from the 1980s to encourage creativity and ingenuity in producing games without being overwhelmed with the many possibilities of modern tools and machines. Such limitations also give PICO-8 games a particular look and feel.
+
+Coding on the PICO-8 is accomplished through a Lua-based environment, in which users can create music, sound effects, sprites, maps, and games.
+
+Users are able to export their games as HTML5 web games or upload their creations to Lexaloffle's official BBS where other users are able to play the games in a web browser, and view the source code. PICO-8 games can also be exported as executable programs, which will run on Windows, macOS, or Linux.
+
+Its successor is Picotron, another virtual machine dubbed as a fantasy workstation with fewer constraints.
+
+Notable games released for the system include the original version of Celeste, which was created in four days as a part of a game jam.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/PICO-8

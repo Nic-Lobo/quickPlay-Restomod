@@ -1,0 +1,64 @@
+﻿Name			Sony PlayStation Portable
+
+Also known as		PSP
+Developer  		Sony Computer Entertainment
+Manufacturer		Sony Electronics
+Product family		PlayStation
+Type			Handheld game console
+Generation 		Seventh
+Released			December 12, 2004
+			JP: December 12, 2004
+			NA: March 24, 2005
+			EU/AU: September 1, 2005
+			IDN: October 1, 2009
+Lifespan			2004–2014
+Introductory price		US$249.99 (equivalent to $410 in 2025)
+Discontinued		NA: January 2014
+			JP: June 2014
+			PAL: Holiday 2014
+Units sold  		80 million
+Media			UMD (except PSP Go), digital distribution
+Operating system		PlayStation Portable system software
+CPU			333 MHz MIPS32 R4000-based
+Memory			32 MB (PSP-1000); 64 MB (2000, 3000, PSP Go, E1000) (system RAM)
+			2 MB (video RAM)
+Storage			Memory Stick Duo, Memory Stick PRO Duo (Except PSP Go)
+			Memory Stick Micro (M2) and 16 GB flash memory (PSP Go)
+Display			480 × 272 pixels with 24-bit color, 30:17 widescreen TFT LCD
+			4.3 in (110 mm) (1000, 2000, 3000, E1000)
+			3.8 in (97 mm) (PSP Go)
+Graphics			Custom Rendering Engine + Surface Engine GPU, 2.6 GFLOPS
+Sound			Stereo speakers (Except E1000), mono speaker (E1000), 3.5 mm headphone jack, Bluetooth Audio (PSP Go)
+Input			Analog stick
+			14 × digital buttons (,,, L, R, Select, Start, Home/PS, Display (except PSP Street), Sound (except PSP Street), Volume +/-, Power/Hold)
+			Digital D-pad
+			Microphone (3000, PSP Go)
+Connectivity		Wi-Fi (802.11b) (except E1000), IrDA (1000), USB, Bluetooth (PSP Go)
+Online services		PlayStation Network
+Dimensions		PSP-1000: 2.9 in (74 mm) (h)
+			6.7 in (170 mm) (w)
+			0.91 in (23 mm) (d)
+			PSP-2000/3000: 2.8 in (71 mm) (h)
+			6.7 in (169 mm) (w)
+			0.75 in (19 mm) (d)
+			PSP Go (PSP-N1000): 2.7 in (69 mm) (h)
+			5.0 in (128 mm) (w)
+			0.65 in (16.5 mm) (d)
+			PSP Street (PSP-E1000): 2.9 in (73 mm) (h)
+			6.8 in (172 mm) (w)
+			0.85 in (21.5 mm) (d)
+Weight			PSP-1000: 9.9 ounces (280 g)
+			PSP-2000/3000: 6.7 ounces (189 g)
+			PSP Go (PSP-N1000): 5.6 ounces (158 g)
+			PSP Street (PSP-E1000): 7.9 ounces (223 g)
+Best-selling game		Grand Theft Auto: Liberty City Stories (7.5 million) (list)
+Predecessor		PocketStation
+Successor  		PlayStation Vita
+
+The PlayStation Portable (PSP) is a handheld game console developed and marketed by Sony Computer Entertainment. It was first released in Japan on December 12, 2004, in North America on March 24, 2005, and in PAL regions on September 1, 2005. It is the first handheld installment in the PlayStation line of consoles. As a seventh generation console, the PSP primarily competed with the Nintendo DS.
+
+Development of the PSP was announced during E3 2003, and the console was unveiled at a Sony press conference on May 11, 2004. The system was the most powerful portable video game console at the time of its introduction, and was the first viable competitor to Nintendo's handheld consoles after challengers such as Nokia's N-Gage and Sega's Game Gear had failed or underperformed. The PSP's advanced graphics capabilities made it a popular mobile entertainment device, which could connect to the PlayStation 3, any computer with a USB interface, other PSP systems, and the Internet. The PSP also functioned as a portable media player, with features such as audio and video playback off of internal storage. The PSP is the only handheld video game console to use an optical disc format, the Universal Media Disc, as its primary storage medium, and the format was used to distribute both games and media content.
+
+The PSP was received positively by critics. The system sold over 80 million units during its ten-year lifetime, making it the best selling handheld video game console of all time not made by Nintendo. Several models of the console were released, including the PSP Street and the PSP Go. The system would go on to be succeeded by the PlayStation Vita, released in Japan in December 2011, which would have backward compatibility with PSP games that were released on the PlayStation Network through the PlayStation Store. Hardware shipments of the PSP ended worldwide in 2014.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/PlayStation_Portable

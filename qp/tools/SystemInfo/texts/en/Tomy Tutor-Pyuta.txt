@@ -1,0 +1,25 @@
+﻿Name			Tomy Tutor-Pyuta
+
+Also known as		Grandstand Tutor (UK)
+			Pyuta (Japan)
+Developer  		Tomy
+Manufacturer		Matsushita
+Released			1982
+Introductory price		¥59,800
+			¥29,800 (Pyuta Jr.)
+			¥19,800 (Pyuta mk2)
+Discontinued		1985
+Units shipped		120,000 (in Japan)
+Media			ROM cartridge, cassette
+Operating system		BASIC
+CPU			TMS9995
+Memory			20 KB ROM
+			16 KB RAM
+Graphics			TMS9918
+Sound			SN76489AN
+Weight			1.7 kilograms (3.7 lb)
+Successor  		Pyuta mk-II
+
+The Tomy Tutor, originally sold in Japan as the Pyuta and in the UK as the Grandstand Tutor, is a home computer produced by the Japanese toymaker Tomy. It is architecturally similar, but not identical, to the TI-99/4A, and uses a similar Texas Instruments TMS9900 16-bit CPU. The computer was launched in Japan in 1982, and in the UK and the United States in the next year.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Tomy_Tutor

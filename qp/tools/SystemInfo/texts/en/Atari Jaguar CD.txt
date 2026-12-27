@@ -1,0 +1,13 @@
+﻿Name			Atari Jaguar CD
+
+Manufacturer		Atari Corporation
+Type			Video game console peripheral
+Generation 		Fifth
+Released			September 21, 1995
+Introductory price		US$149.95 (equivalent to $320 in 2025)
+Discontinued		1996
+Media			CD-ROM
+
+The Atari Jaguar CD is a CD-ROM peripheral for the Atari Jaguar video game console. Only 13 games were released for the Jaguar CD. However, previously unfinished and homebrew games have since been released.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Atari_Jaguar_CD

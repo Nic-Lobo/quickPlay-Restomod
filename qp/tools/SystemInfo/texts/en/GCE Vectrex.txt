@@ -1,0 +1,32 @@
+﻿Name			GCE Vectrex
+
+Developer  		Smith Engineering
+Manufacturer		Milton Bradley Company
+			General Consumer Electronics
+Type			Home video game console
+Generation 		Second generation
+Released			NA: October 1982
+			EU: 1983
+			JP: 1983
+Introductory price		US$199 (equivalent to $660 in 2025)
+Discontinued		January 27, 1984
+Media			ROM cartridge
+CPU			Motorola MC68A09 @ 1.5 MHz
+Memory			1 KB
+Display			9-inch cathode-ray tube (CRT)
+Graphics			Vector-based
+Sound			AY-3-8912
+Controller input		2 controller ports
+Weight			6.8kg (15lbs)
+
+The Vectrex is a vector display–based home video game console, the only one ever designed and released for the home market, that was developed by Smith Engineering and manufactured and sold by General Consumer Electronics. It was first released for the North American market in October 1982 and then Europe and Japan in 1983. Originally produced by American company General Consumer Electronics, it was later licensed to Milton Bradley after they acquired the company.
+
+The Vectrex, in contrast to other video game systems at the time, did not need to be hooked up to a television set; it had an integrated (vertically oriented) monochrome CRT monitor. A detachable wired control pad could be folded into the lower base of the console. Games came with translucent color overlays to place over the screen. Optional peripherals include a pair of 3D goggles known as the "3D Imager" and a light pen for drawing directly on the screen. The Asteroids-inspired Mine Storm was built into the system.
+
+The console was conceived by John Ross, of Smith Engineering, in late 1980 as a handheld called the "Mini Arcade". As development progressed, it morphed into a tabletop system that was manufactured by General Consumer Electronics, which was acquired by Milton Bradley just before launch. Sales of the Vectrex stalled amid the video game crash of 1983, and the system was discontinued in January 1984. Milton Bradley reported that they had lost $31.6 million on the product. A few months later, Milton Bradley was acquired by Hasbro and all support ceased.
+
+Despite its commercial failure, the Vectrex was praised for its software library, unique graphical capabilities, and built-in monitor. Several publications lauded it as one of the best consoles available at the time. The Vectrex was the first console to have a 3D-based peripheral. A color version of the Vectrex and later a handheld were both conceived in the late 1980s, but never released.
+
+Bandai released the system in Japan under the name, meaning Lightspeed Ship.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Vectrex

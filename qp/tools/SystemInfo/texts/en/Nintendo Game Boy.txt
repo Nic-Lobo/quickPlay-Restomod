@@ -1,0 +1,50 @@
+﻿Name			Nintendo Game Boy
+
+Also known as		DMG-01
+			KR: Mini Comboy
+Developer  		Nintendo R&D1
+Manufacturer		Nintendo
+Product family		Game Boy
+Type			Handheld game console
+Generation 		Fourth
+Released			April 21, 1989
+			Game Boy: JP: April 21, 1989
+			NA: July 31, 1989
+			EU: September 28, 1990Game Boy Pocket: JP: July 20, 1996
+			NA: September 2, 1996Game Boy Light: JP: April 14, 1998
+Introductory price		¥12,500 (equivalent to ¥15,594 in 2024)
+			US$89.99 (equivalent to $234 in 2025)
+			£69.99 (equivalent to £173 in 2025)
+Discontinued		March 31, 2003
+Units sold  		118.69 million (including all variants and Game Boy Color)
+Media			Game Boy Game Pak
+System on a chip		Original: Nintendo DMG-CPU (Sharp LR35902)
+			Pocket/Light: Nintendo CPU MGB
+CPU			Sharp SM83 @ 4.2 MHz
+Memory			8 KB RAM, 8 KB Video RAM
+Display			Original: STN LCD
+			Pocket/Light: FSTN LCD
+			160 × 144 px
+Power			Original: 4 × AA batteries (Up to 30 hours)
+			Other models
+			Pocket: 2 × AAA batteries (Up to 10 hours)
+			Light: 2 × AA batteries (Up to 12 hours w/ backlight on, 20 w/ backlight off)
+Dimensions		Original: 90 × 148 × 32 mm (3.5 × 5.8 × 1.3 in)
+			Other models
+			Pocket: 77.6 × 127.6 × 25.3 mm (3.06 × 5.02 × 1.00 in)
+			Light: 80 × 135 × 27 mm (3.1 × 5.3 × 1.1 in)
+Best-selling game		Pokémon Red, Blue, and Yellow (46 million) (list)
+Predecessor		Game & Watch
+			Computer Mah-jong Yakuman
+Successor  		Game Boy Color
+Made in			Japan, China
+
+The Game Boy is a handheld game console developed and marketed by Nintendo. It was released in Japan on April 21, 1989, followed by North America on July 31, 1989 and Europe on September 28, 1990. Nintendo's first handheld to use ROM cartridges, it succeeded the Game & Watch line of handheld electronic games and competed with Sega's Game Gear, Atari's Lynx, and NEC's TurboExpress in the fourth generation of video game consoles.
+
+Nintendo Research & Development 1, under Gunpei Yokoi and Satoru Okada, designed the Game Boy. To expand on the single-game Game & Watch, Nintendo adopted a dot-matrix display and interchangeable game cartridges. They prioritized affordability, battery life, and durability over the faster processors and color graphics of its competitors; following Yokoi's philosophy of using mature, low-cost technology, the Game Boy has a monochromatic display and an 8-bit processor. It retains the Game & Watch D-pad and the Game Link Cable, developed by Okada, which enables multiplayer connectivity and data transfer between consoles.
+
+In North America and Europe, the Game Boy was backed by a large marketing campaign and bundled with Tetris, which increased its appeal beyond traditional video game audiences. Although its monochromatic display and technical limitations drew criticism, the Game Boy's low price, long battery life, and extensive game library drove strong sales worldwide. The success of Nintendo's Pokémon series helped maintain its popularity late into the 1990s. Nintendo released multiple redesigns, including the smaller Game Boy Pocket (1996) and the Japan-exclusive, backlit Game Boy Light (1998).
+
+Nintendo continued to support the Game Boy following the 1998 release of the Game Boy Color (GBC). The Game Boy is forward compatible with many GBC games, while the GBC and its 2001 successor, the Game Boy Advance, are backward compatible with Game Boy games. The Game Boy and GBC sold an estimated 118.69 million combined. They were the bestselling console at the time of their discontinuation in 2003, and remain the fourth-bestselling console as of 2025. Journalists credit the Game Boy with establishing handheld gaming as a mass-market category and for introducing video games to a generation of players.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Game_Boy

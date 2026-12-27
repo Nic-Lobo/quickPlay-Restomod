@@ -1,0 +1,26 @@
+﻿Name			Nintendo Pokémon Mini
+
+Manufacturer		Nintendo
+			The Pokémon Company
+Type			Handheld game console
+Generation 		Sixth
+Released			NA: November 16, 2001
+			JP: December 14, 2001
+			EU: March 15, 2002
+Introductory price		US$40 (equivalent to $73 in 2025)
+			¥4,800 (equivalent to ¥5,389 in 2024)
+			£40 (equivalent to £75 in 2025)
+Discontinued		2002
+Media			ROM cartridge
+CPU			S1C88 @ 4 MHz
+Memory			4 KB SRAM
+Storage			4 KB BIOS ROM, 8 KB EEPROM (6 save "files")
+Display			Monochrome LCD, 96 × 64 px
+Power			1 × AAA battery, up to 60 hours
+Dimensions		74 × 58 × 23 mm (2.91 × 2.28 × 0.91 in)
+Weight			70 g (2.5 oz) with cartridge and battery
+Related			Pokémon Pikachu
+
+The Pokémon Mini (stylized as Pokémon mini) is a handheld game console designed and manufactured by Nintendo in Hardware collaboration with The Pokémon Company. It was originally released in North America on November 16, 2001; followed up with Japan the following month and Europe in March 2002. The system is themed around the Pokémon franchise, and is the smallest Nintendo system ever produced with interchangeable cartridges, weighing just under 70 grams (2.5 oz). Only 10 games were released for the system during its lifetime, with a small homebrew development scene forming in later years.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Pok%C3%A9mon_Mini

@@ -1,0 +1,25 @@
+﻿Name			Bally Astrocade
+
+Also known as		Bally Professional Arcade (1978–81)
+			Bally Computer System (1981–82)
+Manufacturer		Bally Manufacturing
+			Astrovision
+Type			Home video game console
+Generation 		Second generation
+Released			January 1978
+Introductory price		US$299 (equivalent to $1,590 in 2025)
+Discontinued		1983
+Media			ROM cartridge
+CPU			Zilog Z80 clocked at 1.789 MHz
+Memory			4 KB–64 KB (with external modules) RAM
+			8 KB ROM
+Graphics			160×102 or 320×204 in 4/8 colors
+Sound			3 × oscillators with noise mixing and hardware global vibrato
+
+The Astrocade is a second-generation home video game console designed by Dave Nutting Associates for Midway, the video game division of Bally Manufacturing. Bally initially called the system the Bally ABA-1000 and marketed it as the Bally Professional Arcade. It is also known as the Bally Astrocade, although the Astrocade name came into use after Bally sold the rights to the system.
+
+Bally announced the console as the Bally Home Library Computer in October 1977 and offered it by mail order in December. After production delays, the first units reached customers in January 1978. Astrovision acquired the rights in 1980 and reissued the console as the Bally Computer System in 1981. In 1982, Astrovision changed its name and that of the console to Astrocade.
+
+The console came with two built-in games, Gunfight and Checkmate, as well as a calculator and a drawing program. Owners could play additional games on interchangeable cartridges or write their own programs with a BASIC cartridge. Support for cassette tapes and third-party memory expansions helped attract a community of hobbyist programmers.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Astrocade

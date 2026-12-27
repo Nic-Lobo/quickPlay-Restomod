@@ -1,0 +1,27 @@
+﻿Name			Apple Computer 1
+
+Also known as		Apple I, Apple-1
+Developer  		Steve Wozniak
+Manufacturer		Apple Computer Company
+Type			Motherboard-only personal computer kit
+Released			July 1976
+Introductory price		US$666.66 (equivalent to $3,770 in 2025)
+Discontinued		September 30, 1977
+Units sold  		c. 175 to 200
+Operating system		Custom system monitor
+CPU			MOS Technology 6502 @ 1.023 MHz
+Memory			4 or 8 KB
+Storage			256 B ROM
+Removable storage     	Cassette tape
+Graphics			40×24 characters, hardware-implemented scrolling (Signetics 2513 "64×8×5 Character Generator")
+Marketing target		Early hobbyist
+Successor  		Apple II
+Made in			USA
+
+The Apple Computer 1 (Apple-1), often referred to as the Apple I(written with a Roman numeral), is an 8-bit personal computer designed by Steve Wozniak and introduced by the Apple Computer Company (now Apple Inc.) in 1976. It was the company's first product and laid the foundation for what would become one of the world's largest technology companies. The idea of founding the company and marketing the computer came from Wozniak's friend and Apple co-founder Steve Jobs.
+
+Unlike most contemporary hobbyist computers, which were sold as kits requiring assembly, the Apple-1 was delivered as a pre-assembled motherboard with built-in video display terminal circuitry. This allowed it to connect directly to a video monitor using a composite video cable, eliminating the need for an expensive external terminal. Users still had to supply a case, power supply, and keyboard. Powered by the MOS Technology 6502 microprocessor, it was among the earliest personal computers to offer these capabilities, alongside the Sol-20.
+
+After demonstrating a prototype at the Homebrew Computer Club, Jobs secured an order for 50 computers from the Byte Shop, enabling production of the Apple-1. It was discontinued on September 30, 1977, following the introduction of the Apple II. Because relatively few Apple-1 computers were produced and its status as Apple's first product, surviving Apple I units are now displayed in computer museums and demand high prices at auction.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Apple_I

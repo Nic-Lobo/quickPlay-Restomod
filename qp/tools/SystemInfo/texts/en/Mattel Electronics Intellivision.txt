@@ -1,0 +1,37 @@
+﻿Name			Mattel Electronics Intellivision
+
+Manufacturer		Mattel Electronics (1979–1984)
+			INTV Corporation (1984–1990)
+Type			Home video game console
+Generation 		Second
+Released			NA: 1979
+			UK: 1980/81
+			ZA: 1982
+			DE: 1982
+			FRA: 1982
+			JP: 1982
+			BR: 1983
+Lifespan			1979—1990
+Introductory price		US$275 1,220
+			CA$385
+			£199
+			DM499
+			2000
+			¥49,800
+Discontinued		1990
+Units sold  		> 3.75 million (1980–83)
+Media			ROM cartridge
+CPU			GI CP1610
+Memory			1K RAM, 6K ROM
+Display			Standard TV, 159×96 resolution, 16 color palette
+Graphics			Standard Television Interface Chip (STIC)
+Sound			GI AY-3-8914 (three-channels, one noise generator)
+Online services		PlayCable
+Best-selling game		Las Vegas Poker & Blackjack 1.939 million
+			Major League Baseball 1.085 million (as of June 1983)
+
+The Intellivision (a portmanteau of "intelligent television") is a home video game console released by Mattel Electronics in 1979. It distinguished itself from competitors with more realistic sports and strategic games. By 1981, Mattel Electronics had close to 20% of the domestic video game market, selling more than 3.75 million consoles and 20 million cartridges through 1983. At its peak, Mattel Electronics had about 1,800 employees in several countries, including 110 videogame developers. In 1984, Mattel sold its video game assets to a former Mattel Electronics executive and investors, eventually becoming INTV Corporation. Game development ran from 1978 to 1990, when the Intellivision was discontinued.
+
+In 2009, IGN ranked the Intellivision No. 14 on their list of the greatest video game consoles of all time. There have been a number of followup consoles released with Intellivision branding, including the Intellivison Flashback from AtGames and the Intellivision Sprint by Plaion.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Intellivision

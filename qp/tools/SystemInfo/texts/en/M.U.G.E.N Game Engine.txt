@@ -1,0 +1,19 @@
+﻿Name			M.U.G.E.N Game Engine
+
+Developer  		Elecbyte
+Release			July 27, 1999
+Stable release		1.0
+			/ January 10, 2011
+Written in  		C
+Engine			Simple DirectMedia Layer
+Platform			MS-DOS, Linux, Windows, macOS
+Available in		English
+Type			Game Engine
+License			Freeware
+Website			[1]
+
+Mugen (stylized as M.U.G.E.N) is a freeware 2D fighting game engine designed by Elecbyte. Content is created by the community, and thousands of fighters, both original and from popular fiction, have been created.
+
+It is written in C and originally used the Allegro library. The latest versions of the engine use the SDL library. The engine takes its name from the Japanese word (lit. 'limitless' or 'infinity').
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Mugen_(game_engine)

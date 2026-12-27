@@ -1,0 +1,31 @@
+﻿Name			Memotech MTX
+
+Manufacturer		Memotech
+Type			Microcomputer
+Released			1983
+Introductory price		MTX500: £275 (equivalent to £935 in 2025)
+			MTX512: £315 (equivalent to £1,071 in 2025)
+			RS128: £399 (equivalent to £1,300 in 2025)
+Operating system		CP/M (optional)
+CPU			Zilog Z80A @ 4MHz
+Memory			32KB (MTX 500), 64KB (MTX 512) or 128KB (RS 128)
+Removable storage     	Cassette, cartridge, 5.25" floppy disk (optional)
+Display			256 x 192 resolution, 16 colors
+Graphics			TMS9929A or TMS9928A
+Sound			SN76489A 3.5mm phono
+Controller input		Joysticks (2x Atari pin-out)
+Connectivity		Parallel port, cassette, joysticks (2x), RS-232 (2x optional), audio, TV (RF), monitor (composite)
+Dimensions		48.6 x 20.3 x 5.7 cm (19.1 x 8 x 2.2 inches)
+Weight			2.6 kg (5.7 lbs)
+
+The Memotech MTX500 and MTX512 are a range of 8-bit Zilog Z80A based home computers released by the British company Memotech in 1983 and sold mainly in the UK, France, Germany and Scandinavia. Originally a manufacturer of memory add-ons for Sinclair machines, Memotech developed their own competing computer when it was perceived the expansion pack business would no longer be viable.
+
+The Memotech machines were technically similar to, although not compatible with, the MSX standard, making use of the same CPU and video chip. The machines were particularly distinguished from other microcomputers available at the time by the generous maximum memory ceiling. The 500 and 512 models could be expanded internally up to 512K, an unusually large amount of RAM in 1983 for a computer aimed at home use.
+
+The MTX range saw the addition of the RS128 in 1984 which was a similar machine but with more memory. The machines achieved only modest sales, not assisted by the unfortunate timing of being released shortly before a period of reducing interest in UK home micro purchases through 1984, when a number of other British micro manufacturers entered financial difficulties. The MTX was selling into a highly competitive space, with the much cheaper ZX Spectrum finding favour with home users, the BBC Micro conquering the education market and the IBM PC making inroads into becoming a standard for business.
+
+The prospect of a very large contract with the Soviet Union was on the horizon by 1985 and a Russian version of the machine was designed, complete with a bright red case. This could have been the saviour of the range but ultimately the deal fell through and Memotech entered bankruptcy. The company was subsequently relaunched and the final version of the machine was the MTX512 Series 2 released in 1986, produced mainly as a way of using up stocks of parts before the business moved on to other ventures.
+
+The MTX512 (together with the FDX floppy drive peripheral) is remembered for an appearance in the 1985 comedy movie Weird Science where it had a central role in the plot, being used to conjure the character Lisa played by Kelly LeBrock.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Memotech_MTX

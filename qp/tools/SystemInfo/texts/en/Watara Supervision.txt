@@ -1,0 +1,22 @@
+﻿Name			Watara Supervision
+
+Manufacturer		Watara
+Type			Handheld game console
+Generation 		Fourth generation
+Released			1992
+Introductory price		US$49.95 (equivalent to $110 in 2025)
+Media			ROM cartridge
+CPU			8-bit 65SC02 @ 4 MHz
+Display			160×160 pixel resolution, 4 shades of grey
+Sound			Mono speaker
+			Headphone jack
+Power			4 × AA batteries or 6V AC/DC adapter
+Related			Game Boy
+
+The Watara Supervision, also known as the QuickShot Supervision in the UK, is a monochrome handheld game console, originating from Asia, and introduced in 1992 as a cut-price competitor for Nintendo's Game Boy. It came packaged with a game called Crystball, which is similar to Breakout. One unique feature of the Supervision was that it could be linked up to a television via an official accessory. Games played in this way would display in four colors, much like Nintendo's Super Game Boy add-on for the SNES. A full color TV link was also in the works, but because of the Supervision's failure to make a major impression among gamers it was cancelled, along with the games which were in development for it.
+
+Though the machine garnered some attention at launch (mainly due to the low price for the machine and its games, which many felt might enable it to make inroads into Nintendo's market share) it was ultimately unsuccessful in unseating the Game Boy from its position as the world's most popular handheld. Reasons commonly cited are the poor quality screen which was prone to blurring and made following the action difficult, a general lack of games and the simplistic nature of those that were released.
+
+Yet another problem was that most of the games that were available were developed in Taiwan or Hong Kong, meaning that fans of big-name Western and Japanese developers were underwhelmed by the apparent lack of support from these companies. Only a tiny handful of games were developed by third parties, including Sachen and the British developer B.I.T.S. Up against Nintendo's list of popular franchises (Zelda, Mario, Metroid) and those of its third parties (Castlevania, Mega Man) - all of which eventually surfaced on the Game Boy - the Supervision's games were of little interest to most.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Watara_Supervision

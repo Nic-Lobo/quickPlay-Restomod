@@ -1,0 +1,40 @@
+﻿Name			NEC PC Engine CD
+
+Manufacturer		NEC
+			Hudson Soft
+Type			Home video game console
+Generation 		Fourth
+Released			JP: October 30, 1987
+			NA: August 29, 1989
+			FR: November 22, 1989
+			GB: December 21, 1989
+			ESP: August 21, 1990
+Lifespan			1987–1994
+Discontinued		FR: December 25, 1993
+			NA: May 11, 1994
+			JP: December 16, 1994
+Units sold  		10 million (HuCard only)
+			1.92 million (CD-ROM + Duo)
+Media			HuCard
+CPU			HuC6280 @ 7.16 MHz
+Memory			8 KB RAM
+			64 KB Video RAM
+Display			Composite or RF TV out
+			565×242 or 256×239, 512 color palette, 482 colors on-screen
+Graphics			HuC6270 VDC
+			HuC6260 VCE
+Sound			PSG, 5 to 10-bit stereo PCM
+Best-selling game		Bonk's Adventure
+Successor  		PC Engine SuperGrafx
+			PC-FX
+Related			LaserActive
+
+The TurboGrafx-16, known as the PC Engine outside North America, is a home video game console developed by Hudson Soft and manufactured by NEC. It was released in Japan in 1987 and in North America in 1989. The first console of the fourth generation, it launched in Japan to compete with Nintendo's Family Computer, but its delayed U.S. debut placed it against the more advanced Sega Genesis and later the Super NES.
+
+The TurboGrafx-16 features an 8-bit CPU paired with dual 16-bit graphics processors, and supports up to 482 on-screen colors from a palette of 512. The "16" in the console’s North American branding was criticized as misleading. With dimensions of 14 by 14 by 3.5 centimeters (5.5 in × 5.5 in × 1.4 in), the PC Engine remains the smallest major home console ever released.
+
+Games were initially released on HuCard cartridges, but the platform later supported additional formats requiring separate hardware: TurboGrafx-CD (CD-ROM² in Japan) games on compact disc, SuperGrafx games on a new console variant, and LD-ROM² games on LaserDisc via the LaserActive, a TurboGrafx-compatible system developed by Pioneer. No configuration supported all formats simultaneously. While the TurboGrafx-CD was moderately successful, the other two formats failed to gain traction. The resulting hardware fragmentation created consumer confusion.
+
+The PC Engine was a commercial success in Japan, receiving strong third-party support and serving as the Super Famicom's main competitor. In contrast, the TurboGrafx-16 struggled in North America due to limited marketing, a smaller game library, and its late release. In Europe, Japanese models were grey-market imported and modified for local sale, but plans for an official release were canceled following poor U.S. performance. Over 17 hardware variants were produced, including portable models and versions integrating the CD-ROM add-on. Production of the final model ended in 1994. It was succeeded by the PC-FX, released exclusively in Japan, which was a commercial failure.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/TurboGrafx-16

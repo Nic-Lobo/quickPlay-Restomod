@@ -1,0 +1,34 @@
+﻿Name			Atari 8-bit computers
+
+Manufacturer		Atari, Inc. (1979–1984)
+			Atari Corporation (1984–1992)
+Type			Home computer
+Released			November 1979
+Introductory price		Atari 400: US$550 (equivalent to $2,440 in 2025)
+			Atari 800: US$1,000 (equivalent to $4,440 in 2025)
+Discontinued		1992
+Units sold  		4 million
+Operating system		Custom
+			Atari DOS (optional)
+CPU			MOS Technology 6502B or
+			MOS Technology 6502 SALLY @ 1.79 MHz (NTSC) @ 1.77 MHz (PAL)
+Graphics			384 pixels per TV line, 256 colors, 8 × sprites, raster interrupts
+Sound			4 × oscillators with noise mixing
+			or 2 × AM digital
+Connectivity		2 or 4 × Atari joystick port
+			1 × Atari SIO
+			0–1 × PBI
+			0–1 × Composite monitor
+			1–2 × ROM cartridge
+Successor  		Atari ST
+Related			Atari 5200
+
+The Atari 8-bit computers, formally launched as the Atari Home Computer System, are a series of home computers introduced by Atari, Inc., in 1979 with the Atari 400 and Atari 800. The architecture is designed around the 8-bit MOS Technology 6502 CPU and three custom coprocessors which provide support for sprites, smooth multidirectional scrolling, four channels of audio, and other features. The graphics and sound are more advanced than most of its contemporaries, and video games are a key part of the software library. The 1980 first-person space combat simulator Star Raiders is considered the platform's killer app.
+
+The Atari 800 was positioned as a high-end model and the 400 as more affordable. The 400 has a pressure-sensitive, spillproof membrane keyboard and initially shipped with a non-upgradable 8 KB of RAM. The 800 has a conventional keyboard, a second cartridge slot, and allows easy RAM upgrades to 48 KB. Both use identical 6502 CPUs at 1.79 MHz (1.77 MHz for PAL versions) and coprocessors ANTIC, POKEY, and CTIA/GTIA. The plug-and-play peripherals use the Atari SIO serial bus, and one of the SIO developers eventually went on to co-patent USB (Universal Serial Bus). The architecture of the Atari 8-bit computers was reused in the 1982 Atari 5200 game console, but games for the two systems are incompatible.
+
+The 400 and 800 were replaced by multiple computers with identical core technology and different presentation. The 1200XL was released in early 1983 to supplant the 800. It was discontinued in June 1983, but the industrial design carried over to the 600XL and bestselling 800XL released later the same year. After the company was sold and reestablished, Atari Corporation released the 65XE (called the 800XE in some European markets) and 130XE in 1985. The XL and XE are lighter in construction, have two joystick ports instead of four, and Atari BASIC is built-in. With the exception of the 600XL, XL/XE programs can swap 14 KB of operating system ROM for RAM at the same addresses, giving a total of 62 KB RAM. The 130XE has an additional 64 KB accessible via bank switching. In 1987, after the Nintendo Entertainment System reignited the console market, Atari Corporation packaged the 65XE as a game console, with an optional keyboard, as the Atari XEGS. It is compatible with 8-bit computer software and peripherals.
+
+The 8-bit computers were sold both in computer stores and department stores such as Sears using an animated demo to attract customers. Two million Atari 8-bit computers were sold during its major production run between late 1979 and mid-1985. The primary global competition came when the similarly equipped Commodore 64 was introduced in August 1982. In the latter half of the 1980s, the 800XL was the leading home computer in Eastern Bloc countries. In 1992, Atari Corporation officially dropped all remaining support for the 8-bit line.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Atari_8-bit_computers

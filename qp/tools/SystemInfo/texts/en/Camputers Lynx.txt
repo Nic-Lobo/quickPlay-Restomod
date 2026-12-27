@@ -1,0 +1,19 @@
+﻿Name			Camputers Lynx
+
+Also known as		Leisure, Laureate
+Manufacturer		Camputers
+Released			March 1983
+Introductory price		£225 (48K), £299 (96K), £345 (128K)
+Discontinued		June 1984
+Units sold  		about 30,000
+Operating system		BASIC
+CPU			4 MHz Z80A, (6 MHz for the 128/192 KB models)
+Memory			48, 96, 192 KB RAM
+Display			256 × 252, 8 colours
+Graphics			Motorola 6845
+Sound			6-bit DAC
+Connectivity		Serial port, tape (600 to 2100 baud), RGB video output, TV RF out, composite video output, lightpen
+
+The Lynx was an 8-bit British home computer that was first released in early 1983 as a 48 KB model. Several models were available with 48 KB, 96 KB or 128 KB RAM. It was possible to reach 192 KB with RAM expansions on board. John Shireff designed the hardware, and Davis Jansons the firmware.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Camputers_Lynx

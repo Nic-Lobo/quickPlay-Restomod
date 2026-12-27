@@ -1,0 +1,92 @@
+﻿Name			Nintendo Wii
+
+Codename 		Revolution (RVL)
+Developer  		Nintendo IRD
+Manufacturer		Foxconn
+Type			Home video game console
+Generation 		Seventh
+Released			NA: November 19, 2006
+			JP: December 2, 2006
+			AU: December 7, 2006
+			EU: December 8, 2006
+			ZA: September 30, 2007
+			KR: April 26, 2008
+			TW: July 12, 2008
+			IND: September 30, 2008
+			HK: December 12, 2009
+			Revisions
+			RVL-101
+			NA: October 23, 2011
+			EU: November 4, 2011
+			AU: November 11, 2011
+			Wii Mini
+			CAN: December 7, 2012
+			EU: March 22, 2013
+			USA: November 17, 2013
+Introductory price		US$249.99 (equivalent to $400 in 2025)
+			€249.99 (equivalent to €360 in 2023)
+			¥25,000 (equivalent to ¥28,400 in 2024)
+Discontinued		AU: November 2011
+			JP: October 20, 2013
+			EU: October 24, 2013
+			Revisions
+			RVL-101
+			EU: October 24, 2013
+Units shipped		101.63 million (details)
+Media			Wii optical disc
+			GameCube game disc
+			Digital distribution
+Operating system		Wii system software
+CPU			IBM Broadway @ 729 MHz
+Memory			24 MB 1T-SRAM + 64 MB GDDR3 SDRAM
+Storage			512 MB flash memory
+Removable storage     	SD card
+			GameCube Memory Card
+Display			Video output formats
+			Composite video (480i, 576i (PAL))
+			S-Video (480i (NTSC consoles only))
+			RGB SCART (576i (PAL consoles only))
+			Component video (YPBPR) (480i, 576i (PAL), 480p)
+Graphics			ATI Hollywood @ 243 MHz
+Controller input		Wii Remote (Plus)
+			GameCube controller
+			Nintendo DS
+			Wii Balance Board
+Connectivity		Wi-Fi (802.11b/g)
+			Bluetooth 2.0
+			2 × USB 2.0
+Online services		Nintendo Wi-Fi Connection
+			WiiConnect24
+			Wii Shop Channel
+Dimensions		Width: 157 mm (6.2 in)
+			Height: 60 mm (2.4 in)
+			Depth: 197 mm (7.8 in)
+			Revisions
+			RVL-101
+			Same
+			Mini
+			Width: 160 mm (6.3 in)
+			Height: 46 mm (1.8 in)
+			Depth: 193 mm (7.6 in)
+Weight			1,220 g (43 oz)
+			Revisions
+			RVL-101
+			1,130 g (40 oz)
+			Mini
+			724 g (25.5 oz)
+Best-selling game		Pack-in: Wii Sports (82.9 million)
+			Stand-alone: Mario Kart Wii (37.3 million) (list)
+Backward compatibility	GameCube
+Predecessor		GameCube
+Successor  		Wii U
+Website			wii.com
+
+The Wii ( WEE) is a home video game console developed and marketed by Nintendo. It was released on November 19, 2006, in North America, and in December 2006 for most other regions of the world. It is Nintendo's fifth major home game console, following the GameCube, and is a seventh-generation console alongside Microsoft's Xbox 360 and Sony's PlayStation 3.
+
+The Nintendo president at the time, Satoru Iwata, focused on appealing to a broader audience through innovative gameplay, rather than competing with Microsoft and Sony on raw computational power. Shigeru Miyamoto and Genyo Takeda led the product's development, which was initially codenamed Revolution. The Wii emphasized new forms of interaction, particularly through its wireless controller, the Wii Remote, which featured motion-tracking controls and could recognize gestures and function as a pointing device. The Wii was Nintendo's first console with native Internet connectivity, enabling online gaming and digital distribution via the Wii Shop Channel. It also supported wireless connectivity with the handheld Nintendo DS console for select games. Early models were backward-compatible with GameCube games and accessories. Nintendo later released cheaper versions: the RVL-101, without GameCube compatibility, and the Wii Mini, which removed features such as online connectivity and SD card storage.
+
+Because of Nintendo's reduced focus on computational power, the Wii and its games were less expensive to produce than those of its competitors. It was extremely popular at launch, and was in short supply in some markets. Wii Sports, a pack-in game, became the Wii's killer app while new entries in the Super Mario, Legend of Zelda, Pokémon, and Metroid series helped boost its popularity. Within a year, the Wii became the best-selling console of the seventh generation and a social phenomenon in many countries. Total lifetime sales of the Wii reached over 101 million units. As of April 2026, it is the seventh-best-selling console of all time, and Nintendo's second best-selling home console (the Nintendo Switch surpassed it in 2021). The Wii was discontinued in October 2013, though the Wii Mini continued production for a few years, and some of its third party online services persisted until 2019.
+
+The Wii repositioned Nintendo as a key player in the video game console marketplace, achieving Nintendo's goal of attracting a broader audience to video game consoles. The popularity of its motion-controlled games led Microsoft and Sony to develop the Kinect and PlayStation Move. However, the Wii's emphasis on casual-based experiences alienated core gamers. The Wii's successor, the Wii U, released in 2012, attempted to recapture that demographic but became a commercial failure and Nintendo's worst-selling home console.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Wii

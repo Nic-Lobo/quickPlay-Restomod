@@ -1,0 +1,57 @@
+﻿Name			Sega Genesis / Mega Drive
+
+Also known as		KOR: Samsung Super Gam*Boy
+			Samsung Super Aladdin Boy
+			Super Aladdin Boy II
+Developer  		Sega
+Manufacturer		Sega
+Type			Home video game console
+Generation 		Fourth
+Released			JP: October 29, 1988
+			NA: August 1989
+			KOR: August 1990
+			PAL: September 1990
+			BRA: September 1, 1990
+			IND: April 1994
+Lifespan			1988–1997 (Sega)
+			1998–1999 (Majesco)
+			1990–present (Tectoy)
+Introductory price		¥21,000 (equivalent to ¥26,800 in 2024)
+			US$189 (equivalent to $490 in 2025)
+			£189.99 (equivalent to £470 in 2025)
+Discontinued		WW: 1997 (Sega)
+			NA: 1999 (Majesco)
+Units sold  		Sega: 30.75 million
+			Majesco: 1.5 million (projected)
+			Tectoy: 3 million
+Media			ROM cartridge
+CPU			Motorola 68000 @ 7.6 MHz
+			Zilog Z80 @ 3.58 MHz
+Memory			64 KB RAM, 64 KB VRAM, 8 KB audio RAM
+Display			Progressive: 320×224, 256×224 (NTSC) or 320×240, 256×240 (PAL) pixels, 512 color palette, 61 colors on-screen
+			Interlaced: 320×448, 256×448 (NTSC) or 320×480, 256×480 (PAL)
+Sound			Yamaha YM2612
+			Texas Instruments SN76489
+Online services		Sega Meganet
+			Sega Channel
+			XBAND
+Best-selling game		Sonic the Hedgehog (15 million, pack-in)
+			Sonic the Hedgehog 2 (6 million) (list)
+Backward compatibility	Master System
+Predecessor		Master System
+Successor  		Sega Saturn
+Related			Sega CD
+			32X
+			LaserActive
+
+The Sega Genesis, known as the Mega Drive outside North America, is a 16-bit fourth generation home video game console developed and sold by Sega. It was Sega's third console and the successor to the Master System. Sega released it in October 1988 in Japan as the Mega Drive, and in August 1989 in North America as the Genesis. In 1990, it was distributed as the Mega Drive by Virgin Mastertronic in Europe, Sega Ozisoft in Australasia, and Tectoy in Brazil. In South Korea, it was distributed by Samsung Electronics as the Super Gam*Boy and later the Super Aladdin Boy.
+
+Designed by an R&D team supervised by Hideki Sato and Masami Ishikawa, the Genesis was adapted from Sega's System 16 arcade board, centered on a Motorola 68000 processor as the CPU, a Zilog Z80 as a sound controller, and a video system supporting hardware sprites, tiles, and scrolling. It plays a library of more than 800 games on ROM-based cartridges. Several add-ons were released, including a Power Base Converter to play Master System games. It was released in several different versions, some created by third parties. Sega created two network services to support the Genesis: Sega Meganet and Sega Channel.
+
+In Japan, the Mega Drive fared poorly against its two main competitors, Nintendo's Super Famicom and NEC's PC Engine, but it achieved considerable success in North America, Brazil, Australia, and Europe. Contributing to its success were its library of arcade game ports, the popularity of Sega's Sonic the Hedgehog series, several popular sports franchises, and aggressive youth marketing that positioned it as the cool console for adolescents. The 1991 North American release of the Super Nintendo Entertainment System triggered a fierce battle for market share in the United States and Europe known as the "console war". This drew attention to the video game industry, and the Genesis and several of its games attracted legal scrutiny on matters involving reverse engineering and video game violence. Controversy surrounding violent games such as Night Trap and Mortal Kombat led Sega to create the Videogame Rating Council, a predecessor to the Entertainment Software Rating Board.
+
+Sega released Mega Drive add-ons including the Sega CD (Mega-CD outside North America), which plays games on compact disc and can display full-motion video; the 32X, a peripheral with 32-bit processing power that can display polygons for 3D gaming; and the LaserActive, developed by Pioneer, which runs Mega-LD games on LaserDisc. None were successful, and the resulting hardware fragmentation created consumer confusion.
+
+Genesis/Mega Drive sold 30.75 million units worldwide. In addition, Tectoy sold an estimated 3 million licensed variants in Brazil, Majesco projected it would sell 1.5 million licensed variants of the system in the United States and smaller numbers were sold by Samsung in South Korea. By the mid-2010s, licensed third-party Genesis rereleases were still being sold by AtGames in North America and Europe. Many games have been re-released in compilations or on online services such as the Virtual Console, Xbox Live Arcade, PlayStation Network, and Steam. The Genesis was succeeded in 1994 by the Sega Saturn.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Sega_Genesis

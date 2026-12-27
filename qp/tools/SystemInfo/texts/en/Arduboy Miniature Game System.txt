@@ -1,0 +1,25 @@
+﻿Name			Arduboy Miniature Game System
+
+Also known as		Bateske Arduboy, Arduboy FX/FX-C
+Developer  		Kevin Bates
+Type			Handheld video game console
+Introductory price		$29 (Arduboy)
+			$54 (Arduboy FX)
+			$79 (Arduboy FX-C)
+Media			Digital distribution
+CPU			ATMega32u4
+Memory			2.5 KB
+Storage			32 KB (Arduboy)
+Display			1.3" 128x64px 1-bit OLED
+Sound			Stereo piezo speakers
+Connectivity		microUSB
+Power			Rechargeable 180mAh battery
+Platform			Arduino
+Marketing target		DIY, education, programming
+Successor  		Arduboy FX/FX-C
+Website			arduboy.com
+Language  		C, C++
+
+The Arduboy is a handheld game console with open source software, based on the Arduino hardware platform.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Arduboy

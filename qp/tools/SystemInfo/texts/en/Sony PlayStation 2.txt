@@ -1,0 +1,89 @@
+﻿Name			Sony PlayStation 2
+
+Also known as		PS2
+Developer  		Sony Computer Entertainment
+Manufacturer		Sony Corporation
+			Foxconn
+Product family		PlayStation
+Type			Home video game console
+Generation 		Sixth
+Released			4 March 2000
+			PlayStation 2
+			JP: 4 March 2000
+			NA: 26 October 2000
+			EU: 24 November 2000
+			AU/ZA: 30 November 2000
+			HK: 13 December 2001
+			TW: 24 January 2002
+			KR: 22 February 2002
+			RUS: 7 November 2002
+			IND: 13 August 2003
+			CHN: 1 January 2004PlayStation 2 Slimline
+			EU: 29 October 2004
+			JP: 3 November 2004
+			NA: 25 November 2004
+			AU: 2 December 2004
+			IND: 10 September 2008
+			BRA: 15 October 2009
+Introductory price		¥39,800 (equivalent to ¥44,330 in 2024)
+			US$299 (equivalent to $560 in 2025)
+			£299 (equivalent to £570 in 2025)
+Discontinued		JP: 28 December 2012
+			WW: 4 January 2013
+Units shipped		160 million
+Media			DVD, CD
+CPU			Emotion Engine @ 294.912 MHz
+Memory			32 MB RAM, 4 MB Video RAM
+Storage			40 GB hard drive (optional)
+Removable storage     	8 MB PS2 memory card
+			128 KB PS1 memory card
+			PocketStation
+Display			240p, 288p, 480p, 480i, 576i, 1080i
+Graphics			Graphics Synthesizer @ 150 MHz
+Sound			Audio output formats
+			AV Multi: (2ch), (4ch), (5.1ch)
+			Analog stereo
+			Dolby Pro Logic / Pro Logic II (Analog)
+			Optical audio: (2ch), (4ch), (5.1ch)
+			Dolby Digital (video only)
+			Dolby Pro Logic / Pro Logic II (Digital)
+			DTS (video only)
+			DTS Interactive
+			Linear PCM (44.1 kHz, 48 kHz)
+Controller input		DualShock 2
+			EyeToy
+			DVD Remote Control
+Connectivity		List
+			Audio/video output
+			AV Multi port (with stereo audio)
+			Component
+			Composite
+			D-Terminal
+			SCART/JP21
+			S-Video
+			VGA
+			Optical audio
+			Other
+			Ethernet/modem (early models require adaptor)
+			2 × USB 1.1
+			USB 2.0
+			i.LINK (early models)
+			IR receiver (later models and Slim models)
+Online services		Developer-run servers
+Dimensions		Original: 3.1 × 11.9 × 7.2 in (78.7 × 302.3 × 182.9 mm)
+Weight			Original: 4.85 lb (2.2 kg)
+			Slim: 1.98 lb (0.9 kg)
+Best-selling game		Grand Theft Auto: San Andreas (17.33 million) (list)
+Backward compatibility	PlayStation
+Predecessor		PlayStation
+Successor  		PlayStation 3
+Related			PSX
+Website			us.playstation.com/consoles.aspx?id=2 at the Wayback Machine (archived 2005-02-04)
+
+The PlayStation 2 (PS2) is a home video game console developed by Sony Computer Entertainment. It was first released in Japan on March 4, 2000, in North America on October 26, in Europe on November 24, in Australia on November 30, and other regions thereafter. It is the successor to the original PlayStation as well as the second installment in the PlayStation brand of consoles. As a sixth-generation console, it competed primarily against Nintendo's GameCube, Sega's Dreamcast, and Microsoft's Xbox.
+
+Announced in 1998, Sony began developing the console after the immense success of its predecessor. In addition to serving as a game console, it featured a built-in DVD drive. Full backward compatibility with original PlayStation games and accessories gave it access to a vast launch library, far surpassing those of its competitors. The console's hardware was also notable for its custom-built Emotion Engine processor, co-developed with Toshiba, which was promoted as being more powerful than most personal computers of the era.
+
+The PlayStation 2 remains the best-selling video game console of all time, having sold 160 million units worldwide—nearly triple the combined sales of competing sixth-generation consoles. It received widespread critical acclaim and amassed a global library of over 4,000 game titles, with 1.54 billion copies sold. In 2004 Sony released a smaller, lighter PS2 model officially known as the "Slimline". Even after the release of its successor, the PlayStation 3, on 11 November 2006, it remained in production and continued to receive new game releases for several years with the last game for the system Pro Evolution Soccer 2014 being released exclusively in Europe on 8 November 2013. The console was discontinued on 4 January 2013, giving it one of the longest lifespans in video game history.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/PlayStation_2

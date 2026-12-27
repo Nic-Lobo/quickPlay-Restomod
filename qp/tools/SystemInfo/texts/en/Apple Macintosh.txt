@@ -1,0 +1,20 @@
+﻿Name			Apple Macintosh
+
+Also known as		Macintosh
+Developer  		Apple
+Manufacturer		Apple
+Type			Desktop computers, all-in-one computers, laptop computers (current)
+Released			January 24, 1984
+Lifespan			1984–present
+Operating system		macOS
+			"Classic" Mac OS (formerly)
+Related			Apple II
+			Apple Lisa
+			iPad
+Website			www.apple.com/mac
+
+Mac is a brand of personal computers designed and marketed by Apple since 1984. The name is short for Macintosh (its original name, used less commonly after 1999 and mostly deprecated after 2013), a reference to the McIntosh apple. As of 2026, the product lineup includes the MacBook Neo, MacBook Air and MacBook Pro laptops, and the iMac, Mac Mini and Mac Studio desktops. Macs are currently sold with Apple's Unix-based macOS operating system, which is not licensed to other manufacturers and exclusively bundled with Mac computers. This operating system replaced Apple's original Macintosh operating system, which has variously been named System, Mac OS, and Classic Mac OS.
+
+Jef Raskin conceived the Macintosh project in 1979, which was usurped and redefined by Apple co-founder Steve Jobs in 1981. The original Macintosh was launched in January 1984 at US$2,495 (equivalent to $7,700 in 2025), after Apple's "1984" advertisement during Super Bowl XVIII. A series of incrementally improved models followed, sharing the same integrated case design. In 1987, the Macintosh II brought color graphics, but was priced as a professional workstation and not a personal computer. Beginning in 1994 with the Power Macintosh, the Mac transitioned from Motorola 68000 series processors to PowerPC. Macintosh clones by other manufacturers were also briefly sold afterward. The line was refreshed in 1998 with the launch of the iMac G3, reinvigorating the line's competitiveness against commodity IBM PC compatibles. Macs transitioned to Intel x86 processors by 2006 along with new sub-product lines MacBook and Mac Pro. Since 2020, Macs have transitioned to Apple silicon chips based on ARM64.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Mac_(computer)

@@ -1,0 +1,67 @@
+﻿Name			Nintendo GameCube
+
+Codename 		Dolphin
+Developer  		Nintendo
+Manufacturer		Nintendo
+			Foxconn
+Type			Home video game console
+Generation 		Sixth
+Released			September 14, 2001
+			JP: September 14, 2001
+			NA: November 18, 2001
+			EU: May 3, 2002
+			AU: May 17, 2002
+Introductory price		¥25,000 (equivalent to ¥28,100 in 2024)
+			US$199 (equivalent to $360 in 2025)
+			€199 (equivalent to €310 in 2023)
+Discontinued		February 2007
+Units sold  		WW: 21.74 million (details)
+			NA: 12.94 million
+			JP: 4.04 million
+Media			GameCube Game Disc
+			Game Pak (Game Boy Player required)
+Operating system		Proprietary
+CPU			IBM Gekko @ 486 MHz
+Memory			24 MB 1T-SRAM as system RAM
+			3 MB 1T-SRAM as video RAM
+			16 MB DRAM as I/O buffer RAM
+Removable storage     	GameCube Memory Card
+Display			480i, 480p
+Graphics			ATI Flipper @ 162 MHz
+Sound			* Analog stereo
+			* I²S digital stereo (early models)
+			* Dolby Pro Logic II with MusyX
+Controller input		GameCube controller, WaveBird, GBA, various
+Connectivity		List
+			Audio/video output
+			AV Multi port
+			Composite
+			S-Video
+			SCART
+			Component (early models)
+			D-terminal (early models)
+			Optical audio (early models)
+			Other
+			Ethernet and dialup (requires broadband or modem adapter)
+Power			46-watt AC adapter (DOL-001)
+			48-watt AC adapter (DOL-101)
+Online services		LAN
+			Phantasy Star Online
+			Homeland
+			GameCube online functionality
+Dimensions		150 × 161 × 110 mm (5.9 × 6.3 × 4.3 in)
+Weight			1.4 kg (3.1 lb)
+Best-selling game		Super Smash Bros. Melee (7.09 million) (list)
+Backward compatibility	Select Game Boy, Game Boy Color, and Game Boy Advance games via Game Boy Player
+Predecessor		Nintendo 64
+Successor  		Wii
+
+The GameCube, officially known as the Nintendo GameCube, is a home video game console developed and marketed by Nintendo. It was released in Japan on September 14, 2001, in North America on November 18, 2001, and in Europe on May 3, 2002. It was Nintendo's fourth major home console, succeeding the Nintendo 64, and competed with Sony's PlayStation 2 and Microsoft's Xbox in the sixth generation of game consoles.
+
+Nintendo began developing the GameCube in 1998 after entering a partnership with ArtX to design a graphics processing unit. It was the first Nintendo console to use optical discs instead of ROM cartridges, supplemented by writable memory cards for saved games. Unlike its competitors, the GameCube was solely focused on games; games were distributed on a MiniDVD-based format, and most models cannot play DVDs or CDs. The GameCube controller uses a handlebar design with a staggered analog stick layout. GameCube accessories include a link cable that enables connectivity with the Game Boy Advance (GBA) and e-Reader, the Game Boy Player add-on for running Game Boy, Game Boy Color, and GBA games, and the WaveBird Wireless Controller. Select games supported online gaming via a broadband or modem adapter.
+
+The GameCube received praise for its controller and exclusive games, but criticism for its toy-like design and lack of multimedia features. Though profitable, it sold far less than the PlayStation 2 and slightly less than the Xbox, only outselling Sega's Dreamcast. Nintendo sold 21.74 million consoles worldwide, much fewer than anticipated. This has been attributed to a weak launch game lineup and Nintendo's focus on younger players, a minority of the gaming audience at the time, rather than teenagers and adults. Compared to its competitors, the GameCube's third-party support was limited; some developers skipped releasing multiplatform games on the GameCube, and others reduced support due to poor sales.
+
+Nintendo released a successor, the Wii, on November 19, 2006; most Wiis are backward compatible with GameCube games and accessories. It discontinued the GameCube in February 2007. In retrospect, video game journalists have ranked the GameCube among the best game consoles. The GameCube's library includes acclaimed games such as Super Smash Bros. Melee (2001), Super Mario Sunshine (2002), Eternal Darkness (2002), Metroid Prime (2002), The Legend of Zelda: The Wind Waker (2002), Paper Mario: The Thousand-Year Door (2004), and Resident Evil 4 (2005). Several popular Nintendo franchises, including Animal Crossing, Luigi's Mansion, and Pikmin, began on the GameCube. The GameCube controller has been supported on every subsequent Nintendo home console.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/GameCube

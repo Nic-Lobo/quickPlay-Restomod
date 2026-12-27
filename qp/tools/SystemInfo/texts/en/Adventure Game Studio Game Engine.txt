@@ -1,0 +1,20 @@
+﻿Name			Adventure Game Studio Game Engine
+
+Developer  		Chris Jones
+Release			1997
+Stable release		3.6.3
+			/ November 17, 2026
+Preview release		4.0 Alpha 38
+			/ December 7, 2026
+Written in  		C++, C, C#
+Operating system		Windows
+Platform			Personal computer
+Available in		English
+Type			Game creation system
+License			Artistic License version 2 (editor & runtime)
+Website			www.adventuregamestudio.co.uk
+Repository 		github.com/adventuregamestudio/ags
+
+Adventure Game Studio (AGS) is an open source development tool primarily used to create graphic adventure games. It is aimed at intermediate-level game designers, and combines an integrated development environment (IDE) with a scripting language based on the C programming language to process game logic.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Adventure_Game_Studio

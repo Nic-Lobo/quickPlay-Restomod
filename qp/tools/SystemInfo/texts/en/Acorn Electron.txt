@@ -1,0 +1,24 @@
+﻿Name			Acorn Electron
+
+Developer  		Acorn Computers
+Type			8-bit microcomputer
+Released			25 August 1983
+Introductory price		£199 (equivalent to £700 in 2025)
+Media			Cassette tape, floppy disk (optional), ROM cartridge (optional)
+Operating system		Acorn MOS v1.0
+CPU			Synertek SY6502A @
+			2 MHz when accessing ROM
+			1 MHz when accessing RAM
+Memory			32 KB RAM, 32 KB ROM
+Display			RF modulator, composite video, RGB monitor output, 160×256 (4 or 16 colours), 320×256 (2 or 4 colours), 640×256 (2 colours), 320×200 (2 colours – spaced display with two blank horizontal lines following every 8 pixel lines), 640×200 (2 colours – spaced display)
+Graphics			Ferranti Semiconductor Custom ULA
+Sound			Tone and noise generation
+Input			Keyboard
+
+The Acorn Electron (nicknamed the Elk inside Acorn and beyond) was introduced as a lower-cost alternative to the BBC Micro educational/home computer, also developed by Acorn Computers, to provide many of the features of that more expensive machine at a price more competitive with that of the ZX Spectrum. It has 32 kilobytes of RAM, and its ROM includes BBC BASIC II together with the operating system. Announced in 1982 for a possible release the same year, it was eventually introduced on 25 August 1983 priced at £199.
+
+The Electron is able to save and load programs onto audio cassette via a cable, originally supplied with the computer, connecting it to any standard tape recorder with the appropriate sockets. It is capable of bitmapped graphics, and can use either a contemporary television set, a colour (RGB) monitor or a monochrome monitor as its display. Several expansions were made available to provide many of the capabilities omitted from the BBC Micro. Acorn introduced a general-purpose expansion unit, the Plus 1, offering analogue joystick and parallel ports, together with cartridge slots into which ROM cartridges, providing software, or other kinds of hardware expansions, such as disc interfaces, could be inserted. Acorn also produced a dedicated disc expansion, the Plus 3, featuring a disc controller and 3.5-inch floppy drive.
+
+For a short period, the Electron was reportedly the best selling micro in the United Kingdom, with an estimated 200,000 to 250,000 machines sold over its entire commercial lifespan. With production effectively discontinued by Acorn as early as 1985, and with the machine offered in bundles with games and expansions, later being substantially discounted by retailers, a revival in demand for the Electron supported a market for software and expansions without Acorn's involvement. Its market for games also helped to sustain the continued viability of games production for the BBC Micro.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Acorn_Electron

@@ -1,0 +1,18 @@
+﻿Name			Commodore Amiga 1200
+
+Manufacturer		Commodore International, Amiga Technologies GmbH (Escom AG)
+Type			Personal computer
+Released			21 October 1992
+Introductory price		£399 (equivalent to £880 in 2025)
+			US$699 (equivalent to $1,600 in 2025)
+Discontinued		1996
+Units sold  		95,500 units in Germany
+Operating system		AmigaOS 3.0/3.1
+CPU			Motorola 68EC020 @ 14 MHz
+Memory			2 MB
+Predecessor		Amiga 500, Amiga 500 Plus
+Related			Amiga 600
+
+The Amiga 1200, or A1200 (code-named "Channel Z"), is a personal computer in the Amiga computer family released by Commodore International, aimed at the home computer market. It was launched on October 21, 1992, at a base price of £399 in the United Kingdom (equivalent to £880 in 2025) and $599 in the United States (equivalent to $1,370 in 2025).
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Amiga_1200

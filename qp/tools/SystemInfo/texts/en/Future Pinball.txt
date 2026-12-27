@@ -1,0 +1,14 @@
+﻿Name			Future Pinball
+
+Developers		Christopher Leathley (core app), Rafal Janicki (BAM)
+Stable release		FP 1.9.1.20101231 + BAM v.1.5-365
+			/ June 17, 2023
+Operating system		Microsoft Windows
+Type			Pinball
+License			Freeware
+Website			www.futurepinball.com (Core FP)
+			www.ravarcade.pl (BAM continuation)
+
+Future Pinball ("FP") is a freeware 3D pinball editing and gaming application for Microsoft Windows. It is similar to Visual Pinball ("VP") and other modern pinball simulation applications. Just as with VP's partnership with Visual PinMAME, FP uses partner applications to emulate original pinball ROM code. In FP's case, the end results of ROM code are simulated by Better Arcade Mode ("BAM") and tools such as "Pinball Browser" and dot-matrix display software plugins. Core FP development was discontinued in 2010, but resumed in 2013 via BAM. BAM features many new developments, such as enhanced physics, optics, and virtual reality support.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Future_Pinball

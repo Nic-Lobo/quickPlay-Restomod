@@ -739,12 +739,13 @@ def detect_system(name, systems, mapping, aliases):
     if n in aliases:
         return aliases[n]
     words = n.split()
+    joined = {a + b for a, b in zip(words, words[1:])}               # 'MSX 2' = 'MSX2'
     best, best_key = "", (0, 0)
     for system in systems:
         sw = plain_words(system).split()
         i = 0
         while i < len(sw):
-            if sw[i] in words:
+            if sw[i] in words or sw[i] in joined:
                 i += 1
             elif i + 1 < len(sw) and sw[i] + sw[i + 1] in words:     # 'Gameboy' = 'Game Boy'
                 i += 2

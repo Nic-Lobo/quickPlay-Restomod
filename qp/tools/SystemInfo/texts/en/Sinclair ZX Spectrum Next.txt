@@ -1,0 +1,26 @@
+﻿Name			Sinclair ZX Spectrum Next
+
+Developer  		SpecNext
+Manufacturer		SMS Electronics
+Type			Home computer
+Released			1st Kickstarter: December 2017 (development board), February 2020 (cased)
+			2nd Kickstarter: December 2023
+			3rd Kickstarter: July 2025
+Units sold  		1st Kickstarter: 3010+ (3010 cased)
+			2nd Kickstarter: 5100+
+			3rd Kickstarter: 7000+
+Operating system		NextZXOS + NextBASIC, Sinclair BASIC, CP/M
+CPU			Zilog Z80 implemented in FPGA @ 3.5, 7, 14 or 28 MHz
+Memory			1st Kickstarter: 1024 KB (upgradeable to 2048 KB)
+			2nd Kickstarter: 2048 KB
+			3rd Kickstarter: 4096 KB
+Display			128 × 96 to 640 × 256 pixels
+			16 or 256 colours from a palette of 512 colours
+			VGA, RGB, HDMI
+Sound			Beeper, 3× AY-3-8910, 4× 8-bit DAC
+
+The ZX Spectrum Next is an 8-bit home computer, initially released in 2017, which is compatible with software and hardware for the 1982 ZX Spectrum. It also has enhanced capabilities. It is intended to appeal to retrocomputing enthusiasts and to "encourage a new generation of bedroom coders", according to project member Jim Bagley.
+
+Despite the name, the machine is not directly affiliated with Sinclair Research Ltd., Sir Clive Sinclair or the current owner of the trademarks, Sky Group.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/ZX_Spectrum_Next

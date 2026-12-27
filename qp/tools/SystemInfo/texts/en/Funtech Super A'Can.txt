@@ -1,0 +1,20 @@
+﻿Name			Funtech Super A'Can
+
+Codename 		F-16
+Manufacturer		Funtech
+Type			Home video game console
+Generation 		Fifth generation
+Released			TW/CN: October 25, 1995
+Lifespan			1995–1996
+Introductory price		NT$2,900
+Discontinued		April 4, 1996
+Media			ROM cartridge
+CPU			Motorola 68000
+Memory			256 KiB (SRAM)
+Display			TV using RF or composite video, 320×240 resolution, 256 out of 32,768 colors
+Graphics			UMC UM6618, 128 KiB VRAM
+Sound			UMC UM6619 (PCM, 16 channels, stereo)
+
+The Super A'can is a home video game console released in 1995 exclusively in Taiwan by Funtech/Dunhuang Technology and People's Republic of China by Sino Wealth Electronic Ltd. It is based around the Motorola 68000 microchip, which is also used in the Sega Genesis and Neo Geo. Twelve games have been confirmed to exist for the system.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Super_A%27Can

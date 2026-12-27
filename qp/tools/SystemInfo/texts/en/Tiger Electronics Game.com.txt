@@ -1,0 +1,30 @@
+﻿Name			Tiger Electronics Game.com
+
+Manufacturer		Tiger Electronics
+Type			Handheld game console
+Generation 		Fifth
+Released			Game.com
+			US: September 12, 1997
+			UK: Q4 1997Game.com Pocket Pro
+			US: May/June 1999
+Lifespan			1997–2000
+Introductory price		$69.95 (original model)
+			$29.99 (Pocket Pro)
+Discontinued		2000
+Units sold  		Fewer than 300,000
+Media			ROM cartridge
+CPU			Sharp SM8521 @ 10 MHz
+Display			200 x 160px 4-bit greyscale
+Sound			Two 4-bit waveform generators, noise generator, 8-bit PCM channel
+Input			Digital D-pad
+			8× digital buttons (A, B, C, D, Menu, Sound, Pause, On/Off)
+			Touchscreen
+Connectivity		Compete.com serial cable, 14.4 kbit/s modem
+Power			4 × AA batteries or optional AC adapter (original model)
+			2 x AA batteries (Pocket Pro)
+
+The Game.com is a fifth-generation handheld game console developed and released by Tiger Electronics on September 12, 1997. Designed as a multimedia device for older audiences, it aimed to combine gaming with early digital functions such as touchscreen input and limited Internet connectivity. The original model features a monochrome touchscreen, dual cartridge slots, and could be connected to a 14.4 kbit/s modem for access to e-mail and basic web functions via a proprietary interface. Its name is a reference to the .com top-level domain, reflecting its Internet-related features. It was the first game console to include a touchscreen and the first handheld to offer Internet connectivity, positioning it as an early forerunner in multifunctional handheld gaming devices.
+
+Despite its innovations, the system struggled commercially due to a small game library and technical limitations, prompting a redesign in the form of the Game.com Pocket Pro, a smaller version that lacked Internet capabilities except high score submitting. Due to poor sales, the Game.com console line was discontinued in 2000, having sold fewer than 300,000 units.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Game.com

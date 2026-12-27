@@ -1,0 +1,55 @@
+﻿Name			Nintendo DS
+
+Codename 		Nitro
+Developer  		Nintendo
+Manufacturer		Foxconn
+Product family		Nintendo DS
+Type			Handheld game console
+Generation 		Seventh
+Released			November 21, 2004
+			DS: NA: November 21, 2004
+			JP: December 2, 2004
+			AU: February 24, 2005
+			EU: March 11, 2005DS Lite: JP: March 2, 2006
+			AU: June 1, 2006
+			NA: June 11, 2006
+			EU: June 23, 2006
+Introductory price		US$149.99 (equivalent to $260 in 2025)
+			¥15,000 (equivalent to ¥17,040 in 2024)
+			£99 (equivalent to £180 in 2025)
+			€149.99 (equivalent to €220 in 2023)
+Discontinued		Yes; date undisclosed
+Units sold  		154 million (details)
+Media			Nintendo DS Game Card
+			Game Boy Advance Game Pak
+CPU			ARM946E-S @ 67 MHz
+			ARM7TDMI @ 33 MHz
+Memory			4 MB RAM
+Storage			Cartridge save
+			256 KB flash memory
+Display			Two 3" TFT LCDs, 256 × 192 pixels
+Input			D-pad
+			8 × action buttons (A, B, X, Y, L, R, Start, Select)
+			Resistive touchscreen
+			Microphone
+Connectivity		Wi-Fi (802.11b)
+Online services		Nintendo Wi-Fi Connection
+Dimensions		DS: 148.7 × 84.7 × 28.9 mm (5.85 × 3.33 × 1.14 in)
+			DS Lite: 133 × 73.9 × 21.5 mm (5.24 × 2.91 × 0.85 in)
+Weight			DS: 275 g (9.7 oz)
+			DS Lite: 218 g (7.7 oz)
+Best-selling game		New Super Mario Bros. (30.80 million) (list)
+Backward compatibility	Game Boy Advance
+Predecessor		Game Boy Advance
+Successor  		Nintendo 3DS
+Related			Nintendo DSi
+
+The Nintendo DS is a foldable handheld game console developed by Nintendo and released worldwide between 2004 and 2005. The "DS" in the name is an initialism for "Dual Screen", reflecting the system's most distinctive feature: two LCD screens working in tandem, with the lower screen functioning as a touchscreen. Both screens are housed in a clamshell design similar to that of the Game Boy Advance SP and some models of the Game & Watch series. The DS was among the first portable consoles to support wireless connectivity for local multiplayer over short distances, as well as online play through the now-defunct Nintendo Wi-Fi Connection service. Its primary competitor during the seventh generation of video game consoles was Sony's PlayStation Portable.
+
+Initially marketed as an experimental "third pillar" in Nintendo's console lineup—complementing the handheld Game Boy Advance family and the home console GameCube—the DS's backward compatibility with Game Boy Advance titles and strong sales led it to be widely regarded as the successor to the Game Boy line. A slimmer model, the Nintendo DS Lite, which features brighter screens and improved battery life, was released in 2006.
+
+The DS and DS Lite were followed by the Nintendo DSi, a revision released on November 1, 2008. The DSi added dual digital cameras, larger screens, more memory, a faster processor, and internal flash memory, and it was later offered in a larger DSi XL model. It also introduced digital distribution of games, but lost compatibility with Game Boy Advance cartridges. Although hundreds of downloadable titles were available, only six DSi-exclusive game cards were released. The DS line was ultimately succeeded by the Nintendo 3DS in February 2011.
+
+Including the DS Lite and DSi models, the Nintendo DS has sold 154 million units, becoming the best-selling Nintendo console until it was surpassed by the Nintendo Switch in 2025. It also ranks as the third best-selling video game console of all time, behind the PlayStation 2 and the Switch. The DS Lite accounted for over 60 percent of total DS hardware shipments.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Nintendo_DS

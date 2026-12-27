@@ -1,0 +1,28 @@
+﻿Name			Texas Instruments TI-99
+
+Manufacturer		Texas Instruments
+Type			Home computer
+Released			June 1981
+Introductory price		US$525 (equivalent to $1,860 in 2025)
+Discontinued		March 1984
+Units shipped		2.8 million
+Media			ROM cartridge
+			cassette
+			floppy disk
+Operating system		TI BASIC
+CPU			TMS9900 @ 3 MHz
+Memory			16 KB RAM
+			256 bytes scratchpad RAM
+Graphics			TMS9918A
+Sound			TMS9919, later SN94624
+Predecessor		TI-99/4
+
+The TI-99/4A is a home computer released by Texas Instruments (TI) in 1981. It is an improved, lower priced, and more commercially successful version of the 1979 TI-99/4. Based on TI's own TMS9900 microprocessor originally used in minicomputers, the TI-99/4 was the first 16-bit home computer. The associated TMS9918 video display controller provides color graphics and sprite support which were only comparable with those of the Atari 400 and 800 released a month later. The TI-99 series also initially competed with the Apple II and TRS-80.
+
+The TI-99/4A was released in June 1981 with a simplified internal design, a full-travel keyboard replacing the calculator style keys of the 99/4, and improved graphics. At half the price of the original model, sales picked up significantly and TI supported the 4A with peripherals, including a speech synthesizer and a "Peripheral Expansion System" box to contain hardware add-ons. Architectural quirks of both models reduced the performance benefits of the 16-bit CPU. TI's reliance on ROM cartridges and insistence on remaining sole publisher continued to starve the platform of software.
+
+The 1981 US launch of the TI-99/4A followed Commodore's VIC-20 by several months. Commodore CEO Jack Tramiel began a price war by repeatedly lowering the price of the VIC-20. In late 1982, TI was shipping 5,000 computers a day from their factory in Lubbock, Texas. By 1983, the 99/4A was selling at a loss for under US$100. Even with the increased user base created by the heavy discounts, TI lost US$330 million in the third quarter of 1983 and announced the discontinuation of the TI-99/4A in October 1983. Production ended in March 1984.
+
+The TI-99/4 was intended to fit in the middle of a planned range of TI-99 computers, none of which were released, but prototypes and documentation have been found after the TI-99/4A was discontinued.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/TI-99/4A

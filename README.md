@@ -21,7 +21,7 @@ media and convenience features.
 - **Tools tab improvements:** start tools with the selected game as context
   (variables such as %SYSTEM%), own order with separators, hotkeys.
 - **Bundled tools:** web search for the selected game, missing media check, create miximages, add info to datfiles and history,
-  bulk import and setting of system images, show current media directory, start ES-DE with current system, 
+  bulk import and setting of system images, system information from Wikipedia, show current media directory, start ES-DE with current system, 
 - **Multi-Directory Scan reworked:** system detection when scanning roms, skip empty parent folders, auto rename folders after System
 - **Emulator Finder:** all current Retroarch cores are integrated, option to choose recommended emulators
 - **MAME Options:** "Mame arcade only" option
@@ -56,3 +56,5 @@ Join us at [QuickPlay Frontend](http://www.forums.quickplayfrontend.com/)
 ## License
 
 Distributed under the BSD-3 License; see qp/bsd.txt
+
+The texts about the systems in qp/tools/SystemInfo/texts are from Wikipedia and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); see the README.txt there

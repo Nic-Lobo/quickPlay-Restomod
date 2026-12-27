@@ -1,0 +1,21 @@
+﻿Name			Enterprise Computers One Two Eight
+
+Developer  		Intelligent Software
+Type			Home computer
+Released			23 June 1985
+Units shipped		80,000
+Operating system		EXOS, BASIC (on cartridge)
+CPU			Zilog Z80A @ 4 MHz
+Memory			64 KB / 128 KB up to 4MB
+Display			80 × 256, 256 colours; 320 × 256, 4 colours; 160 × 256, 16 colours; 640 × 512 interlaced, 640 × 256 non-interlaced, 2 colours
+Graphics			"Nick" ASIC
+Sound			"Dave" ASIC (3 channels + noise)
+Connectivity		RGB out, serial port, printer port, joystick ports, cassette tape interfaces, cartridge slot, expansion port
+
+The Enterprise is a Zilog Z80-based home computer announced in 1983, but due to a series of delays, was not commercially available until 1985. It was developed by British company Intelligent Software and marketed by Enterprise Computers.
+
+The specification as released was powerful and one of the higher end in its class (though not by the margin envisaged in 1983). This was due to the use of custom ASICs for graphics and sound which took workload away from the CPU, an extensive implementation of ANSI BASIC and a bank switching system to allow for larger amounts of RAM than the Z80 natively supported. It also featured a distinctive and colourful case design, and promise of multiple expansion options. Its two variants are the Enterprise 64, with 64 KB of RAM, and the Enterprise 128, with 128 KB of RAM.
+
+The machine was renamed several times during development, being known variously as Samurai, Oscar and Elan. Versions can sometimes been found in magazine articles referred to by the preceding monikers. Ultimately, not assisted by release delays and a changing market place, the Enterprise was not commercially successful. The manufacturer called in the receivers in 1986 with significant debt, although old stock continued to be sold through a German partner until well into the 1990s.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Enterprise_(computer)

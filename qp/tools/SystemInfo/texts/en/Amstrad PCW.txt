@@ -1,0 +1,26 @@
+﻿Name			Amstrad PCW
+
+Developer  		Amstrad
+Manufacturer		Amstrad
+Type			Personal computer
+Released			September 1985
+Lifespan			1985–1998
+Discontinued		1998
+Units sold  		8 million
+Media			Floppy disks (3-inch and 3½-inch)
+CPU			Zilog Z80
+Memory			256 KB – 1 MB
+
+The Amstrad PCW series is a range of personal computers produced by British company Amstrad from 1985 to 1998, and also sold under licence in Europe as the "Joyce" by the German electronics company Schneider in the early years of the series' life. The PCW, short for Personal Computer Word-processor, was targeted at the word processing and home office markets. When it was launched, the cost of a PCW system was under 25% of the cost of almost all PC compatibles in the UK, and as a result the machine was very popular both in the UK and in Europe. The series sold 8 million units. The last two models, introduced in the mid-1990s, were commercial failures, because PC compatibles now offered falling prices, greater capabilities, and a wider range of software compared to 1985.
+
+The series consists of PCW 8256 and PCW 8512 (introduced in 1985), PCW 9512 (introduced in 1987), PCW 9256 (introduced in 1991), PCW 10 and PcW16 (introduced in 1995).
+
+In all models, the monitor's casing contains the CPU, RAM, floppy disk drives, and power supply for all of the systems' components. All models except the last included a printer in the price. Early models use 3-inch floppy disks, while those sold from 1991 onwards use 3½-inch floppies.
+
+All models use a Z80 CPU, running at 4 MHz in earlier models and higher speeds in later models. Standard RAM is 256 KB or 512 KB, depending on the model.
+
+All models except the last shipped with the Locoscript word processing program, the CP/M Plus operating system, Mallard BASIC, and Dr. Logo. The last model, PcW16, has a custom GUI operating system.
+
+A wide range of other CP/M office software and several games became available, some commercially produced and some free. Although Amstrad marketed all but the last model as text based systems, graphical user interface peripherals and the supporting software also became available. The last GUI model is incompatible with software for previous PCW models.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Amstrad_PCW

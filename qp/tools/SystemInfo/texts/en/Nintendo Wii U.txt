@@ -1,0 +1,70 @@
+﻿Name			Nintendo Wii U
+
+Codename 		Project Café
+Developer  		Nintendo IRD, NTD
+Manufacturer		Nintendo, Foxconn, Mitsumi
+Type			Home video game console
+Generation 		Eighth
+Released			NA: November 18, 2012
+			PAL: November 30, 2012
+			JP: December 8, 2012
+Introductory price		US$299/¥26,250 (Basic Set) (Deluxe/Premium Set (later bundles))
+			US$349/¥31,500 (Deluxe/Premium Set)
+Discontinued		January 31, 2017
+Units sold  		13.56 million (as of December 31, 2019) (details)
+Media			Physical and digital
+			Wii U Optical Disc (25 GB)
+			Wii Optical Disc (4.7 GB/8.54 GB)
+			Digital distribution (Nintendo eShop)
+Operating system		Wii U system software
+CPU			1.24 GHz tri-core IBM PowerPC "Espresso"
+Memory			2 GB DDR3
+Storage			Internal flash memory: 8 GB (Basic Set) / 32 GB (Deluxe Set)
+Removable storage     	SD/SDHC card (up to 32 GB)
+			USB storage device (up to 2 TB)
+Display			Video output formats
+			Composite video
+			S-Video (480i)
+			RGB SCART (480i, 576i)
+			Component video
+			YPBPR
+			D-Terminal (480i, 480p, 720p, 1080i, 1080p)
+			HDMI (480p, 720p, 1080i, 1080p)
+			Wii U GamePad (FWVGA)
+Graphics			550 MHz AMD Radeon-based "Latte"
+Sound			5.1 linear PCM, analog stereo
+Controller input		Wii U GamePad, Wii U Pro Controller, Nintendo 3DS (select games and applications only)
+			Wii Remote (Plus)
+			Nunchuk attachment
+			Classic Controller attachment
+			Wii Balance Board
+Camera			1.3 megapixels (Wii U GamePad)
+Touchpad  		Resistive touchscreen (Wii U GamePad)
+Connectivity		Wi-Fi IEEE 802.11 b/g/n
+			Bluetooth 4.0
+			4 × USB 2.0
+Power			75 W
+Current firmware		5.5.6, as of August 29, 2022
+Online services		Nintendo Network
+			Nintendo eShop (discontinued)
+			Miiverse (discontinued)
+			Nintendo TVii (discontinued)
+			Wii U Chat (discontinued)
+Dimensions		Width: 17.2 cm (6.8 in)
+			Height: 4.6 cm (1.8 in)
+			Length: 26.9 cm (10.6 in)
+Weight			1.5 kg (3.3 lb)
+Best-selling game		Mario Kart 8, 8.46 million (as of March 31, 2026) (list)
+Backward compatibility	Wii
+Predecessor		Wii
+Successor  		Nintendo Switch
+
+The Wii U ( WEE YOO) is a home video game console developed by Nintendo as the successor to the Wii. Released in late 2012, it was the first eighth-generation video game console and competed with Microsoft's Xbox One and Sony's PlayStation 4.
+
+The Wii U was the first Nintendo console to support high-definition (HD) graphics. The primary controller, the Wii U GamePad, features an embedded touchscreen, a D-pad, analog sticks, and action buttons. The screen can be used either as a supplement to the main display or in supported games to play directly on the GamePad. The Wii U is backward compatible with Wii software and accessories. Games can support any combination of the GamePad, Wii U Pro Controller, Wii Remote, Nunchuk, Balance Board, or Classic Controller. Online functionality included the Nintendo Network and Miiverse, an integrated social networking service which allowed users to share content in game-specific communities.
+
+The Wii U received praise for its GamePad, backward compatibility, lower price compared to its competitors, and first-party game library, but criticism for its user interface, hardware performance, and the GamePad's short battery life and its misuse in games and software. It was a commercial failure; with 13.56 million units sold worldwide, it is Nintendo's lowest-selling home console, and its second-lowest-selling console overall, ahead of the Virtual Boy. While first party games saw moderately high sales attributed to a small but "loyal and passionate fan base for Nintendo-developed content", the console's poor sales have been attributed to a weak launch game lineup, limited third-party support, and lackluster marketing that failed to clearly distinguish it from the original Wii.
+
+Nintendo discontinued the Wii U on January 31, 2017. On March 3, it released a successor, the Nintendo Switch, which retained and refined concepts introduced with the Wii U.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Wii_U

@@ -1,0 +1,27 @@
+﻿Name			Emerson Arcadia 2001
+
+Also known as		MPT-03/Video Computer Game
+Manufacturer		Emerson Radio
+Type			Home video game console
+Generation 		Second generation
+Released			May 1982
+Lifespan			18 months
+Introductory price		US$99 (equivalent to $341.24 in March 2026)
+Discontinued		1984
+Units sold  		20,000-30,000 (est.)
+Media			ROM cartridge
+CPU			Signetics 2650
+Memory			1 KB RAM
+Display			TV; 128 × 208 / 128 × 104, 8 Colours
+Graphics			Signetics 2637 UVI
+Sound			2 channels (Beeper and Noise)
+Input			Controllers
+Controller input		2 x Intellivision-style controller (12 button keypad and 'fire' buttons on the sides)
+Power			12 volt
+Best-selling game		Unknown
+Predecessor		None
+Successor  		None
+
+The Arcadia 2001 is a second-generation 8-bit home video game console released by Emerson Radio in May 1982 for a price of US$99, several months before the release of ColecoVision. It was discontinued only 18 months later, with a total of 35 games having been released. Emerson licensed the Arcadia 2001 to Bandai, which released it in Japan. Over 30 Arcadia 2001 clones exist despite the system being a commercial failure.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/Arcadia_2001

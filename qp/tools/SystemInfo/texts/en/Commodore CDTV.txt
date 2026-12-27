@@ -1,0 +1,31 @@
+﻿Name			Commodore CDTV
+
+Manufacturer		Commodore International
+Type			Home multimedia entertainment / Home video game console / Personal computer
+Generation 		Fourth
+Released			March 1991
+Introductory price		US$999 (equivalent to $2,360 in 2025)
+Units sold  		Germany: 25,800
+			UK: ~29,000
+Operating system		AmigaOS 1.3
+CPU			Motorola 68000 @ 7 MHz
+Memory			1 MB RAM
+Storage			2 KB non-volatile RAM
+Removable storage     	CD-ROM
+Display			Television, Composite or RGB monitor
+			736×567 4 bpp (PAL)
+			736×483 4 bpp (NTSC)
+			368×567 6 bpp (PAL)
+			368×483 6 bpp (NTSC)
+Graphics			OCS, ECS
+Sound			4 channels, 8 bits, 28 kHz sampling rate
+Predecessor		Commodore 64 Games System
+Successor  		Amiga CD32
+
+The CDTV (from Commodore Dynamic Total Vision, later treated as a backronym for Compact Disc Television) is a home multimedia entertainment and video game console – convertible into a full-fledged personal computer by the addition of optional peripherals – developed by Commodore International and launched in April 1991.
+
+The CDTV was based on the same technology as earlier Amiga systems, but featured a single-speed CD-ROM drive and no floppy disk drive as standard.
+
+Commodore marketed the machine as an all-in-one multimedia appliance. As such, it targeted the same market as the Philips CD-i. The expected market for multimedia appliances did not materialize, and neither machine met with any real commercial success.
+
+From Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), shortened: https://en.wikipedia.org/wiki/CDTV
