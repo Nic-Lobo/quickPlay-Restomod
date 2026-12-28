@@ -1,4 +1,5 @@
-﻿Name			TIC-80 Fantasy Computer
+﻿
+Name			TIC-80 Fantasy Computer
 
 Developer  		Vadim Grigoruk (Nesbox)
 Release			22 March 2017

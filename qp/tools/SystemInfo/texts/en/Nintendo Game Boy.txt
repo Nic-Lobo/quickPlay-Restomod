@@ -1,4 +1,5 @@
-﻿Name			Nintendo Game Boy
+﻿
+Name			Nintendo Game Boy
 
 Also known as		DMG-01
 			KR: Mini Comboy

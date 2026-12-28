@@ -1,4 +1,5 @@
-﻿Name			Tiger Electronics Game.com
+﻿
+Name			Tiger Electronics Game.com
 
 Manufacturer		Tiger Electronics
 Type			Handheld game console

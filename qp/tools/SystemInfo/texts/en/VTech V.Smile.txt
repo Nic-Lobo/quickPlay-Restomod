@@ -1,4 +1,5 @@
-﻿Name			VTech V.Smile
+﻿
+Name			VTech V.Smile
 
 Manufacturer		VTech
 Product family		V.Smile

@@ -1,4 +1,5 @@
-﻿Name			Amstrad PCW
+﻿
+Name			Amstrad PCW
 
 Developer  		Amstrad
 Manufacturer		Amstrad

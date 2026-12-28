@@ -1,4 +1,5 @@
-﻿Name			Atari Jaguar
+﻿
+Name			Atari Jaguar
 
 Developer  		Atari Corporation
 Manufacturer		IBM

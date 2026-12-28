@@ -1,4 +1,5 @@
-﻿Name			Adobe Flash
+﻿
+Name			Adobe Flash
 
 Developer(s)		Wipro (2025–present for enterprise users)
 			Harman (2021–2025 for enterprise users)

@@ -1,4 +1,5 @@
-﻿Name			Kodi Home Theatre Software
+﻿
+Name			Kodi Home Theatre Software
 
 Developer  		Kodi Foundation
 Release			2002 (as Xbox Media Player)

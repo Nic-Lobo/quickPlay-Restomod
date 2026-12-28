@@ -1,4 +1,5 @@
-﻿Name			PICO-8 Fantasy Console
+﻿
+Name			PICO-8 Fantasy Console
 
 Developer  		Lexaloffle Games
 Release			April 2015

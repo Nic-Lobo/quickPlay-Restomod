@@ -1,4 +1,5 @@
-﻿Name			Sinclair ZX Spectrum
+﻿
+Name			Sinclair ZX Spectrum
 
 Developer  		Sinclair Research
 Type			Home computer

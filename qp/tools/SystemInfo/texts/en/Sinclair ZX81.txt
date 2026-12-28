@@ -1,4 +1,5 @@
-﻿Name			Sinclair ZX81
+﻿
+Name			Sinclair ZX81
 
 Developer  		Sinclair Research
 Manufacturer		Timex Corporation

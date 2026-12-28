@@ -1,4 +1,5 @@
-﻿Name			Watara Supervision
+﻿
+Name			Watara Supervision
 
 Manufacturer		Watara
 Type			Handheld game console

@@ -1,4 +1,5 @@
-﻿Name			NEC TurboGrafx-CD
+﻿
+Name			NEC TurboGrafx-CD
 
 Manufacturer		NEC
 			Hudson Soft

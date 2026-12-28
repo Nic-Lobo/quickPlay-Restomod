@@ -1,4 +1,5 @@
-﻿Name			Java Platform, Micro Edition
+﻿
+Name			Java Platform, Micro Edition
 
 Player software		Java
 Programming language(s)	Java

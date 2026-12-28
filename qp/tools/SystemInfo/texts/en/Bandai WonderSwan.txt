@@ -1,4 +1,5 @@
-﻿Name			Bandai WonderSwan
+﻿
+Name			Bandai WonderSwan
 
 Manufacturer		Bandai
 Type			Handheld game console

@@ -1,4 +1,5 @@
-﻿Name			Robotron KC Series
+﻿
+Name			Robotron KC Series
 
 Also known as		"Kleincomputer"
 Manufacturer		VEB Mikroelektronik "Wilhelm Pieck" Mühlhausen

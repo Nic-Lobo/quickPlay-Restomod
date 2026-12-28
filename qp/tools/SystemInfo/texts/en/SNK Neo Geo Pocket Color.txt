@@ -1,4 +1,5 @@
-﻿Name			SNK Neo Geo Pocket Color
+﻿
+Name			SNK Neo Geo Pocket Color
 
 Manufacturer		SNK
 Product family		Neo Geo

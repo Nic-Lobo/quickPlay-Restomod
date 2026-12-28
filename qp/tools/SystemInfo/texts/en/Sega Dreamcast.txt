@@ -1,4 +1,5 @@
-﻿Name			Sega Dreamcast
+﻿
+Name			Sega Dreamcast
 
 Manufacturer		Sega
 Type			Home video game console

@@ -1,4 +1,5 @@
-﻿Name			Sinclair ZX Spectrum Next
+﻿
+Name			Sinclair ZX Spectrum Next
 
 Developer  		SpecNext
 Manufacturer		SMS Electronics

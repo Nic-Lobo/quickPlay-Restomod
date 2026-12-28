@@ -1,4 +1,5 @@
-﻿Name			MSX
+﻿
+Name			MSX
 
 Developer  		ASCII Corporation
 			Microsoft Japan

@@ -1,4 +1,5 @@
-﻿Name			Acorn Electron
+﻿
+Name			Acorn Electron
 
 Developer  		Acorn Computers
 Type			8-bit microcomputer

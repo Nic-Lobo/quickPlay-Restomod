@@ -1,4 +1,5 @@
-﻿Name			Future Pinball
+﻿
+Name			Future Pinball
 
 Developers		Christopher Leathley (core app), Rafal Janicki (BAM)
 Stable release		FP 1.9.1.20101231 + BAM v.1.5-365

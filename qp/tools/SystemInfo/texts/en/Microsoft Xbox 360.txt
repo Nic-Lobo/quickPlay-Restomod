@@ -1,4 +1,5 @@
-﻿Name			Microsoft Xbox 360
+﻿
+Name			Microsoft Xbox 360
 
 Developer  		Microsoft
 Manufacturer		Flextronics, Wistron, Celestica, Foxconn

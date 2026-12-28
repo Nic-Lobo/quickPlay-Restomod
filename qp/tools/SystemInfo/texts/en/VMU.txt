@@ -1,4 +1,5 @@
-﻿Name			Visual Memory Unit
+﻿
+Name			Visual Memory Unit
 
 Manufacturer		Sega
 Type			Peripheral, handheld game system

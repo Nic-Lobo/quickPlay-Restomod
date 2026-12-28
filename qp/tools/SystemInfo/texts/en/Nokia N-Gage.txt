@@ -1,4 +1,5 @@
-﻿Name			Nokia N-Gage
+﻿
+Name			Nokia N-Gage
 
 Codename 		Starship (original)
 			Aquarius (QD)

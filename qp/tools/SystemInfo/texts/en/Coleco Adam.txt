@@ -1,4 +1,5 @@
-﻿Name			Coleco Adam
+﻿
+Name			Coleco Adam
 
 Developer  		Coleco
 Manufacturer		Coleco

@@ -1,4 +1,5 @@
-﻿Name			Nintendo Pokémon Mini
+﻿
+Name			Nintendo Pokémon Mini
 
 Manufacturer		Nintendo
 			The Pokémon Company

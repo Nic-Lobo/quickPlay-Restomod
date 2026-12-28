@@ -1,4 +1,5 @@
-﻿Name			NEC PC-8800 Series
+﻿
+Name			NEC PC-8800 Series
 
 Developer  		NEC
 Manufacturer		New Nippon Electric (NEC Home Electronics)

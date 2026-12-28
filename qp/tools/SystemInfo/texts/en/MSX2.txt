@@ -1,4 +1,5 @@
-﻿Name			MSX2
+﻿
+Name			MSX2
 
 Developer  		ASCII Corporation
 			Microsoft Japan

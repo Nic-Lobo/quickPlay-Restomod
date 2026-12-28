@@ -1,4 +1,5 @@
-﻿Name			Fujitsu FM Towns
+﻿
+Name			Fujitsu FM Towns
 
 Developer  		Fujitsu
 Manufacturer		Fujitsu

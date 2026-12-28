@@ -1,4 +1,5 @@
-﻿Name			SNK Neo Geo CD
+﻿
+Name			SNK Neo Geo CD
 
 Manufacturer		SNK
 Type			Home video game console

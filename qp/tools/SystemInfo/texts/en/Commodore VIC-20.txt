@@ -1,4 +1,5 @@
-﻿Name			Commodore VIC-20
+﻿
+Name			Commodore VIC-20
 
 Manufacturer		Commodore Business Machines
 Type			Home computer

@@ -1,4 +1,5 @@
-﻿Name			Nintendo Wii U
+﻿
+Name			Nintendo Wii U
 
 Codename 		Project Café
 Developer  		Nintendo IRD, NTD

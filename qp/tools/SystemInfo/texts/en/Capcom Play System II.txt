@@ -1,4 +1,5 @@
-﻿Name			Capcom Play System II
+﻿
+Name			Capcom Play System II
 
 Manufacturer		Capcom
 Type			Arcade system board

@@ -1,4 +1,5 @@
-﻿Name			Commodore Amiga CD32
+﻿
+Name			Commodore Amiga CD32
 
 Also known as		Spellbound (codename)
 Manufacturer		Commodore International

@@ -1,4 +1,5 @@
-﻿Name			Sega Genesis / Mega Drive
+﻿
+Name			Sega Genesis / Mega Drive
 
 Also known as		KOR: Samsung Super Gam*Boy
 			Samsung Super Aladdin Boy

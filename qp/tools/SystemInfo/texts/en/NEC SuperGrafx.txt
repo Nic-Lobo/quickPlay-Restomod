@@ -1,4 +1,5 @@
-﻿Name			PC Engine SuperGrafx
+﻿
+Name			PC Engine SuperGrafx
 
 Manufacturer		NEC Home Electronics
 Type			Home video game console

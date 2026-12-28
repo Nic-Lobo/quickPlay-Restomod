@@ -1,4 +1,5 @@
-﻿Name			Nintendo Famicom Disk System
+﻿
+Name			Nintendo Famicom Disk System
 
 Manufacturer		Nintendo
 Type			Video game console peripheral

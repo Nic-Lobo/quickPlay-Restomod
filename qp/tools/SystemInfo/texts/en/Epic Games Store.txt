@@ -1,4 +1,5 @@
-﻿Name			Epic Games Store
+﻿
+Name			Epic Games Store
 
 Developer  		Epic Games
 Release			December 6, 2018

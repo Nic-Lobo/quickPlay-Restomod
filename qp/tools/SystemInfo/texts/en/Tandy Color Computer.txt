@@ -1,4 +1,5 @@
-﻿Name			TRS-80 Color Computer
+﻿
+Name			TRS-80 Color Computer
 
 Developer  		Tandy Corporation
 Manufacturer		Motorola

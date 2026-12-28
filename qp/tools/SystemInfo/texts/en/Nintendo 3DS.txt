@@ -1,4 +1,5 @@
-﻿Name			Nintendo 3DS
+﻿
+Name			Nintendo 3DS
 
 Codename 		CTR · Centrair · Citrus
 Also known as		iQue 3DS (China)

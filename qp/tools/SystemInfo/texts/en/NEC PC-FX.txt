@@ -1,4 +1,5 @@
-﻿Name			NEC PC-FX
+﻿
+Name			NEC PC-FX
 
 Developer  		NEC, Hudson Soft
 Manufacturer		NEC

@@ -1,4 +1,5 @@
-﻿Name			Camputers Lynx
+﻿
+Name			Camputers Lynx
 
 Also known as		Leisure, Laureate
 Manufacturer		Camputers

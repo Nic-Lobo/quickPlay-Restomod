@@ -1,4 +1,5 @@
-﻿Name			Capcom Play System III
+﻿
+Name			Capcom Play System III
 
 Manufacturer		Capcom
 Type			Arcade system board

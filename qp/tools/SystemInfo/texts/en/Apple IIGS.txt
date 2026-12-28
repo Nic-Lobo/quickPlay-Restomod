@@ -1,4 +1,5 @@
-﻿Name			Apple IIGS
+﻿
+Name			Apple IIGS
 
 Manufacturer		Apple Computer
 Released			September 15, 1986

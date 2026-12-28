@@ -1,4 +1,5 @@
-﻿Name			Mattel Aquarius
+﻿
+Name			Mattel Aquarius
 
 Manufacturer		Mattel Electronics
 Type			Home computer

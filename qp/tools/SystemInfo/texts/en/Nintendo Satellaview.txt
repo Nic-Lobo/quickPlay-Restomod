@@ -1,4 +1,5 @@
-﻿Name			Nintendo Satellaview
+﻿
+Name			Nintendo Satellaview
 
 Developer  		Nintendo R&D2
 			St.GIGA

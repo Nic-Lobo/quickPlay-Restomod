@@ -1,4 +1,5 @@
-﻿Name			Commodore PET/CBM
+﻿
+Name			Commodore PET/CBM
 
 Manufacturer		Commodore International
 Type			Personal computer (all-in-one)

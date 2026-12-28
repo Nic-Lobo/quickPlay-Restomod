@@ -1,4 +1,5 @@
-﻿Name			Epoch Super Cassette Vision
+﻿
+Name			Epoch Super Cassette Vision
 
 Manufacturer		Epoch Co.
 Type			Home video game console

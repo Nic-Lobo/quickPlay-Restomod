@@ -1,4 +1,5 @@
-﻿Name			Apple Macintosh
+﻿
+Name			Apple Macintosh
 
 Also known as		Macintosh
 Developer  		Apple

@@ -1,4 +1,5 @@
-﻿Name			Sony PlayStation Vita
+﻿
+Name			Sony PlayStation Vita
 
 Developer  		Sony Computer Entertainment
 Manufacturer		Sony Electronics

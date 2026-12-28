@@ -1,4 +1,5 @@
-﻿Name			Creatronic Mega Duck
+﻿
+Name			Creatronic Mega Duck
 
 Also known as		Cougar Boy
 Manufacturer		Welback Holdings

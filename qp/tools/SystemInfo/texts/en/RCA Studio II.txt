@@ -1,4 +1,5 @@
-﻿Name			RCA Studio II
+﻿
+Name			RCA Studio II
 
 Manufacturer		RCA
 Type			Home video game console

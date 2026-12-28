@@ -1,4 +1,5 @@
-﻿Name			Nintendo Switch
+﻿
+Name			Nintendo Switch
 
 Codename 		NX · HAC (Nintendo)
 			Odin (Nvidia)

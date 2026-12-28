@@ -1,4 +1,5 @@
-﻿Name			Sinclair QL
+﻿
+Name			Sinclair QL
 
 Type			Personal computer
 Released			12 January 1984

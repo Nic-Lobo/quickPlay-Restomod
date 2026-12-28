@@ -1,4 +1,5 @@
-﻿Name			Philips Videopac G7000
+﻿
+Name			Philips Videopac G7000
 
 Also known as		Philips Odyssey 2 (US)
 			Philips Videopac G7000 (EU)

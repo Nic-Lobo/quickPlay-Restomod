@@ -1,4 +1,5 @@
-﻿Name			Multi Emulator Super System
+﻿
+Name			Multi Emulator Super System
 
 Developers		Originally MESS Team, now MAME Team
 Release			1998

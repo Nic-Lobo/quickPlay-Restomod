@@ -1,4 +1,5 @@
-﻿Name			Commodore 64
+﻿
+Name			Commodore 64
 
 Manufacturer		Commodore Business Machines (CBM)
 Type			Home computer

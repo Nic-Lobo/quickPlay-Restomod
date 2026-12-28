@@ -1,4 +1,5 @@
-﻿Name			Nintendo 64DD
+﻿
+Name			Nintendo 64DD
 
 Also known as		NUS-010
 Developer  		Nintendo, Alps Electric

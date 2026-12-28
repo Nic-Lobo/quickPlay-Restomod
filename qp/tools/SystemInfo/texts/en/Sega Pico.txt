@@ -1,4 +1,5 @@
-﻿Name			Sega Pico
+﻿
+Name			Sega Pico
 
 Also known as		Kids Computer Pico
 			KOR: Samsung Pico

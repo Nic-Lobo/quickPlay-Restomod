@@ -1,4 +1,5 @@
-﻿Name			Symbian
+﻿
+Name			Symbian
 
 Developer  		Symbian (1998–2008)
 			Symbian Foundation (2008–11)

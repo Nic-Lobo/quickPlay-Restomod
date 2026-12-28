@@ -1,4 +1,5 @@
-﻿Name			ScummVM Game Engine
+﻿
+Name			ScummVM Game Engine
 
 Original authors		Ludvig Strigeus, Vincent Hamm
 Developer  		ScummVM Team

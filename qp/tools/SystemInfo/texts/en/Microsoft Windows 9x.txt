@@ -1,4 +1,5 @@
-﻿Name			Microsoft Windows 9x
+﻿
+Name			Microsoft Windows 9x
 
 Developer  		Microsoft
 Written in  		C, C++, Assembly

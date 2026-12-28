@@ -1,4 +1,5 @@
-﻿Name			Quake
+﻿
+Name			Quake
 
 Genre			First-person shooter
 Developers		id Software

@@ -1,4 +1,5 @@
-﻿Name			Nintendo Virtual Boy
+﻿
+Name			Nintendo Virtual Boy
 
 Developer  		Nintendo R&D1
 Manufacturer		Nintendo

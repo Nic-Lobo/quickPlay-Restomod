@@ -1,4 +1,5 @@
-﻿Name			Bit Corporation Gamate
+﻿
+Name			Bit Corporation Gamate
 
 Manufacturer		Bit Corporation
 			United Microelectronics

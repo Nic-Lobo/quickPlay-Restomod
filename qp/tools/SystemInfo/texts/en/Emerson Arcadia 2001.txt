@@ -1,4 +1,5 @@
-﻿Name			Emerson Arcadia 2001
+﻿
+Name			Emerson Arcadia 2001
 
 Also known as		MPT-03/Video Computer Game
 Manufacturer		Emerson Radio

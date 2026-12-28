@@ -504,8 +504,8 @@ def make_text(html, lang, title):
 
 
 def first_line(system, name):
-    """Row "Name": the longer one of the QP system name and the name above the info table"""
-    return table_row("Name", [system if len(name) < len(system) else name]) + "\n\n"
+    """Empty line and row "Name": the longer one of the QP system name and the name above the info table"""
+    return "\n" + table_row("Name", [system if len(name) < len(system) else name]) + "\n\n"
 
 
 def get_text(lang, title):

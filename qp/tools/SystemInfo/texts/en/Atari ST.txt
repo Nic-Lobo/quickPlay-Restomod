@@ -1,4 +1,5 @@
-﻿Name			Atari ST
+﻿
+Name			Atari ST
 
 Developer  		Atari Corporation
 Manufacturer		Atari Corporation

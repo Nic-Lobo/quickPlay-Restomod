@@ -1,4 +1,5 @@
-﻿Name			IBM Personal Computer
+﻿
+Name			IBM Personal Computer
 
 Also known as		IBM PC
 Developer  		International Business Machines (IBM)

@@ -1,4 +1,5 @@
-﻿Name			Nintendo Super Game Boy
+﻿
+Name			Nintendo Super Game Boy
 
 Developer  		Nintendo
 Manufacturer		Hori

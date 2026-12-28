@@ -1,4 +1,5 @@
-﻿Name			Atari Lynx
+﻿
+Name			Atari Lynx
 
 Developer  		Epyx
 Manufacturer		Atari Corporation

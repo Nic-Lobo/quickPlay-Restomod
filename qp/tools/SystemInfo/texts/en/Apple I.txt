@@ -1,4 +1,5 @@
-﻿Name			Apple Computer 1
+﻿
+Name			Apple Computer 1
 
 Also known as		Apple I, Apple-1
 Developer  		Steve Wozniak

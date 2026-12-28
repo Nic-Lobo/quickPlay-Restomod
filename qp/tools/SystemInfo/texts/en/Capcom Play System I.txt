@@ -1,4 +1,5 @@
-﻿Name			Capcom Play System I
+﻿
+Name			Capcom Play System I
 
 Manufacturer		Capcom
 Type			Arcade system board

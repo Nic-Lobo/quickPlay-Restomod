@@ -1,4 +1,5 @@
-﻿Name			Sharp X68000
+﻿
+Name			Sharp X68000
 
 Developer  		Sharp Corporation
 Manufacturer		Sharp Corporation

@@ -1,4 +1,5 @@
-﻿Name			Infocom Z-machine
+﻿
+Name			Infocom Z-machine
 
 Designer			Infocom
 Bits			16

@@ -1,4 +1,5 @@
-﻿Name			Atari 7800 ProSystem
+﻿
+Name			Atari 7800 ProSystem
 
 Developer  		General Computer Corporation
 Manufacturer		Atari, Inc.

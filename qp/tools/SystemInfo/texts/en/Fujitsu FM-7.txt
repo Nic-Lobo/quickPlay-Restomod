@@ -1,4 +1,5 @@
-﻿Name			Fujitsu FM-7
+﻿
+Name			Fujitsu FM-7
 
 Manufacturer		Fujitsu
 Type			Personal Computer

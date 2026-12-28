@@ -1,4 +1,5 @@
-﻿Name			Apple II
+﻿
+Name			Apple II
 
 Developer  		Steve Wozniak (original lead designer)
 Manufacturer		Apple Computer, Inc.

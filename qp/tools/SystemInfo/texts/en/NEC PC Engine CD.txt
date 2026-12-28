@@ -1,4 +1,5 @@
-﻿Name			NEC PC Engine CD
+﻿
+Name			NEC PC Engine CD
 
 Manufacturer		NEC
 			Hudson Soft

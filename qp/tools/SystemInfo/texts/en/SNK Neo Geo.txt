@@ -1,4 +1,5 @@
-﻿Name			SNK Neo Geo
+﻿
+Name			SNK Neo Geo
 
 Manufacturer		SNK Corporation
 Type			Arcade system board

@@ -1,4 +1,5 @@
-﻿Name			Acorn Atom
+﻿
+Name			Acorn Atom
 
 Manufacturer		Acorn Computers
 Type			Personal Computer

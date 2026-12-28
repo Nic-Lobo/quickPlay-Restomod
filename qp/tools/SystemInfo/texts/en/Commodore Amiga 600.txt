@@ -1,4 +1,5 @@
-﻿Name			Commodore Amiga 600
+﻿
+Name			Commodore Amiga 600
 
 Manufacturer		Commodore
 Type			Home computer

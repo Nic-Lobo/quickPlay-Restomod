@@ -1,4 +1,5 @@
-﻿Name			Exelvision EXL100
+﻿
+Name			Exelvision EXL100
 
 Developer  		Exelvision
 Type			Home computer

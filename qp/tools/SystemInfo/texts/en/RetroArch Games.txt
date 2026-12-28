@@ -1,4 +1,5 @@
-﻿Name			RetroArch Games
+﻿
+Name			RetroArch Games
 
 Developer  		Libretro
 Release			May 26, 2010

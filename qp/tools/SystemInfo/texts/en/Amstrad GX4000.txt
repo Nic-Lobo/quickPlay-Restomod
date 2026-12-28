@@ -1,4 +1,5 @@
-﻿Name			Amstrad GX4000
+﻿
+Name			Amstrad GX4000
 
 Manufacturer		Amstrad
 Type			Home video game console

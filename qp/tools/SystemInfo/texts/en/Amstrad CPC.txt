@@ -1,4 +1,5 @@
-﻿Name			Amstrad CPC
+﻿
+Name			Amstrad CPC
 
 Developer  		Amstrad
 Type			Personal computer

@@ -1,4 +1,5 @@
-﻿Name			Atari 2600
+﻿
+Name			Atari 2600
 
 Also known as		Atari Video Computer System (1977–1982)
 Manufacturer		Atari, Inc.

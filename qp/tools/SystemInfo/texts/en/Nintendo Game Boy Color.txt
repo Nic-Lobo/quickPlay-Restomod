@@ -1,4 +1,5 @@
-﻿Name			Nintendo Game Boy Color
+﻿
+Name			Nintendo Game Boy Color
 
 Developer  		Nintendo Research & Engineering
 Manufacturer		Nintendo

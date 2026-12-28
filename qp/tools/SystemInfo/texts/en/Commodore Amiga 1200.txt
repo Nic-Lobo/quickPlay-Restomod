@@ -1,4 +1,5 @@
-﻿Name			Commodore Amiga 1200
+﻿
+Name			Commodore Amiga 1200
 
 Manufacturer		Commodore International, Amiga Technologies GmbH (Escom AG)
 Type			Personal computer

@@ -1,4 +1,5 @@
-﻿Name			Tangerine Computer Systems Oric
+﻿
+Name			Tangerine Computer Systems Oric
 
 Developer  		Tangerine Computer Systems
 Manufacturer		Tangerine Computer Systems

@@ -1,4 +1,5 @@
-﻿Name			Sega Saturn
+﻿
+Name			Sega Saturn
 
 Also known as		KOR: Samsung Saturn
 Manufacturer		Sega

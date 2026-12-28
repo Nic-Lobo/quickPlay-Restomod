@@ -1,4 +1,5 @@
-﻿Name			Atari XEGS
+﻿
+Name			Atari XEGS
 
 Manufacturer		Atari Corporation
 Type			Home video game console

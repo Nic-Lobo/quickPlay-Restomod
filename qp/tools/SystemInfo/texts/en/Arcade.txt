@@ -1,4 +1,5 @@
-﻿Name			MAME
+﻿
+Name			MAME
 
 Original author		Nicola Salmoria
 Developer  		The MAME community

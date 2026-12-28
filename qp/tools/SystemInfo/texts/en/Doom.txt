@@ -1,4 +1,5 @@
-﻿Name			Doom
+﻿
+Name			Doom
 
 Created by 		John Carmack
 			John Romero

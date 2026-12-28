@@ -1,4 +1,5 @@
-﻿Name			Commodore CDTV
+﻿
+Name			Commodore CDTV
 
 Manufacturer		Commodore International
 Type			Home multimedia entertainment / Home video game console / Personal computer

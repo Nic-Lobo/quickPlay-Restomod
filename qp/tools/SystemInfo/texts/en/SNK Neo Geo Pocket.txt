@@ -1,4 +1,5 @@
-﻿Name			SNK Neo Geo Pocket
+﻿
+Name			SNK Neo Geo Pocket
 
 Manufacturer		SNK
 Product family		Neo Geo

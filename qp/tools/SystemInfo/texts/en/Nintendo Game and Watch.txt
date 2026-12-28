@@ -1,4 +1,5 @@
-﻿Name			Nintendo Game and Watch
+﻿
+Name			Nintendo Game and Watch
 
 Also known as		Tricotronic (West Germany, Austria)
 			Time-Out (North America)

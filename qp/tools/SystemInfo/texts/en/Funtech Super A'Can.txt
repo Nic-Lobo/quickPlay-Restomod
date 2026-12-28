@@ -1,4 +1,5 @@
-﻿Name			Funtech Super A'Can
+﻿
+Name			Funtech Super A'Can
 
 Codename 		F-16
 Manufacturer		Funtech

@@ -1,4 +1,5 @@
-﻿Name			Sony PocketStation
+﻿
+Name			Sony PocketStation
 
 Developer  		Sony Computer Entertainment
 Manufacturer		Sony Corporation

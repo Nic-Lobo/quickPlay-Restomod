@@ -1,4 +1,5 @@
-﻿Name			M.U.G.E.N Game Engine
+﻿
+Name			M.U.G.E.N Game Engine
 
 Developer  		Elecbyte
 Release			July 27, 1999

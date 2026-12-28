@@ -1,4 +1,5 @@
-﻿Name			Sega CD / Mega-CD
+﻿
+Name			Sega CD / Mega-CD
 
 Also known as		Mega-CD (most regions outside North America and Brazil)
 Developer  		Sega

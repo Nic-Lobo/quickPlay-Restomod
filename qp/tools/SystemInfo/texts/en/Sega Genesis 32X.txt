@@ -1,4 +1,5 @@
-﻿Name			Sega Genesis 32X
+﻿
+Name			Sega Genesis 32X
 
 Developer  		Sega
 Manufacturer		Sega

@@ -1,4 +1,5 @@
-﻿Name			Cybiko Classic
+﻿
+Name			Cybiko Classic
 
 Developer  		Cybiko Inc.
 Type			Handheld game console / PDA

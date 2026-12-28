@@ -1,4 +1,5 @@
-﻿Name			X1 (CZ-800C)
+﻿
+Name			X1 (CZ-800C)
 
 Manufacturer		Sharp Corporation
 Type			Home computer

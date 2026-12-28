@@ -1,4 +1,5 @@
-﻿Name			Super Nintendo Entertainment System
+﻿
+Name			Super Nintendo Entertainment System
 
 Also known as		SNES
 			Super NES

@@ -1,4 +1,5 @@
-﻿Name			EACA EG2000 Colour Genie
+﻿
+Name			EACA EG2000 Colour Genie
 
 Manufacturer		EACA
 Released			August 1982

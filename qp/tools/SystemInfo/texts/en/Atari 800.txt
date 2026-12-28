@@ -1,4 +1,5 @@
-﻿Name			Atari 8-bit computers
+﻿
+Name			Atari 8-bit computers
 
 Manufacturer		Atari, Inc. (1979–1984)
 			Atari Corporation (1984–1992)

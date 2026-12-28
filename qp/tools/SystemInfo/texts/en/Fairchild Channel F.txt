@@ -1,4 +1,5 @@
-﻿Name			Fairchild Channel F
+﻿
+Name			Fairchild Channel F
 
 Also known as		Fairchild Video Entertainment System
 Developer  		Jerry Lawson

@@ -1,4 +1,5 @@
-﻿Name			Visual Pinball
+﻿
+Name			Visual Pinball
 
 Developers		Initially Randy Davis, continued by various Open Source contributors
 Release			December 19, 2000

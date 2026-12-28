@@ -1,4 +1,5 @@
-﻿Name			Commodore Amiga
+﻿
+Name			Commodore Amiga
 
 Manufacturer		Commodore International (until 1994)
 			Escom AG (1995–1996)

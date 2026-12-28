@@ -1,4 +1,5 @@
-﻿Name			Philips VG 5000
+﻿
+Name			Philips VG 5000
 
 Developer  		Philips
 Manufacturer		Radiotechnique (RTS)

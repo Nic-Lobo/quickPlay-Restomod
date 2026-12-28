@@ -1,4 +1,5 @@
-﻿Name			Sammy Corporation Atomiswave
+﻿
+Name			Sammy Corporation Atomiswave
 
 Developer  		Sammy Corporation
 Discontinued		March 31, 2017 (technical support)

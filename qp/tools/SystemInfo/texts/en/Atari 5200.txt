@@ -1,4 +1,5 @@
-﻿Name			Atari 5200
+﻿
+Name			Atari 5200
 
 Manufacturer		Atari, Inc.
 Type			Home video game console

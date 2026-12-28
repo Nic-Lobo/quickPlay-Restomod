@@ -1,4 +1,5 @@
-﻿Name			VTech Laser 200 & Laser 210
+﻿
+Name			VTech Laser 200 & Laser 210
 
 Manufacturer		Video Technology
 Type			Personal computer

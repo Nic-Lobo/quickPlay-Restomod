@@ -1,4 +1,5 @@
-﻿Name			Commodore 500/600/700
+﻿
+Name			Commodore 500/600/700
 
 Manufacturer		Commodore Business Machines (CBM)
 Type			Personal computer

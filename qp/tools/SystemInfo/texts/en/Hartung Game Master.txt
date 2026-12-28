@@ -1,4 +1,5 @@
-﻿Name			Hartung Game Master
+﻿
+Name			Hartung Game Master
 
 Also known as		Systema 2000
 			Game Master

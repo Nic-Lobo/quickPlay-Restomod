@@ -1,4 +1,5 @@
-﻿Name			Taito Type X
+﻿
+Name			Taito Type X
 
 The Taito Type X is an arcade system board released in 2004 by game developer and publisher Taito.
 

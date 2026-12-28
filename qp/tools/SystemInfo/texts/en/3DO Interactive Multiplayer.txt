@@ -1,4 +1,5 @@
-﻿Name			3DO Interactive Multiplayer
+﻿
+Name			3DO Interactive Multiplayer
 
 Developer  		The 3DO Company
 Manufacturer		Panasonic, Sanyo, GoldStar, Creative Technology

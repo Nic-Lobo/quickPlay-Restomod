@@ -1,4 +1,5 @@
-﻿Name			Nintendo Game Boy Advance
+﻿
+Name			Nintendo Game Boy Advance
 
 Also known as		CN: iQue Game Boy Advance
 Developer  		Nintendo Research & Engineering

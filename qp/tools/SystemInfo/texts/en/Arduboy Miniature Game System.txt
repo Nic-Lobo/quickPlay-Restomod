@@ -1,4 +1,5 @@
-﻿Name			Arduboy Miniature Game System
+﻿
+Name			Arduboy Miniature Game System
 
 Also known as		Bateske Arduboy, Arduboy FX/FX-C
 Developer  		Kevin Bates

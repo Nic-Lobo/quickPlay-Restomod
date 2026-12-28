@@ -1,4 +1,5 @@
-﻿Name			Atari Jaguar CD
+﻿
+Name			Atari Jaguar CD
 
 Manufacturer		Atari Corporation
 Type			Video game console peripheral

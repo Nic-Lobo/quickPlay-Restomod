@@ -1,4 +1,5 @@
-﻿Name			NEC PC-9800 Series
+﻿
+Name			NEC PC-9800 Series
 
 Manufacturer		NEC
 Type			Personal computers

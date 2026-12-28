@@ -1,4 +1,5 @@
-﻿Name			Bally Astrocade
+﻿
+Name			Bally Astrocade
 
 Also known as		Bally Professional Arcade (1978–81)
 			Bally Computer System (1981–82)

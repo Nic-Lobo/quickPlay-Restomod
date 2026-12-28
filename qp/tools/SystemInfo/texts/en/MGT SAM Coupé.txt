@@ -1,4 +1,5 @@
-﻿Name			MGT SAM Coupé
+﻿
+Name			MGT SAM Coupé
 
 Manufacturer		Miles Gordon Technology
 Type			Home computer
