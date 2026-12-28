@@ -7,11 +7,15 @@ QuickPlay 4.8.0 beta 4 - Restomod Edition (NL Fork)
   starts from scratch: the tool asks first and keeps the old files in the
   folder backup.  Existing installations: add the tool in the Tools tab
   yourself (tools\OneClick_QP_ES\oneclick_tool.bat)
-* New tool Get System Info: gets the information about the systems (info table
-  and introduction) from Wikipedia as text files and enters them in the media
-  panel.  Existing installations: add the tool in the Tools tab yourself
-  (tools\SystemInfo\get_system_info.bat).  The English texts are included
-  (CC BY-SA 4.0, see tools\SystemInfo\texts\README.txt)
+* New tool System Tab and Icons: one window for the images, icons and
+  information of the systems.  Get makes the files, Set enters them in QuickPlay:
+  - System Images: pictures of an ES-DE theme (was Get System Images)
+  - System Icons: folder icons from the RetroArch icon sets;
+    convert\png_to_ico.bat converts PNG files to .ico
+  - System Info: info table and introduction from Wikipedia.  The English
+    texts are included (CC BY-SA 4.0, see tools\SystemTab_Icons\texts\README.txt)
+  Existing installations: add the tool in the Tools tab yourself
+  (tools\SystemTab_Icons\system_tab_icons.bat) instead of Get System Images
 * System detection (Multi-Directory Scan, Infoscraper QP): also finds names
   written apart ("MSX 2" for MSX2, "ZX 81" for ZX81); new aliases for
   PC Engine, PC Engine CD, PC Engine SuperGrafx, PC-FX, PC-8801, PC-98 and
@@ -25,8 +29,6 @@ QuickPlay 4.8.0 beta 4 - Restomod Edition (NL Fork)
   content icon "<system> - content.ico", if there is one).  The icons of
   QuickPlay 4.7 are no longer included
 * Folder icons in the list tree: icons with soft edges are shown right
-* New tool tools\SystemIcons: makes folder icons from the RetroArch
-  icon sets and assigns them; convert\png_to_ico.bat converts PNG files to .ico
 * The old pictures of the images folder are now in images\QP_old
 
 QuickPlay 4.8.0 beta 3 - Restomod Edition (NL Fork)

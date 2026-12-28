@@ -57,4 +57,4 @@ Join us at [QuickPlay Frontend](http://www.forums.quickplayfrontend.com/)
 
 Distributed under the BSD-3 License; see qp/bsd.txt
 
-The texts about the systems in qp/tools/SystemInfo/texts are from Wikipedia and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); see the README.txt there
+The texts about the systems in qp/tools/SystemTab_Icons/texts are from Wikipedia and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); see the README.txt there

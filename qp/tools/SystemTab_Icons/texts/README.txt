@@ -1,4 +1,4 @@
-Texts about the systems, made with Get System Info
+Texts about the systems, made with System Tab and Icons
 ==================================================
 
 The texts in the folders here (en, ...) are from Wikipedia

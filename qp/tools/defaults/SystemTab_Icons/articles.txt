@@ -1,4 +1,4 @@
-; Wikipedia articles for Get System Info - only for systems whose article is not
+; Wikipedia articles for System Tab and Icons (System Info) - only for systems whose article is not
 ; found by their name.
 ;   QP system=article (English or in your language)
 ;   QP system=article|name   (name for the first line of the text)

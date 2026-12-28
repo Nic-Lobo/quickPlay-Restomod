@@ -9,9 +9,9 @@ Everything that is done by hand otherwise, with the same rules as in QuickPlay:
   Media Folders         the folder names of the other frontend
   Media Panel Options   tabs of mediapanel_template.ini, filled like "Populate"
   Infoscraper QP        game info and History.dat from the gamelist.xml (local files only)
-  Get System Images     pictures of the ES-DE theme, only for the systems that get a list
+  System Images         pictures of the ES-DE theme, only for the systems that get a list
   Assign Icons          the icons of the folder icons for the lists
-  Get System Info       the English texts about the systems that get a list (no internet needed)
+  System Info           the English texts about the systems that get a list (no internet needed)
 The arcade list (MAME) gets the core that ES-DE uses and the game names of the gamelist.xml.
 
 QuickPlay starts from scratch: data, dats and history are moved to backup\\OneClick_<time>,
@@ -36,7 +36,7 @@ import time
 import xml.etree.ElementTree as ET
 
 SCRIPTDIR = os.path.dirname(os.path.abspath(__file__))
-for _tool in ("SystemInfo", "SystemImages", "Infoscraper_QP"):
+for _tool in ("SystemTab_Icons", "Infoscraper_QP"):
     sys.path.insert(0, os.path.join(os.path.dirname(SCRIPTDIR), _tool))
 import infoscraper_qp as sq                                              # noqa: E402
 try:
@@ -59,7 +59,7 @@ ARCHIVES = ["*.zip", "*.rar", "*.ace", "*.7z"]     # as SupportedFileExtsForFind
 IMAGE_EXTS = (".png", ".gif", ".jpg", ".jpeg", ".jpe", ".jif", ".jfif", ".bmp", ".dib", ".rle",
               ".tiff", ".wmf", ".zip")
 RETROARCH = "retroarch.exe"
-INFO_LANGUAGE = "en"                               # of the texts in tools\SystemInfo\texts
+INFO_LANGUAGE = "en"                               # of the texts in tools\SystemTab_Icons\texts
 ARCADE = "arcade"                                  # the system whose ROMs have short names (MAME)
 VIDEOS = "%VIDEOS%"                                # in the template: the video folder of the system
 # files in dats made by the tool: name -> resource in QP.exe (src\Defaults Resource\defaults.rc);
@@ -578,7 +578,7 @@ def name_games(item, dat, log):
 
 
 def system_images(setup, log):
-    """Get System Images for the systems that get a list: images\\SysImages\\<system>.png.
+    """System Images for the systems that get a list: images\\SysImages\\<system>.png.
     Pictures that are already there stay. A missing picture is only reported."""
     if gi is None:
         log("System images: skipped - Python needs Pillow (pip install Pillow)")
@@ -610,10 +610,10 @@ def system_images(setup, log):
 
 
 def system_info(setup, panel, log):
-    """Get System Info: enters tools\\SystemInfo\\texts\\en\\<system>.txt as Additional Information
+    """System Info: enters tools\\SystemTab_Icons\\texts\\en\\<system>.txt as Additional Information
     of the systems that get a list. panel: text of MediaPanelCfg.ini, returns the new one."""
     if gt is None:
-        log("System info: skipped - tools\\SystemInfo not found")
+        log("System info: skipped - tools\\SystemTab_Icons not found")
         return panel
     texts, missing = {}, []
     for system in sorted({x["system"] for x in setup.lists}, key=by_name):

@@ -35,10 +35,10 @@ WHAT IT DOES (the same rules as in QuickPlay)
                 (gamelist.xml, LaunchBox if LaunchBoxDir is set)
   Icons         icons\assign_icons.py gives each list the icon of its system
   System images images\SysImages\<System>.png from the ES-DE theme
-                linear-es-de (as Get System Images), only for the systems
+                linear-es-de (as System Tab and Icons), only for the systems
                 that get a list. Pictures that are already there stay.
                 Needs Pillow (pip install Pillow), else they are skipped.
-  System info   the texts of tools\SystemInfo\texts\en (Get System Info) as
+  System info   the texts of tools\SystemTab_Icons\texts\en (System Tab and Icons) as
                 Additional Information, only for the systems that get a
                 list. No internet needed; a missing text is reported.
   Arcade (MAME) Emulator: the RetroArch core that ES-DE uses - the one chosen
@@ -60,5 +60,5 @@ FILES
   oneclick_qp_es.py         the tool
   mediapanel_template.ini   tabs of the media panel
   oneclick.log              log of the last run
-  The tool also needs tools\Infoscraper_QP, tools\SystemImages,
-  tools\SystemInfo and icons\assign_icons.py.
+  The tool also needs tools\Infoscraper_QP, tools\SystemTab_Icons
+  and icons\assign_icons.py.

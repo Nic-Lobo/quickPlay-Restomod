@@ -3,12 +3,10 @@
 """
 get_system_info.py - system information for the QuickPlay media panel from Wikipedia
 
-1. Looks up the Wikipedia article of the systems (only those of your lists in the folder
-   data, or all in dats\\systems.dat) and saves its
-   info table and introduction as texts\\<language>\\<QP system>.txt.
-   Files that are already there are kept (also your changes in them).
-2. After a question it enters the texts as Additional Information of the systems
-   in dats\\MediaPanelCfg.ini (backup first: MediaPanelCfg.ini.bak_<time>).
+Part of System Tab and Icons (system_tab_icons.py) and of 1 Click QP to ES. Looks up the Wikipedia
+article of a system and saves its info table and introduction as
+texts\\<language>\\<QP system>.txt; enters the texts as Additional Information of the
+systems in the lines of MediaPanelCfg.ini.
 
 The article is found by name: the QP system name, then the LaunchBox and ScreenScraper
 names from dats\\system_mapping.csv and the folder names from dats\\SystemAliases.ini.
@@ -16,21 +14,12 @@ The rules of the system detection (detect_system in Infoscraper_QP\\infoscraper_
 same as in the Multi-Directory Scan) decide which of these names belong to a system.
 Other article names are set in articles.txt.
 If an article does not exist in the chosen language, the English one is used.
-
-The QuickPlay folder is found automatically (QPDir in tools\\paths.ini only if that fails).
-
-Usage:
-    python get_system_info.py [--lang de] [--all]
 """
-import argparse
 import collections
 import csv
-import datetime
 import json
-import locale
 import os
 import re
-import shutil
 import ssl
 import sys
 import time
@@ -49,7 +38,7 @@ PAUSE = 0.2                              # seconds between two articles
 SCRIPTDIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(SCRIPTDIR), "Infoscraper_QP"))
 import infoscraper_qp as sq                                              # noqa: E402
-STAMP = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+log = print                              # System Tab and Icons: the output of the window
 
 
 # ------------------------------------------------------------------ helpers
@@ -80,52 +69,8 @@ def find_qp():
     return ""
 
 
-def ask(text):
-    """Y/N question. Without a keyboard the answer is No."""
-    if not sys.stdin or not sys.stdin.isatty():
-        print(text + "N (no input possible)")
-        return False
-    while True:
-        a = input(text).strip().lower()
-        if a in ("y", "n"):
-            return a == "y"
-        print("  Please enter Y or N.")
-
-
 def safe_name(s):
     return re.sub(r'[<>:"/\\|?*]', "_", s).strip(" .") or "System"
-
-
-def windows_language():
-    """Language of Windows, e.g. de"""
-    try:
-        import ctypes
-        buf = ctypes.create_unicode_buffer(85)
-        ctypes.windll.kernel32.GetUserDefaultLocaleName(buf, 85)
-        name = buf.value
-    except (ImportError, AttributeError, OSError):
-        name = locale.getlocale()[0] or ""
-    m = re.match(r"[a-z]{2}(?=[-_])", name)
-    return m.group(0) if m else "en"
-
-
-def ask_language():
-    default = windows_language()
-    if not sys.stdin or not sys.stdin.isatty():
-        return default
-    a = input("Language of the articles, e.g. en, de, fr [%s]: " % default).strip().lower()
-    return a or default
-
-
-def ask_all():
-    """True = all systems, False = only the systems of the lists (default)"""
-    if not sys.stdin or not sys.stdin.isatty():
-        return False
-    while True:
-        a = input("All systems (a) or only the systems of your lists (d = dats) [d]: ").strip().lower()
-        if a in ("", "a", "d", "all", "dats"):
-            return a.startswith("a")
-        print("  Please enter A or D.")
 
 
 def used_systems(qp, systems):
@@ -201,7 +146,7 @@ def read_articles():
     nothing after the = means no article. Returns {system: article}, {system: name}"""
     result, first = {}, {}
     p = ci_child(SCRIPTDIR, "articles.txt") or \
-        os.path.join(os.path.dirname(SCRIPTDIR), "defaults", "SystemInfo", "articles.txt")
+        os.path.join(os.path.dirname(SCRIPTDIR), "defaults", "SystemTab_Icons", "articles.txt")
     if os.path.isfile(p):
         for z in read_text(p).splitlines():
             if "=" in z and not z.lstrip().startswith(";"):
@@ -239,8 +184,8 @@ def open_url(req):
     except urllib.error.URLError as e:
         if not isinstance(e.reason, ssl.SSLCertVerificationError):
             raise
-    print("Note: certificate error (%s)." % error.verify_message)
-    print("      Going on without the certificate check (pip install certifi avoids this).")
+    log("Note: certificate error (%s)." % error.verify_message)
+    log("      Going on without the certificate check (pip install certifi avoids this).")
     CONTEXT = ssl._create_unverified_context()
     return urllib.request.urlopen(req, timeout=30, context=CONTEXT)
 
@@ -540,8 +485,8 @@ def section_of(line):
 
 
 def read_info(lines):
-    """Systems (lower case) that have an Additional Information"""
-    result, current = set(), ""
+    """{system in lower case: Additional Information as bytes}, without empty ones"""
+    result, current = {}, ""
     for line in lines:
         s = section_of(line)
         if s is not None:
@@ -549,16 +494,20 @@ def read_info(lines):
         elif current:
             m = re.match(r"^\s*AddInfo\s*=\s*([0-9A-F]+)\s*$", line, re.I)
             if m and len(m.group(1)) % 2 == 0 and bytes.fromhex(m.group(1)).strip():
-                result.add(current)
+                result[current] = bytes.fromhex(m.group(1))
     return result
+
+
+def ansi(text):
+    """The text as it is saved in AddInfo"""
+    return "\r\n".join(text.splitlines()).encode(ANSI, "replace") + b"\r\n"
 
 
 def set_info(lines, texts):
     """Set ShowAddInfo and AddInfo in [<system>-CFG] for each system; missing sections are appended."""
     new = {}
     for s, text in texts.items():
-        data = "\r\n".join(text.splitlines()).encode(ANSI, "replace") + b"\r\n"
-        new[s.lower()] = (s, ["ShowAddInfo=1", "AddInfo=" + data.hex().upper()])
+        new[s.lower()] = (s, ["ShowAddInfo=1", "AddInfo=" + ansi(text).hex().upper()])
     out, current, done = [], "", set()
     for line in lines:
         s = section_of(line)
@@ -578,125 +527,39 @@ def set_info(lines, texts):
     return out
 
 
-# ------------------------------------------------------------------ main
-def main():
-    ap = argparse.ArgumentParser(description="System information for QuickPlay from Wikipedia")
-    ap.add_argument("--lang", help="language of the articles, e.g. en or de (default: question)")
-    ap.add_argument("--all", action="store_true", help="all systems, not only those of the lists")
-    args = ap.parse_args()
-
-    print("=== Get System Info - %s ===" % datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))
-    qp = find_qp()
-    dats = ci_child(qp, "dats") if qp else None
-    sysdat = ci_child(dats, "systems.dat") if dats else None
-    if not sysdat:
-        sys.exit("QuickPlay folder not found - set QPDir= in tools\\paths.ini")
-    cfg = ci_child(dats, "MediaPanelCfg.ini") or os.path.join(dats, "MediaPanelCfg.ini")
-    lines = []
-    if os.path.isfile(cfg):
-        with open(cfg, "rb") as f:
-            lines = f.read().decode(ENC).split("\n")
-        lines = [z.rstrip("\r") for z in lines]
-    with open(sysdat, "r", encoding=ENC) as f:
-        systems = [z.strip() for z in f if z.strip()]
-
-    lang = (args.lang or ask_language()).lower()
-    if not re.match(r"^[a-z][a-z-]{1,11}$", lang):
-        sys.exit("Not a language: " + lang)
-    everything = args.all or ask_all()
-    target = os.path.join(SCRIPTDIR, "texts", lang)
-    print("QuickPlay : " + qp)
-    print("Texts     : " + target)
-    print()
-
-    print("Systems in systems.dat : %d" % len(systems))
-    if not everything:
-        used = used_systems(qp, systems)
-        systems = [s for s in systems if s.lower() in used]
-        print("Systems of your lists  : %d" % len(systems))
-        if not systems:
-            print("No lists found - start the tool again and choose A for all systems.")
-            return 0
-    existing = read_info(lines)
-    other = [s for s in systems if s.lower() in existing]
-    if other:
-        print("%d systems already have a text, e.g. %s" % (len(other), ", ".join(other[:3])))
-        if not ask("Replace these texts too? (Y/N) "):
-            systems = [s for s in systems if s.lower() not in existing]
-
-    # 1. text files
-    os.makedirs(target, exist_ok=True)
-    files = {s: os.path.join(target, safe_name(s) + ".txt") for s in systems}
-    wanted = [s for s in systems if not os.path.isfile(files[s])]
-    print("Text files there       : %d" % (len(systems) - len(wanted)))
-    if wanted:
-        print("Looking up %d systems ..." % len(wanted))
-        print()
-        articles, first = read_articles()
-        try:
-            found = find_articles(wanted, lang, Names(qp), articles)
-        except (OSError, ValueError) as e:
-            sys.exit("Wikipedia cannot be reached: %s" % e)
-        errors, cache = 0, {}
-        for s in wanted:
-            if s not in found:
-                continue
-            try:
-                if found[s] not in cache:
-                    cache[found[s]] = get_text(*found[s])
-                    time.sleep(PAUSE)
-                name, text = cache[found[s]]
-            except (OSError, ValueError) as e:
-                print("   ERROR %s: %s" % (s, e))
-                errors += 1
-                continue
-            if text:
-                write_text(files[s], first_line(first.get(s.lower()) or s, first.get(s.lower()) or name) + text)
-                print("   %s -> %s%s" % (s, found[s][1], "" if found[s][0] == lang else " (English)"))
-        missing = [s for s in wanted if s not in found]
-        if missing:
-            print()
-            print("No article found       : %d (own article names: articles.txt)" % len(missing))
-            for s in missing:
-                print("   - " + s)
-        if errors:
-            print("Errors                 : %d (start the tool again to get these)" % errors)
-
-    # 2. MediaPanelCfg.ini
-    ready = [s for s in systems if os.path.isfile(files[s])]
-    print()
-    if not ready:
-        print("Nothing to enter.")
-        return 0
-    print("You can check, change or delete the text files now:")
-    print("   " + target)
-    if not ask("Enter the texts of %d systems in MediaPanelCfg.ini? (Y/N) " % len(ready)):
-        print("The text files stay, nothing was entered.")
-        return 0
-    texts = {s: read_text(files[s]) for s in ready if os.path.isfile(files[s])}
-    texts = {s: t for s, t in texts.items() if t.strip()}
-    if os.path.isfile(cfg):
-        shutil.copy2(cfg, cfg + ".bak_" + STAMP)
-        with open(cfg, "rb") as f:                          # as it is now
-            lines = [z.rstrip("\r") for z in f.read().decode(ENC).split("\n")]
-    while lines and not lines[-1]:
-        lines.pop()
-    with open(cfg, "wb") as f:
-        f.write(("\r\n".join(set_info(lines, texts)) + "\r\n").encode(ENC))
-    print()
-    print("Texts entered : %d" % len(texts))
-    if os.path.isfile(cfg + ".bak_" + STAMP):
-        print("Backup        : " + cfg + ".bak_" + STAMP)
-    print()
-    print("Restart QuickPlay to see the texts.")
-    print("Until then do not press OK in the Media Panel options - that would")
-    print("save the old entries over the new ones.")
-    return 0
+# ------------------------------------------------------------------ get
+def text_file(system, lang):
+    return os.path.join(SCRIPTDIR, "texts", lang, safe_name(system) + ".txt")
 
 
-if __name__ == "__main__":
+def get_texts(qp, systems, lang):
+    """Writes the text files of these systems. Returns (number of texts, errors)."""
+    log("Looking up %d systems ..." % len(systems))
+    articles, first = read_articles()
     try:
-        raise SystemExit(main())
-    except KeyboardInterrupt:
-        print("\nCancelled.")
-        raise SystemExit(130)
+        found = find_articles(systems, lang, Names(qp), articles)
+    except (OSError, ValueError) as e:
+        raise OSError("Wikipedia cannot be reached: %s" % e)
+    os.makedirs(os.path.join(SCRIPTDIR, "texts", lang), exist_ok=True)
+    count, errors, cache = 0, 0, {}
+    for s in systems:
+        if s not in found:
+            continue
+        try:
+            if found[s] not in cache:
+                cache[found[s]] = get_text(*found[s])
+                time.sleep(PAUSE)
+            name, text = cache[found[s]]
+        except (OSError, ValueError) as e:
+            log("   ERROR %s: %s" % (s, e))
+            errors += 1
+            continue
+        if text:
+            name = first.get(s.lower()) or name
+            write_text(text_file(s, lang), first_line(first.get(s.lower()) or s, name) + text)
+            count += 1
+            log("   %s -> %s%s" % (s, found[s][1], "" if found[s][0] == lang else " (English)"))
+    missing = [s for s in systems if s not in found]
+    if missing:
+        log("No article (own article names: articles.txt): " + ", ".join(missing))
+    return count, errors
