@@ -391,6 +391,13 @@ class Window:
         spec = importlib.util.spec_from_file_location("assign_icons", script)
         tool = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(tool)
+        # a list without games: the system in the folder name with the common rules of the system detection
+        systems, names = read_systems(self.qp), gt.Names(self.qp)
+
+        def name_system(folder, icons):
+            system = sq.detect_system(folder, systems, names.es, names.aliases)
+            return system if system in icons else ""
+        tool.name_system = name_system
         output = io.StringIO()
 
         def ask(_text):
