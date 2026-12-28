@@ -32,7 +32,8 @@ unit uCardView;
   becomes 'Card Size' while the cards are shown.
 
   Background: the ROM list's background picture (its folder's or the default
-  one), tiled as the list does it; the cards lie on it, not transparent.
+  one), tiled; it stands still while the cards scroll over it (the cards lie
+  on it, not transparent).
 
   A game whose file is missing gets a red X on its picture, as the ROM list
   shows it (same check, ROM.Exists).  Only the paths and
@@ -1505,12 +1506,12 @@ end;
 
 {-----------------------------------------------------------------------------}
 
-//the ROM list's background picture (if it shows one), tiled and scrolling
-//with the cards as in the list (fixed with toStaticBackground)
+//the ROM list's background picture (if it shows one), tiled, standing still
+//behind the cards (not scrolling with them as in the list)
 procedure TQPCardView.PaintBackground;
 var
   G : TGraphic;
-  X, Y, OffY : Integer;
+  X, Y : Integer;
 begin
   if (FVT = nil) or not (toShowBackground in FVT.TreeOptions.PaintOptions) or
      (FVT.Background = nil) then
@@ -1528,10 +1529,8 @@ begin
     FBackBmp.Canvas.Draw(0, 0, G);
     FBackSrc := G;
   end;
-  OffY := 0;
-  if not (toStaticBackground in FVT.TreeOptions.PaintOptions) then
-    OffY := FTopY mod FBackBmp.Height;
-  Y := -OffY;
+  //the background stands still while the cards scroll over it
+  Y := 0;
   while Y < ClientHeight do
   begin
     X := 0;
