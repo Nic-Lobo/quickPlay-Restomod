@@ -6,7 +6,6 @@ Acorn Atom;atom;36;Atom;Acorn Atom;Batocera ES / RomM
 Acorn Computers BBC Micro;bbcmicro;37;BBC Micro;BBC Microcomputer System;ES-DE / Batocera ES / Skyscraper / RomM
 Acorn Electron;electron;85;Electron;Acorn Electron;ES-DE / RomM
 Adobe Flash;flash;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
-AdvanceMAME;mame-advmame;75;Arcade;Arcade;Skyscraper - arcade
 Adventure Game Studio Game Engine;ags;138;PC Windows;Windows;Skyscraper - as PC Windows
 Amstrad CPC;amstradcpc;65;CPC;Amstrad CPC;ES-DE / Batocera ES / Skyscraper / RomM
 Amstrad GX4000;gx4000;87;Amstrad GX4000;Amstrad GX4000;ES-DE / Batocera ES / RomM
@@ -112,7 +111,6 @@ MSX Turbo R;msxturbor;118;MSX Turbo R;;ES-DE / RomM
 MSX1;msx1;113;MSX;Microsoft MSX;ES-DE / RomM
 MSX2;msx2;116;MSX2;Microsoft MSX2;ES-DE / Skyscraper / RomM
 Multi Emulator Super System;mess;;;;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
-Multiple Arcade Machine Emulator;mame;75;Arcade;Arcade;Skyscraper - arcade
 Music;;;;;no game system - no ScreenScraper ID
 Namco-Sega-Nintendo Triforce;triforce;;;Sega Triforce;not found in ES-DE, Batocera ES, Skyscraper, RomM - please look up on screenscraper.fr
 NEC PC Engine;pcengine;31;PC Engine;NEC TurboGrafx-16;ES-DE / Skyscraper / RomM

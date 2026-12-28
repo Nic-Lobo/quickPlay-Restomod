@@ -5,7 +5,6 @@
 ;   QP system=        (nothing after the = : no article)
 Apple Lisa/Lisa II=Apple Lisa
 Applied Technology Microbee=MicroBee
-AdvanceMAME=MAME|MAME
 Adventure Game Studio Game Engine=Adventure Game Studio
 Arcade=MAME|MAME
 Arcade NonMame=Arcade video game
@@ -32,7 +31,6 @@ Lutro Game Engine=
 Microsoft Xbox=Xbox (console)
 MSX1=MSX
 MSX2=MSX
-Multiple Arcade Machine Emulator=MAME|MAME
 Music=
 NEC PC Engine=TurboGrafx-16|NEC PC Engine / TurboGrafx-16
 NEC PC Engine CD=TurboGrafx-16

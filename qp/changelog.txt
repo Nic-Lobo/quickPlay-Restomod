@@ -7,6 +7,10 @@ QuickPlay 4.8.0 beta 4 - Restomod Edition (NL Fork)
   starts from scratch: the tool asks first and keeps the old files in the
   folder backup.  Existing installations: add the tool in the Tools tab
   yourself (tools\OneClick_QP_ES\oneclick_tool.bat)
+* Arcade: the ES-DE folders arcade, mame and mame-advmame all belong to the
+  system Arcade.  The systems Multiple Arcade Machine Emulator and AdvanceMAME
+  are no longer in the list; the MAME version is chosen with the emulator,
+  e.g. RetroArch Arcade (MAME 2000)
 * New tool System Tab and Icons: one window for the images, icons and
   information of the systems.  Get makes the files, Set enters them in QuickPlay:
   - System Images: pictures of an ES-DE theme (was Get System Images)

@@ -9,9 +9,9 @@ XMB theme systematic, in colour) to <QuickPlay>\\icons\\<QP system>.ico (16, 24,
 ozone or monochrome).  A "-content" picture becomes <QP system> - content.ico.
 icons\\assign_icons.py gives the folders of the list tree these icons.
 
-Which RetroArch icon belongs to which system: as QuickPlay finds the system of a
-folder name (dats\\SystemAliases.ini, all words of the system name).  Exceptions
-in OTHER_ICONS below.
+Which RetroArch icon belongs to which system: the rules of the system detection
+(detect_system in Infoscraper_QP\\infoscraper_qp.py, the same as in the Multi-Directory
+Scan).  Exceptions in OTHER_ICONS below.
 
 Requires:
     pip install Pillow
@@ -21,7 +21,6 @@ import os
 import re
 import struct
 import sys
-import unicodedata
 
 sys.dont_write_bytecode = True     # keep the tool folder clean
 
@@ -29,6 +28,9 @@ try:
     from PIL import Image
 except ImportError:
     sys.exit("Pillow is missing:  pip install Pillow")
+
+import get_system_info as gt                                             # noqa: E402
+sq = gt.sq                               # infoscraper_qp: the common system detection
 
 # None: the colours of the icons.  A colour: every icon in this colour, e.g. for
 # assets\ozone\png\icons: COLOUR = (0x7D, 0x87, 0x94) as back.png of QuickPlay
@@ -46,7 +48,6 @@ OTHER_ICONS = {
 }
 # RetroArch sets that are not the system itself; used only if there is nothing else
 SECOND_CHOICE = ("source code", "non redump", "non-redump", "unofficial")
-ENC = "latin-1"                          # QuickPlay config files are ANSI
 
 
 def ci_child(folder, name):
@@ -59,78 +60,23 @@ def ci_child(folder, name):
     return None
 
 
-def norm(s):
-    """As NormaliseSystemName in QuickPlay: lower case, no accents, words separated by one space."""
-    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
-    return " ".join(re.sub(r"[^a-z0-9]+", " ", s).split())
-
-
-def read_lines(path):
-    with open(path, "rb") as f:
-        return f.read().decode(ENC, errors="replace").splitlines()
-
-
-# ------------------------------------------------------------------ system of a name
-class Detector:
-    """The system for a name, as TQPSystemDetector in QuickPlay (without the short names)."""
-
-    def __init__(self, systems, alias_file):
-        self.systems = systems
-        self.words = [(s, norm(s).split()) for s in systems]
-        self.aliases = {}
-        if alias_file:
-            for z in read_lines(alias_file):
-                z = z.strip()
-                if "=" in z and not z.startswith((";", "[")):
-                    a, b = z.split("=", 1)
-                    if norm(a) and b.strip():
-                        self.aliases[norm(a)] = b.strip()
-
-    def detect(self, name):
-        n = norm(name)
-        if not n:
-            return ""
-        if n in self.aliases:
-            return self.aliases[n]
-        fw = n.split()
-        joined = {a + b for a, b in zip(fw, fw[1:])}           # "VC 4000" for "VC4000"
-        best, best_key = "", (0, 0)
-        for s, sw in self.words:
-            i, ok = 0, bool(sw)
-            while i < len(sw):
-                if sw[i] in fw or sw[i] in joined:
-                    i += 1
-                elif i + 1 < len(sw) and sw[i] + sw[i + 1] in fw:
-                    i += 2
-                else:
-                    ok = False
-                    break
-            if ok and (len(sw), len(s)) > best_key:
-                best, best_key = s, (len(sw), len(s))
-        if best:
-            return best
-        one = [w for w in fw if len(w) >= 3 and w in self.aliases]
-        if one:
-            return self.aliases[max(one, key=len)]
-        start = [k for k in self.aliases if n.startswith(k + " ")]
-        return self.aliases[max(start, key=len)] if start else ""
-
-
-def choose_icons(source, detector):
+# ------------------------------------------------------------------ icon of a system
+def choose_icons(source, qp, systems):
     """QP system -> RetroArch icon file."""
+    names = gt.Names(qp)
     found = {}
     for f in os.listdir(source):
         base, ext = os.path.splitext(f)
         if ext.lower() != ".png" or base.lower().endswith("-content"):
             continue
-        s = detector.detect(base)
+        s = sq.detect_system(base, systems, names.es, names.aliases)
         if s:
             found.setdefault(s, []).append(base)
     result = {}
-    for s in detector.systems:
+    for s in systems:
         if s in OTHER_ICONS:
-            names = OTHER_ICONS[s]
-            for name in ((names,) if isinstance(names, str) else names):
+            other = OTHER_ICONS[s]
+            for name in ((other,) if isinstance(other, str) else other):
                 if name and ci_child(source, name + ".png"):
                     result[s] = ci_child(source, name + ".png")
                     break
@@ -140,9 +86,9 @@ def choose_icons(source, detector):
             continue
         # the system itself first, then the most words of the system name, then
         # without (...), then the shortest name
-        words = set(norm(s).split())
+        words = set(sq.plain_words(s).split())
         best = min(cands, key=lambda c: (c.lower().startswith(SECOND_CHOICE),
-                                         -len(words & set(norm(c).split())), "(" in c, len(c), c))
+                                         -len(words & set(sq.plain_words(c).split())), "(" in c, len(c), c))
         result[s] = os.path.join(source, best + ".png")
     return result
 
@@ -210,8 +156,7 @@ def safe_name(s):
 # ------------------------------------------------------------------ get
 def plan(source, qp, systems):
     """([(system, source file, target file), ...], [systems without an icon])"""
-    detector = Detector(systems, ci_child(ci_child(qp, "dats"), "SystemAliases.ini"))
-    icons = choose_icons(source, detector)
+    icons = choose_icons(source, qp, systems)
     target = os.path.join(qp, "icons")
     found = []
     for s in systems:
