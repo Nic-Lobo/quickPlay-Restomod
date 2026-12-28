@@ -11,6 +11,7 @@ Everything that is done by hand otherwise, with the same rules as in QuickPlay:
   Infoscraper QP        game info and History.dat from the gamelist.xml (local files only)
   Get System Images     pictures of the ES-DE theme, only for the systems that get a list
   Assign Icons          the icons of the folder icons for the lists
+  Get System Info       the English texts about the systems that get a list (no internet needed)
 The arcade list (MAME) gets the core that ES-DE uses and the game names of the gamelist.xml.
 
 QuickPlay starts from scratch: data, dats and history are moved to backup\\OneClick_<time>,
@@ -35,13 +36,17 @@ import time
 import xml.etree.ElementTree as ET
 
 SCRIPTDIR = os.path.dirname(os.path.abspath(__file__))
-for _tool in ("SystemImages", "Infoscraper_QP"):
+for _tool in ("SystemInfo", "SystemImages", "Infoscraper_QP"):
     sys.path.insert(0, os.path.join(os.path.dirname(SCRIPTDIR), _tool))
 import infoscraper_qp as sq                                              # noqa: E402
 try:
     import get_system_images as gi
 except (ImportError, SystemExit):                  # it ends itself if Pillow is missing
     gi = None
+try:
+    import get_system_info as gt
+except ImportError:
+    gt = None
 
 TITLE = "1 Click QP to ES"
 TEMPLATE = os.path.join(SCRIPTDIR, "mediapanel_template.ini")
@@ -54,6 +59,7 @@ ARCHIVES = ["*.zip", "*.rar", "*.ace", "*.7z"]     # as SupportedFileExtsForFind
 IMAGE_EXTS = (".png", ".gif", ".jpg", ".jpeg", ".jpe", ".jif", ".jfif", ".bmp", ".dib", ".rle",
               ".tiff", ".wmf", ".zip")
 RETROARCH = "retroarch.exe"
+INFO_LANGUAGE = "en"                               # of the texts in tools\SystemInfo\texts
 ARCADE = "arcade"                                  # the system whose ROMs have short names (MAME)
 VIDEOS = "%VIDEOS%"                                # in the template: the video folder of the system
 # files in dats made by the tool: name -> resource in QP.exe (src\Defaults Resource\defaults.rc);
@@ -603,6 +609,24 @@ def system_images(setup, log):
     log("System images: %d made, %d already there" % (made, there))
 
 
+def system_info(setup, panel, log):
+    """Get System Info: enters tools\\SystemInfo\\texts\\en\\<system>.txt as Additional Information
+    of the systems that get a list. panel: text of MediaPanelCfg.ini, returns the new one."""
+    if gt is None:
+        log("System info: skipped - tools\\SystemInfo not found")
+        return panel
+    texts, missing = {}, []
+    for system in sorted({x["system"] for x in setup.lists}, key=by_name):
+        path = os.path.join(gt.SCRIPTDIR, "texts", INFO_LANGUAGE, gt.safe_name(system) + ".txt")
+        text = gt.read_text(path) if os.path.isfile(path) else ""
+        if text.strip():
+            texts[system] = text
+        else:
+            missing.append(system)
+    log("System info: %d systems%s" % (len(texts), ", no text for: " + ", ".join(missing) if missing else ""))
+    return "\r\n".join(gt.set_info(panel.split("\r\n"), texts))
+
+
 def list_icons(setup, root, log):
     """Assign Icons: icons\\assign_icons.py gives the new lists the icon of their system.
     A problem is only reported."""
@@ -682,7 +706,8 @@ def create(setup, log):
                 name_games(x, os.path.join(root, x["title"], "ROMData.dat"), log)
         list_icons(setup, root, log)
         system_images(setup, log)
-        write_text(os.path.join(dats, "MediaPanelCfg.ini"), media_panel(setup, folders_ini, histories))
+        panel = system_info(setup, media_panel(setup, folders_ini, histories), log)
+        write_text(os.path.join(dats, "MediaPanelCfg.ini"), panel)
         log("Media panel: %d systems" % len(setup.systems))
     except BaseException:
         for name in moved + absent:                          # only what this run has made

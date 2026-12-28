@@ -38,6 +38,9 @@ WHAT IT DOES (the same rules as in QuickPlay)
                 linear-es-de (as Get System Images), only for the systems
                 that get a list. Pictures that are already there stay.
                 Needs Pillow (pip install Pillow), else they are skipped.
+  System info   the texts of tools\SystemInfo\texts\en (Get System Info) as
+                Additional Information, only for the systems that get a
+                list. No internet needed; a missing text is reported.
   Arcade (MAME) Emulator: the RetroArch core that ES-DE uses - the one chosen
                 in ES-DE (gamelist.xml), else the launch command in
                 ROMs\mame\systeminfo.txt. EFind needs an entry for it.
@@ -57,5 +60,5 @@ FILES
   oneclick_qp_es.py         the tool
   mediapanel_template.ini   tabs of the media panel
   oneclick.log              log of the last run
-  The tool also needs tools\Infoscraper_QP, tools\SystemImages and
-  icons\assign_icons.py.
+  The tool also needs tools\Infoscraper_QP, tools\SystemImages,
+  tools\SystemInfo and icons\assign_icons.py.
