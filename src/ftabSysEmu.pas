@@ -20,6 +20,7 @@ type
     procedure WMCtlColorEdit(var Msg : TWMCtlColor); message WM_CTLCOLOREDIT;
   public
     { Public declarations }
+    procedure AfterConstruction; override;
     procedure Configure(Img : TFileName; ShowInfo : Boolean;
                         Text : TStrings; Url : String);
   end;
@@ -29,6 +30,19 @@ implementation
 uses ujImages, uJUtilities, fMain, uSettings, uStyle;
 
 {$R *.dfm}
+
+// the saved height of the system information right when the tab is made: it
+// is shown before Configure, and at the height of the form file its frame
+// flashed as a line across the text at every change of folder.
+procedure TTabSysEmu.AfterConstruction;
+begin
+  inherited AfterConstruction;
+  if (MainFrm <> nil) and (MainFrm.Settings <> nil) and (MainFrm.Settings.SysInfoHeight > 0) then
+  begin
+    memoInfo.Height := MediaInfoBoxHeight(MainFrm.Settings.SysInfoHeight, ClientHeight, memoInfo.Height);
+    Splitter1.Top := memoInfo.Top - Splitter1.Height;
+  end;
+end;
 
 procedure TTabSysEmu.Configure(Img : TFileName; ShowInfo : Boolean; Text : TStrings; Url : String);
 begin
