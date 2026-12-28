@@ -103,6 +103,13 @@ type
     cmbMediaScroll : TComboBox;
     //VCL style (dark mode), item 0 = normal Windows look
     cmbStyle : TComboBox;
+    //Media Panel page: image behind the text fields (made at run time)
+    GrpMediaTextBG : TGroupBox;
+    chkMediaTextBG : TCheckBox;
+    TxtMediaTextBG : TEdit;
+    BtnMediaTextBG : TButton;
+    procedure BuildMediaTextBGControls();
+    procedure BtnMediaTextBGClick(Sender : TObject);
     procedure BuildStyleControls();
     function MakeReadableBox(aParent : TWinControl; const aCaption, aHint : String;
       aLeft, aTop, aBoxLeft, aWidth : Integer) : TComboBox;
@@ -376,6 +383,7 @@ begin
   end; //end of WITH block
 
   BuildMediaIconControls();
+  BuildMediaTextBGControls();
   LoadMediaPanel();
   BuildStyleControls();
 
@@ -618,6 +626,56 @@ end;
 
 {-----------------------------------------------------------------------------}
 
+// 'Text Background Image' on the Media Panel page, below 'Text Font': an image
+// shown (tiled) behind the text of all text fields, as a list's background.
+procedure TFrmAppearanceOptions.BuildMediaTextBGControls();
+begin
+  GrpMediaTextBG := TGroupBox.Create(Self);
+  GrpMediaTextBG.Parent := TabMediaPanel;
+  GrpMediaTextBG.Caption := 'Text Background Image';
+  GrpMediaTextBG.SetBounds(GrpMediaFont.Left, GrpMediaFont.Top + GrpMediaFont.Height + 20,
+                           GrpMediaFont.Width, 96);
+
+  chkMediaTextBG := TCheckBox.Create(Self);
+  chkMediaTextBG.Parent := GrpMediaTextBG;
+  chkMediaTextBG.Caption := 'Use Image for Background';
+  chkMediaTextBG.Hint := 'Shows the image (repeated as tiles) behind the text of the text '
+    + 'fields in the media panel. Not with the original white text fields.';
+  chkMediaTextBG.ShowHint := True;
+  chkMediaTextBG.SetBounds(9, 26, GrpMediaTextBG.Width - 18, 22);
+
+  BtnMediaTextBG := TButton.Create(Self);
+  BtnMediaTextBG.Parent := GrpMediaTextBG;
+  BtnMediaTextBG.Caption := '...';
+  BtnMediaTextBG.SetBounds(GrpMediaTextBG.Width - 9 - 33, 56, 33, 27);
+  BtnMediaTextBG.OnClick := BtnMediaTextBGClick;
+
+  TxtMediaTextBG := TEdit.Create(Self);
+  TxtMediaTextBG.Parent := GrpMediaTextBG;
+  TxtMediaTextBG.SetBounds(9, 57, BtnMediaTextBG.Left - 6 - 9, 25);
+end;
+
+{-----------------------------------------------------------------------------}
+
+procedure TFrmAppearanceOptions.BtnMediaTextBGClick(Sender : TObject);
+var
+  PicDlg : TOpenPictureDialog;
+begin
+  PicDlg := TOpenPictureDialog.Create(Self);
+  try
+    if DirectoryExists(MainFrm.Settings.Paths.AppDir + 'images') then
+      PicDlg.InitialDir := MainFrm.Settings.Paths.AppDir + 'images';
+    PicDlg.Filter := 'Images (*.png;*.jpg;*.jpeg;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.bmp;*.gif|All Files|*.*';
+    if ExecuteDialog(PicDlg) then
+      if (PicDlg.FileName <> '') and FileExists(PicDlg.FileName) then
+        TxtMediaTextBG.Text := PicDlg.FileName;
+  finally
+    FreeAndNil(PicDlg);
+  end;
+end;
+
+{-----------------------------------------------------------------------------}
+
 function TFrmAppearanceOptions.MakeReadableBox(aParent : TWinControl;
   const aCaption, aHint : String; aLeft, aTop, aBoxLeft, aWidth : Integer) : TComboBox;
 begin
@@ -714,6 +772,8 @@ begin
   colMediaIcon.Selected := MainFrm.Settings.MediaIconColor;
   ShowMediaFont(MainFrm.Settings.MediaTextFont);
   chkMediaClassicText.Checked := MainFrm.Settings.MediaClassicText;
+  chkMediaTextBG.Checked := MainFrm.Settings.MediaTextBGEnabled;
+  TxtMediaTextBG.Text := MainFrm.Settings.MediaTextBGImage;
   chkMediaClassicTextClick(nil);
   cmbMediaReadable.ItemIndex := MainFrm.Settings.MediaReadableText;
   cmbMediaScroll.ItemIndex := MainFrm.Settings.MediaScrollImages;
@@ -728,6 +788,14 @@ begin
   colMediaTextBack.Enabled := not chkMediaClassicText.Checked;
   GrpMediaFont.Enabled := not chkMediaClassicText.Checked;
   BtnMediaFontChange.Enabled := not chkMediaClassicText.Checked;
+  //(no image behind the white text fields either)
+  if GrpMediaTextBG <> nil then
+  begin
+    GrpMediaTextBG.Enabled := not chkMediaClassicText.Checked;
+    chkMediaTextBG.Enabled := not chkMediaClassicText.Checked;
+    TxtMediaTextBG.Enabled := not chkMediaClassicText.Checked;
+    BtnMediaTextBG.Enabled := not chkMediaClassicText.Checked;
+  end;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -752,6 +820,8 @@ begin
   MainFrm.Settings.MediaIconBackColor := colMediaIconBack.Selected;
   MainFrm.Settings.MediaIconColor := colMediaIcon.Selected;
   MainFrm.Settings.MediaClassicText := chkMediaClassicText.Checked;
+  MainFrm.Settings.MediaTextBGEnabled := chkMediaTextBG.Checked;
+  MainFrm.Settings.MediaTextBGImage := Trim(TxtMediaTextBG.Text);
   if cmbMediaReadable.ItemIndex >= 0 then
     MainFrm.Settings.MediaReadableText := cmbMediaReadable.ItemIndex;
   if cmbMediaScroll.ItemIndex >= 0 then
@@ -790,6 +860,8 @@ begin
   colMediaIconBack.Selected := clBtnFace;
   colMediaIcon.Selected := $00303030;
   chkMediaClassicText.Checked := False;
+  chkMediaTextBG.Checked := False;
+  TxtMediaTextBG.Text := '';
   chkMediaClassicTextClick(nil);
   cmbMediaReadable.ItemIndex := 1;
   cmbMediaScroll.ItemIndex := 1;

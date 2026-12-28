@@ -40,6 +40,7 @@ uses
   uSettings in 'uSettings.pas',
   uStyle in 'uStyle.pas',
   uCardView in 'uCardView.pas',
+  uMediaTextBack in 'uMediaTextBack.pas',
   uEmu in 'uEmu.pas',
   uEmuList in 'uEmuList.pas',
   uQPDir in 'uQPDir.pas',

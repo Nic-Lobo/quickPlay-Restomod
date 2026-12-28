@@ -17,7 +17,8 @@ QuickPlay keeps in dats\settings.ini:
   text, selection, hot track, font, font size, bold, background image,
   and the row heights of the ROM and folder list
 * the media panel: background of images and videos and of the text fields,
-  text colour and font, corner icons, the original white text fields
+  a background image behind the text fields, text colour and font, corner
+  icons, the original white text fields
 * the style (dark mode) of the rest of the window: page "Style", a .vsf file
   from the folder styles of QuickPlay or "Windows (no style)"
 * "hard to read" text (lists: text of selected rows; media panel: text and

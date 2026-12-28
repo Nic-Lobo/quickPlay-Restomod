@@ -73,6 +73,8 @@ Type
       _MediaTextBackColor : TColor;   //background of the text fields
       _MediaTextFont : TFont;         //font of the text fields
       _bMediaClassicText : Boolean;   //text fields white with black text, as in QuickPlay 4.7
+      _bMediaTextBGEnabled : Boolean; //image (tiles) behind the text fields (uMediaTextBack)
+      _MediaTextBGImage : String;     //that image
       _iMediaReadableText : Integer;  //rtOff / rtBlackWhite / rtGrey (uJVirtualTree)
       _iMediaScrollImages : Integer;  //scrolling the ROM list: 0 every image, 1 skip slow ones
       _MediaIconBackColor : TColor;   //corner icons (manual, video) of image tabs
@@ -207,6 +209,10 @@ Type
       Property MediaTextBackColor : TColor Read _MediaTextBackColor Write _MediaTextBackColor;
       Property MediaTextFont : TFont Read _MediaTextFont;
       Property MediaClassicText : Boolean Read _bMediaClassicText Write _bMediaClassicText;
+      Property MediaTextBGEnabled : Boolean Read _bMediaTextBGEnabled Write _bMediaTextBGEnabled;
+      Property MediaTextBGImage : String Read _MediaTextBGImage Write _MediaTextBGImage;
+      //the image behind the text fields if it is to be shown, else ''
+      Function MediaTextBackImage() : String;
       Property MediaReadableText : Integer Read _iMediaReadableText Write _iMediaReadableText;
       Property MediaScrollImages : Integer Read _iMediaScrollImages Write _iMediaScrollImages;
       Procedure StyleMediaText(Memo : TMemo);
@@ -299,7 +305,7 @@ implementation
 
 uses Windows, JCLFileUtils, JCLStrings, fMain, uJFile, uRom,
      JclSysInfo, uJUtilities, uQPConst, uJCompression, uJVirtualTree,
-     uQPCompObj, ujMiscResourceStrs, uStyle;
+     uQPCompObj, ujMiscResourceStrs, uStyle, uMediaTextBack;
 
 const
   // Restomod defaults for a new installation (no settings.ini values yet):
@@ -1666,6 +1672,8 @@ begin
   _MediaTextFont.Color := TColor(Ini.ReadInteger('MediaPanel', 'TextFontColor', Integer(clWindowText)));
   _MediaTextFont.Style := IntToFontStyle(Ini.ReadInteger('MediaPanel', 'TextFontStyle', 0));
   _bMediaClassicText := Ini.ReadBool('MediaPanel', 'ClassicTextFields', False);
+  _bMediaTextBGEnabled := Ini.ReadBool('MediaPanel', 'EnableTextBGImage', False);
+  _MediaTextBGImage := Ini.ReadString('MediaPanel', 'TextBGImage', '');
   _iMediaReadableText := Ini.ReadInteger('MediaPanel', 'ReadableText', 1);
   _iMediaScrollImages := Ini.ReadInteger('MediaPanel', 'ScrollImages', 1);
 
@@ -1694,6 +1702,8 @@ begin
   Ini.WriteInteger('MediaPanel', 'TextFontColor', Integer(_MediaTextFont.Color));
   Ini.WriteInteger('MediaPanel', 'TextFontStyle', FontStyleToInt(_MediaTextFont.Style));
   Ini.WriteBool('MediaPanel', 'ClassicTextFields', _bMediaClassicText);
+  Ini.WriteBool('MediaPanel', 'EnableTextBGImage', _bMediaTextBGEnabled);
+  Ini.WriteString('MediaPanel', 'TextBGImage', _MediaTextBGImage);
   Ini.WriteInteger('MediaPanel', 'ReadableText', _iMediaReadableText);
   Ini.WriteInteger('MediaPanel', 'ScrollImages', _iMediaScrollImages);
 
@@ -1741,6 +1751,24 @@ begin
                                          _iMediaReadableText);
   end;
   StyleSplitters(Memo);
+  //image behind the text: the field is drawn again when it scrolls
+  if MediaTextBackImage() <> '' then
+    AddMediaTextHook(Memo);
+end;
+
+{-----------------------------------------------------------------------------}
+
+// the image behind the text fields (Appearance Options -> Media Panel): only
+// when it is switched on and the fields are not the original white ones; a
+// path without a drive is taken from the QuickPlay folder.
+Function TQPSettings.MediaTextBackImage() : String;
+begin
+  Result := '';
+  if not _bMediaTextBGEnabled or _bMediaClassicText then
+    Exit;
+  Result := Trim(_MediaTextBGImage);
+  if (Result <> '') and (ExtractFileDrive(Result) = '') then
+    Result := Paths.AppDir + Result;
 end;
 
 {-----------------------------------------------------------------------------}
@@ -1764,6 +1792,8 @@ end;
 // there the colours set with Memo.Color / Memo.Font.Color did not arrive (white
 // field, black text).  So the forms answer the message themselves.
 function PaintMediaText(Memo : TMemo; var Msg : TWMCtlColor) : Boolean;
+var
+  Brush : HBRUSH;
 begin
   Result := (Memo <> nil) and Memo.HandleAllocated and (Msg.ChildWnd = Memo.Handle);
   if Result then
@@ -1771,6 +1801,17 @@ begin
     SetTextColor(Msg.ChildDC, ColorToRGB(Memo.Font.Color));
     SetBkColor(Msg.ChildDC, ColorToRGB(Memo.Color));
     Msg.Result := LRESULT(Memo.Brush.Handle);
+    //image behind the text (uMediaTextBack): its tiles as the brush, the text
+    //drawn transparent over them
+    if (MainFrm <> nil) and (MainFrm.Settings <> nil) then
+    begin
+      Brush := MediaTextBackBrush(MainFrm.Settings.MediaTextBackImage(), Memo.Color);
+      if Brush <> 0 then
+      begin
+        SetBkMode(Msg.ChildDC, TRANSPARENT);
+        Msg.Result := LRESULT(Brush);
+      end;
+    end;
   end;
 end;
 

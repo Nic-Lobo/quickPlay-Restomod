@@ -80,6 +80,8 @@ LIST_EXTRAS = {
 MEDIA_FIELDS = [
     ("MediaPanel", "BackColor", "Background of images and videos", "tcolor_i"),
     ("MediaPanel", "TextBackColor", "Background of the text fields", "tcolor_i"),
+    ("MediaPanel", "EnableTextBGImage", "Text fields: show background image", "bool"),
+    ("MediaPanel", "TextBGImage", "Text fields: background image", "file"),
     ("MediaPanel", "TextFontColor", "Text", "tcolor_i"),
     ("MediaPanel", "TextFontName", "Font", "font"),
     ("MediaPanel", "TextFontSize", "Font size", "int"),
@@ -180,6 +182,7 @@ QP_DEFAULTS = {
     "IconBackColor": "clBtnFace", "IconColor": "#303030",
     "TextFontName": "Tahoma", "TextFontSize": "8", "TextFontColor": "clWindowText",
     "ClassicTextFields": "0", "ReadableText": "1", "VCLStyle": "",
+    "EnableTextBGImage": "0", "TextBGImage": "",
 }
 
 # 'ReadableText' (QuickPlay): what happens to text that can hardly be read
@@ -228,6 +231,7 @@ BUILTIN_LIST = [
         "MediaPanel.TextFontSize": "8", "MediaPanel.IconBackColor": "clBtnFace",
         "MediaPanel.IconColor": "#303030", "MediaPanel.ClassicTextFields": "0",
         "MediaPanel.ReadableText": "1", "Windows.VCLStyle": "",
+        "MediaPanel.EnableTextBGImage": "0", "MediaPanel.TextBGImage": "",
     }),
     ("Big Fonts", {
         **_lists({"FontSize": "12"}),
