@@ -108,9 +108,9 @@
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
         <BT_BuildType>Debug</BT_BuildType>
-        <VerInfo_Build>3</VerInfo_Build>
+        <VerInfo_Build>4</VerInfo_Build>
         <VerInfo_Locale>1033</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName=;FileDescription=QuickPlay multi-emulator frontend (Restomod Edition - NL Fork);FileVersion=4.8.0.3;InternalName=qp.exe;LegalCopyright=John Scott, Tony Woode and contributors (BSD-3);LegalTrademarks=;OriginalFilename=qp.exe;ProductName=QuickPlay Restomod Edition - NL Fork;ProductVersion=4.8.0;Comments=Based on QuickPlay 4.7.6;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName=;FileDescription=QuickPlay multi-emulator frontend (Restomod Edition - NL Fork);FileVersion=4.8.0.4;InternalName=qp.exe;LegalCopyright=John Scott, Tony Woode and contributors (BSD-3);LegalTrademarks=;OriginalFilename=qp.exe;ProductName=QuickPlay Restomod Edition - NL Fork;ProductVersion=4.8.0;Comments=Based on QuickPlay 4.7.6;ProgramID=com.embarcadero.$(MSBuildProjectName)</VerInfo_Keys>
         <AppDPIAwarenessMode>none</AppDPIAwarenessMode>
     </PropertyGroup>
     <ItemGroup>
