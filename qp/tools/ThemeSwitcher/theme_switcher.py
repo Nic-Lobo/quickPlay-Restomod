@@ -381,6 +381,12 @@ BUILTIN_LIST = [
 DARK_STYLE = "Carbon"
 for _name, _values in BUILTIN_LIST[3:]:
     _values["Windows.VCLStyle"] = DARK_STYLE
+# the text fields of the media panel get the same background image as the
+# lists (on with it, off with it)
+for _name, _values in BUILTIN_LIST:
+    if "VTRoms.EnableBGImage" in _values:
+        _values["MediaPanel.EnableTextBGImage"] = _values["VTRoms.EnableBGImage"]
+        _values["MediaPanel.TextBGImage"] = _values.get("VTRoms.BGImage", "")
 BUILTIN_PRESETS = {i: p for i, p in enumerate(BUILTIN_LIST, 1)}
 
 
