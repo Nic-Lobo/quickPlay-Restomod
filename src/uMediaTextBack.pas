@@ -9,7 +9,10 @@ unit uMediaTextBack;
 
   A text field moves its pixels when it scrolls and draws only the new line:
   the tiles would tear.  So a small hook (TMediaTextHook) draws the whole field
-  again whenever its first visible line changed.  It does nothing while no
+  again whenever its first visible line changed.  So that this doesn't flicker
+  (tiles first, the text a moment later), the hook paints the field into a
+  bitmap first and puts only the finished picture on the screen (the edit
+  control draws itself into it with WM_PRINTCLIENT).  It does nothing while no
   image is shown.  Without a style and with one (dark mode) alike: the text
   fields keep their own colours under a style (uStyle.KeepOwnColours). }
 
@@ -35,6 +38,7 @@ type
     FOldProc : TWndMethod;
     FFirst : Integer;
     procedure MemoProc(var Msg : TMessage);
+    procedure PaintBuffered;
   public
     constructor CreateFor(aMemo : TCustomMemo);
   end;
@@ -108,24 +112,97 @@ begin
   FMemo.WindowProc := MemoProc;
 end;
 
+// tiles and text into a bitmap, then the whole of it onto the screen at once
+procedure TMediaTextHook.PaintBuffered;
+var
+  PS : TPaintStruct;
+  DC, MemDC : HDC;
+  Bmp, OldBmp : HBITMAP;
+  R : TRect;
+begin
+  DC := BeginPaint(FMemo.Handle, PS);
+  try
+    Winapi.Windows.GetClientRect(FMemo.Handle, R);
+    if (R.Right <= 0) or (R.Bottom <= 0) then
+      Exit;
+    MemDC := CreateCompatibleDC(DC);
+    Bmp := CreateCompatibleBitmap(DC, R.Right, R.Bottom);
+    OldBmp := SelectObject(MemDC, Bmp);
+    try
+      FillRect(MemDC, R, _Brush);
+      //the text field draws itself into the bitmap (it asks for its colours as
+      //always, PaintMediaText answers with the tiles)
+      SendMessage(FMemo.Handle, WM_PRINTCLIENT, WPARAM(MemDC), PRF_CLIENT);
+      HideCaret(FMemo.Handle);
+      BitBlt(DC, PS.rcPaint.Left, PS.rcPaint.Top,
+             PS.rcPaint.Right - PS.rcPaint.Left, PS.rcPaint.Bottom - PS.rcPaint.Top,
+             MemDC, PS.rcPaint.Left, PS.rcPaint.Top, SRCCOPY);
+      ShowCaret(FMemo.Handle);
+    finally
+      SelectObject(MemDC, OldBmp);
+      DeleteObject(Bmp);
+      DeleteDC(MemDC);
+    end;
+  finally
+    EndPaint(FMemo.Handle, PS);
+  end;
+end;
+
 procedure TMediaTextHook.MemoProc(var Msg : TMessage);
 var
   First : Integer;
-  Check : Boolean;
+  Check, NewText, Scroll : Boolean;
 begin
+  //with an image: drawn through a bitmap, no background of its own first
+  if (_Brush <> 0) and FMemo.HandleAllocated then
+  begin
+    if Msg.Msg = WM_ERASEBKGND then
+    begin
+      Msg.Result := 1;
+      Exit;
+    end;
+    //(WParam <> 0: someone asks it to draw into his own DC)
+    if (Msg.Msg = WM_PAINT) and (Msg.WParam = 0) then
+    begin
+      PaintBuffered;
+      Msg.Result := 0;
+      Exit;
+    end;
+  end;
+
+  //a scroll step: the text field moves its pixels on the screen itself (the
+  //tiles jumped for a moment until the field was drawn again).  It draws
+  //nothing during the step; afterwards it is drawn once, through the bitmap.
+  Scroll := (_Brush <> 0) and FMemo.HandleAllocated and
+            ((Msg.Msg = WM_VSCROLL) or (Msg.Msg = WM_MOUSEWHEEL) or
+             (Msg.Msg = EM_LINESCROLL) or (Msg.Msg = EM_SCROLL));
+  if Scroll then
+  begin
+    SendMessage(FMemo.Handle, WM_SETREDRAW, 0, 0);
+    try
+      FOldProc(Msg);
+    finally
+      SendMessage(FMemo.Handle, WM_SETREDRAW, 1, 0);
+    end;
+    FFirst := SendMessage(FMemo.Handle, EM_GETFIRSTVISIBLELINE, 0, 0);
+    RedrawWindow(FMemo.Handle, nil, 0, RDW_INVALIDATE or RDW_UPDATENOW);
+    Exit;
+  end;
+
   FOldProc(Msg);
   //only while an image is shown behind the text
   if (_Brush = 0) or not FMemo.HandleAllocated then
     Exit;
+  NewText := False;
   case Msg.Msg of
-    WM_VSCROLL, WM_MOUSEWHEEL, WM_KEYDOWN, WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_LBUTTONUP,
-    EM_LINESCROLL, EM_SCROLL, EM_SCROLLCARET, EM_SETSEL :
+    WM_KEYDOWN, WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_LBUTTONUP, EM_SCROLLCARET, EM_SETSEL :
       Check := True;
     WM_SIZE, WM_SETTEXT :
       begin
         //all new: drawn again in any case
         FFirst := -1;
         Check := True;
+        NewText := True;
       end;
   else
     Check := False;
@@ -136,7 +213,13 @@ begin
   if First <> FFirst then
   begin
     FFirst := First;
-    InvalidateRect(FMemo.Handle, nil, True);
+    //scrolled: at once, the text field has just moved its pixels, tiles torn.
+    //New text (e.g. another game in the ROM list): when Windows gets round to
+    //it, as before, so scrolling the list costs nothing extra.
+    if NewText then
+      InvalidateRect(FMemo.Handle, nil, False)
+    else
+      RedrawWindow(FMemo.Handle, nil, 0, RDW_INVALIDATE or RDW_UPDATENOW);
   end;
 end;
 

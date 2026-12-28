@@ -92,6 +92,12 @@ MEDIA_FIELDS = [
 ]
 
 
+# shown as one row: the image and its 'on' switch (two settings in settings.ini
+# and in the presets, one row in the window: the image row gets the 'on' box)
+IMAGE_SWITCH = {"BGImage": "EnableBGImage", "TextBGImage": "EnableTextBGImage"}
+SWITCH_KEYS = set(IMAGE_SWITCH.values())
+
+
 # the rest of the window (title bar, menus, tabs, bars, dialogs)
 WINDOW_FIELDS = [
     ("Windows", "VCLStyle", "Style (dark mode)", "style"),
@@ -951,6 +957,8 @@ class FieldRow:
         self.fid = fid
         _s, _k, title, kind = FIELD_BY_ID[fid]
         self.kind = kind
+        # an image with its 'on' switch in the same row (IMAGE_SWITCH)
+        self.on_fid = f"{_s}.{IMAGE_SWITCH[_k]}" if _k in IMAGE_SWITCH else None
         self.set_var = tk.BooleanVar()
         self.value_var = tk.StringVar()
         self.check = ttk.Checkbutton(parent, variable=self.set_var, command=self.on_set)
@@ -1013,6 +1021,12 @@ class FieldRow:
                 "" if self.choice_var.get() == NO_STYLE else self.choice_var.get()))
             self.widgets.append(combo)
         elif kind == "file":
+            if self.on_fid:
+                self.on_var = tk.BooleanVar()
+                on_box = ttk.Checkbutton(box, text="on", variable=self.on_var,
+                                         command=self.on_switch)
+                on_box.grid(row=0, column=0, sticky="w", padx=(0, 6))
+                self.widgets.append(on_box)
             entry = ttk.Entry(box, textvariable=self.value_var, width=30)
             entry.grid(row=0, column=1, sticky="ew")
             button = ttk.Button(box, text="...", width=3, command=self.pick_file)
@@ -1024,9 +1038,12 @@ class FieldRow:
     def show(self, preset_values, current):
         self.app.loading = True
         try:
-            is_set = self.fid in preset_values
+            is_set = self.fid in preset_values or \
+                (self.on_fid is not None and self.on_fid in preset_values)
             self.set_var.set(is_set)
             self.value_var.set(effective_value(self.fid, preset_values, current) or "")
+            if self.on_fid:
+                self.on_var.set(effective_value(self.on_fid, preset_values, current) == "1")
             if self.kind == "bool":
                 self.bool_var.set(self.value_var.get() == "1")
             self.update_state()
@@ -1093,6 +1110,10 @@ class FieldRow:
         if self.kind == "bool" and hasattr(self, "bool_var"):
             self.bool_var.set(self.value_var.get() == "1")
         self.update_state()
+        if not self.app.loading:
+            self.app.field_changed(self)
+
+    def on_switch(self):
         if not self.app.loading:
             self.app.field_changed(self)
 
@@ -1182,6 +1203,8 @@ class SwitcherApp:
             ttk.Label(page, text="Set", foreground="#555555").grid(row=r, column=0, sticky="w")
             r += 1
             for key, _t, _kind in LIST_FIELDS:
+                if key in SWITCH_KEYS:      # in the row of its image
+                    continue
                 self.rows.append(FieldRow(self, page, r, f"{section}.{key}"))
                 r += 1
             for s, key, _t, _kind in LIST_EXTRAS.get(section, []):
@@ -1192,9 +1215,13 @@ class SwitcherApp:
         page.columnconfigure(2, weight=1)
         self.notebook.add(page, text="Media Panel")
         ttk.Label(page, text="Set", foreground="#555555").grid(row=0, column=0, sticky="w")
-        for r, (s, key, _t, _kind) in enumerate(MEDIA_FIELDS, 1):
+        r = 1
+        for s, key, _t, _kind in MEDIA_FIELDS:
+            if key in SWITCH_KEYS:          # in the row of its image
+                continue
             self.rows.append(FieldRow(self, page, r, f"{s}.{key}"))
-        self.add_copy_row(page, len(MEDIA_FIELDS) + 1, MEDIA_TAB)
+            r += 1
+        self.add_copy_row(page, r, MEDIA_TAB)
         page = ttk.Frame(self.notebook, padding=8)
         page.columnconfigure(2, weight=1)
         self.notebook.add(page, text=PAGE_TITLES[WINDOW_TAB])
@@ -1320,11 +1347,17 @@ class SwitcherApp:
         self.mark_changed()
         if row.set_var.get():
             values[row.fid] = row.value_var.get().strip()
+            if row.on_fid:
+                values[row.on_fid] = "1" if row.on_var.get() else "0"
             self.turn_off_classic(values)
         else:
             values.pop(row.fid, None)
+            if row.on_fid:
+                values.pop(row.on_fid, None)
             self.loading = True
             row.value_var.set(effective_value(row.fid, values, self.current) or "")
+            if row.on_fid:
+                row.on_var.set(effective_value(row.on_fid, values, self.current) == "1")
             self.loading = False
             row.update_state()
         self.draw_preview()
