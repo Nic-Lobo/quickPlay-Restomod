@@ -397,8 +397,15 @@ class EditorApp:
         self.size_label = ttk.Label(tab, text="")
         self.size_label.grid(row=7, column=0, columnspan=4, sticky="w")
 
+        center = ttk.Frame(tab)
+        center.grid(row=8, column=0, columnspan=4, sticky="w", pady=(6, 0))
+        ttk.Button(center, text="Center horizontally", command=self.center_horizontally).grid(
+            row=0, column=0)
+        ttk.Label(center, text="(all elements together)", foreground="#555555").grid(
+            row=0, column=1, padx=(6, 0))
+
         order = ttk.LabelFrame(tab, text="Drawing order", padding=4)
-        order.grid(row=8, column=0, columnspan=4, sticky="ew", pady=(8, 0))
+        order.grid(row=9, column=0, columnspan=4, sticky="ew", pady=(8, 0))
         for column in range(4):
             order.columnconfigure(column, weight=1)
         for column, (text, step) in enumerate((("To front", 9), ("Forward", 1),
@@ -411,7 +418,7 @@ class EditorApp:
         ttk.Label(tab, wraplength=300, foreground="#555555", justify="left", text=(
             "Drag to move, drag a handle to resize. Arrow keys: 1 px "
             "(Shift: 10 px), with Ctrl: size.")).grid(
-            row=9, column=0, columnspan=4, sticky="w", pady=(8, 0))
+            row=10, column=0, columnspan=4, sticky="w", pady=(8, 0))
         return tab
 
     def build_options_tab(self, parent) -> ttk.Frame:
@@ -696,6 +703,30 @@ class EditorApp:
         self.draw_overlays()
         self.update_status()
         self.schedule_render()
+
+    def center_horizontally(self) -> None:
+        """Moves all areas together, so that what is visible of this game (without
+        shadow) has the same distance to the left and right edge of the mix image."""
+        if self.current_key is None:
+            return
+        try:
+            snap, box, box_3d, cart, marquee, frame_color = self.game_images(self.current_key)
+            rects = mx.render(snap, box, cart, self.layout, 1.0, self.spine_cache,
+                              self.current_key, frame_color, box_3d, marquee)["rects"]
+        except Exception as error:
+            self.set_info(f"Cannot center: {error}")
+            return
+        if not rects:
+            return
+        left = min(rect[0] for rect in rects.values())
+        right = mx.CANVAS_SIZE[0] - max(rect[2] for rect in rects.values())
+        move = int((right - left) / 2)
+        for key in ("frame", "box_area", "cart_area", "marquee_area"):
+            x1, y1, x2, y2 = self.layout[key]
+            self.layout[key] = (x1 + move, y1, x2 + move, y2)
+        self.fill_rect_vars()
+        self.layout_changed()
+        self.set_info(f"Centered: left {left + move} px, right {right - move} px.")
 
     def change_order(self, step: int) -> None:
         self.layout["order"] = move_in_order(self.layout["order"], self.selected, step)

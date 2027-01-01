@@ -38,6 +38,8 @@ of a game; with < and > you page through the games of the folder.
   1 px (Shift: 10 px), Ctrl+arrow keys change its size. The fields X1/Y1/X2/Y2
   show the exact position.
 * "Drawing order": which element lies in front.
+* "Center horizontally" moves all elements together, so that the visible ones of the
+  shown game have the same distance to the left and right edge of the mix image.
 * "use 3D box" (Layout tab): the 3D box in the same area. Games without a 3D box
   get the normal one. Marquee "show": the logo at the top right of its area.
   Transparent borders of 3D boxes and marquees are cut off.
