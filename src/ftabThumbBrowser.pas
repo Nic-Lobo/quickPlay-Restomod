@@ -100,6 +100,7 @@ begin
     begin
 
       //configure the thumbnail viewer.
+      jvThumb.Options.AutoCenter := True;  //thumbnails in the middle of the panel
       jvThumb.Options.Height := Opt.Height;
       jvThumb.Options.Width := Opt.Width;
       jvThumb.Options.ShowCaptions := Opt.ShowCaption;
