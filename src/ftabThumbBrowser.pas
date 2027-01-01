@@ -9,6 +9,18 @@ uses
   JvImagesViewer, uMediaMiscTypes, fJWinFontForm;
 
 type
+  //the thumbnails in the middle from left to right, starting at the top (JVCL's
+  //AutoCenter would also centre them from top to bottom).  Size and gaps as in
+  //the options: the free width goes to a margin on the left (see Centre).
+  TJvImagesViewer = class(JvImagesViewer.TJvImagesViewer)
+  private
+    FCentre : Boolean;      //set by AddFilesToThumbnails
+    FCentring : Boolean;
+    procedure Centre();
+  protected
+    procedure Resize; override;
+  end;
+
   TtabThumbBrowser = class(TJWinFontForm)
     jvThumb: TJvImagesViewer;
     imgViewer: TImage;
@@ -45,6 +57,46 @@ implementation
 uses ShellAPI, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha, uStyle;
 
 {$R *.dfm}
+
+procedure TJvImagesViewer.Centre();
+var
+  W, CX, Cols, Margin : Integer;
+begin
+  if not FCentre or FCentring or (Count = 0) then
+    Exit;
+  //the whole width (with the margin), the columns as JVCL places them
+  W := ClientWidth + Margins.Left;
+  CX := Options.Width + Options.HorzSpacing;
+  if CX <= 0 then
+    Exit;
+  //(JVCL counts a column that fits two thirds, then there is no margin)
+  Cols := (Width + Margins.Left + CX div 3) div CX;
+  if Cols > Count then
+    Cols := Count;
+  if Cols < 1 then
+    Cols := 1;
+  //JVCL starts half a gap from the left, the rest is the margin
+  Margin := (W - Cols * CX - Options.HorzSpacing) div 2;
+  if Margin < 0 then
+    Margin := 0;
+  if (Margin <> Margins.Left) or not AlignWithMargins then
+  begin
+    //(aligns the viewer again, which calls Resize)
+    FCentring := True;
+    try
+      Margins.SetBounds(Margin, 0, 0, 0);
+      AlignWithMargins := True;
+    finally
+      FCentring := False;
+    end;
+  end;
+end;
+
+procedure TJvImagesViewer.Resize;
+begin
+  inherited;
+  Centre;
+end;
 
 Procedure TtabThumbBrowser.AddFilesToThumbnails(FileList : TStrings; Opt : TJTabThumbNailOpt);
 var
@@ -100,7 +152,7 @@ begin
     begin
 
       //configure the thumbnail viewer.
-      jvThumb.Options.AutoCenter := True;  //thumbnails in the middle of the panel
+      jvThumb.FCentre := True;  //thumbnails in the middle of the panel
       jvThumb.Options.Height := Opt.Height;
       jvThumb.Options.Width := Opt.Width;
       jvThumb.Options.ShowCaptions := Opt.ShowCaption;
@@ -221,6 +273,7 @@ begin
       
     imgViewer.Hide;
     jvThumb.Show;
+    jvThumb.Centre;
   end;        
 end;
 
@@ -289,6 +342,8 @@ begin
   //remember the height of the info text for all media tabs.
   SplitInfo.OnMoved := SplitInfoMoved;
 
+  //no frame: it would start at the margin (Centre), not at the edge of the panel
+  jvThumb.BorderStyle := bsNone;
   StyleThumbnails(jvThumb);
 end;
 
