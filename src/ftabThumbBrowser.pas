@@ -168,7 +168,8 @@ begin
               cdsSelected in State, Focused, CardBack, CardText);
   DrawCardFrame(Canvas, R, P, CardBack, CardText);
 
-  //the picture (reading Picture loads it), made smaller if it doesn't fit
+  //the picture (reading Picture loads it) fills its place, small ones are made
+  //bigger as in the Card View.  The icons of other files (pdf, url) only get smaller.
   Pic := nil;
   if Item.Picture <> nil then
     Pic := Item.Picture.Graphic;
@@ -177,15 +178,19 @@ begin
   begin
     W := Pic.Width;
     H := Pic.Height;
-    if W > P.Right - P.Left then
+    if ujImages.HasImageFileExt(Item.Hint) or
+       (W > P.Right - P.Left) or (H > P.Bottom - P.Top) then
     begin
-      H := MulDiv(H, P.Right - P.Left, W);
-      W := P.Right - P.Left;
-    end;
-    if H > P.Bottom - P.Top then
-    begin
-      W := MulDiv(W, P.Bottom - P.Top, H);
-      H := P.Bottom - P.Top;
+      if Int64(W) * (P.Bottom - P.Top) > Int64(H) * (P.Right - P.Left) then
+      begin
+        H := MulDiv(H, P.Right - P.Left, W);
+        W := P.Right - P.Left;
+      end
+      else
+      begin
+        W := MulDiv(W, P.Bottom - P.Top, H);
+        H := P.Bottom - P.Top;
+      end;
     end;
     X := (P.Left + P.Right - W) div 2;
     Y := (P.Top + P.Bottom - H) div 2;
