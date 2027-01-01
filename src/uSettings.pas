@@ -77,6 +77,7 @@ Type
       _MediaTextBGImage : String;     //that image
       _iMediaReadableText : Integer;  //rtOff / rtBlackWhite / rtGrey (uJVirtualTree)
       _iMediaScrollImages : Integer;  //scrolling the ROM list: 0 every image, 1 skip slow ones
+      _bCardPicArea : Boolean;        //cards (Card View, thumbnails): lighter area behind the picture
       _MediaIconBackColor : TColor;   //corner icons (manual, video) of image tabs
       _MediaIconColor : TColor;
       _iSysInfoHeight : Integer;      //height of the system information text (0 = not set)
@@ -215,6 +216,7 @@ Type
       Function MediaTextBackImage() : String;
       Property MediaReadableText : Integer Read _iMediaReadableText Write _iMediaReadableText;
       Property MediaScrollImages : Integer Read _iMediaScrollImages Write _iMediaScrollImages;
+      Property CardPicArea : Boolean Read _bCardPicArea Write _bCardPicArea;
       Procedure StyleMediaText(Memo : TMemo);
       Property MediaIconBackColor : TColor Read _MediaIconBackColor Write _MediaIconBackColor;
       Property MediaIconColor : TColor Read _MediaIconColor Write _MediaIconColor;
@@ -1676,6 +1678,7 @@ begin
   _MediaTextBGImage := Ini.ReadString('MediaPanel', 'TextBGImage', '');
   _iMediaReadableText := Ini.ReadInteger('MediaPanel', 'ReadableText', 1);
   _iMediaScrollImages := Ini.ReadInteger('MediaPanel', 'ScrollImages', 1);
+  _bCardPicArea := Ini.ReadBool('MediaPanel', 'CardPictureArea', True);
 
   _iSysInfoHeight := Ini.ReadInteger('MediaPanel', 'SysInfoHeight', 0);
   _iMediaInfoHeight := Ini.ReadInteger('MediaPanel', 'InfoTextHeight', 0);
@@ -1706,6 +1709,7 @@ begin
   Ini.WriteString('MediaPanel', 'TextBGImage', _MediaTextBGImage);
   Ini.WriteInteger('MediaPanel', 'ReadableText', _iMediaReadableText);
   Ini.WriteInteger('MediaPanel', 'ScrollImages', _iMediaScrollImages);
+  Ini.WriteBool('MediaPanel', 'CardPictureArea', _bCardPicArea);
 
   Ini.WriteInteger('MediaPanel', 'SysInfoHeight', _iSysInfoHeight);
   Ini.WriteInteger('MediaPanel', 'InfoTextHeight', _iMediaInfoHeight);

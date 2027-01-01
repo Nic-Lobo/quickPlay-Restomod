@@ -4,7 +4,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, GraphicEx, Controls, Forms,
-  Dialogs, ExtCtrls, StdCtrls, JvExForms, JvCustomItemViewer,
+  Dialogs, ExtCtrls, StdCtrls, ComCtrls, JvExForms, JvCustomItemViewer,
   JCLStrings,
   JvImagesViewer, uMediaMiscTypes, fJWinFontForm;
 
@@ -12,13 +12,19 @@ type
   //the thumbnails in the middle from left to right, starting at the top (JVCL's
   //AutoCenter would also centre them from top to bottom).  Size and gaps as in
   //the options: the free width goes to a margin on the left (see Centre).
+  //Each one is drawn as a card, as in the Card View (uCardView).
   TJvImagesViewer = class(JvImagesViewer.TJvImagesViewer)
   private
     FCentre : Boolean;      //set by AddFilesToThumbnails
     FCentring : Boolean;
+    FPicHeight : Integer;   //height of a card without its name (options)
     procedure Centre();
   protected
     procedure Resize; override;
+    procedure DoEnter; override;
+    procedure DoExit; override;
+    procedure DrawItem(Index : Integer; State : TCustomDrawState; Canvas : TCanvas;
+                       ItemRect, TextRect : TRect); override;
   end;
 
   TtabThumbBrowser = class(TJWinFontForm)
@@ -54,9 +60,13 @@ type
 
 implementation
 
-uses ShellAPI, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha, uStyle;
+uses ShellAPI, ujFile, uJImages, fMain, uQPCompObj, uSettings, uPngAlpha, uStyle, uCardView;
 
 {$R *.dfm}
+
+const
+  CARD_GAP = 10;  //space above the first row and (at least) between the rows,
+  CARD_PAD = 8;   //inside a card, as in uCardView
 
 procedure TJvImagesViewer.Centre();
 var
@@ -98,9 +108,111 @@ begin
   Centre;
 end;
 
+procedure TJvImagesViewer.DoEnter;
+begin
+  inherited;
+  Invalidate;  //the selected card has another colour with the focus
+end;
+
+procedure TJvImagesViewer.DoExit;
+begin
+  inherited;
+  Invalidate;
+end;
+
+//replaces JVCL's drawing (a frame, the picture and the name below it)
+procedure TJvImagesViewer.DrawItem(Index : Integer; State : TCustomDrawState; Canvas : TCanvas;
+                                   ItemRect, TextRect : TRect);
+var
+  Item : TJvPictureItem;
+  Pic : TGraphic;
+  CardBack, CardText : TColor;
+  R, P, T : TRect;
+  W, H, X, Y, TextH : Integer;
+  S : String;
+begin
+  //the card: picture and name together, at the top of its cell (see
+  //AddFilesToThumbnails; JVCL's rectangles lie VertSpacing below that)
+  TextH := 0;
+  R := ItemRect;
+  if Options.ShowCaptions then
+  begin
+    TextH := TextRect.Bottom - TextRect.Top;
+    if Options.Layout = tlTop then
+      R.Top := TextRect.Top;
+  end;
+  Dec(R.Top, Options.VertSpacing);
+  R.Bottom := R.Top + FPicHeight + TextH;
+  //not to be seen: nothing is drawn, and its picture is not loaded
+  if (R.Bottom <= 0) or (R.Top >= ClientHeight) then
+    Exit;
+
+  P := R;
+  InflateRect(P, -CARD_PAD, -CARD_PAD);
+  T := P;
+  if Options.ShowCaptions then
+  begin
+    if Options.Layout = tlTop then
+    begin
+      T.Bottom := T.Top + TextH;
+      P.Top := T.Bottom + CARD_PAD div 2;
+    end
+    else
+    begin
+      T.Top := T.Bottom - TextH;
+      P.Bottom := T.Top - CARD_PAD div 2;
+    end;
+  end;
+  Item := Items[Index];
+  CardColours(MainFrm.VTRoms, ColorToRGB(StyleColour(Color)), ColorToRGB(StyleColour(Font.Color)),
+              cdsSelected in State, Focused, CardBack, CardText);
+  DrawCardFrame(Canvas, R, P, CardBack, CardText);
+
+  //the picture (reading Picture loads it), made smaller if it doesn't fit
+  Pic := nil;
+  if Item.Picture <> nil then
+    Pic := Item.Picture.Graphic;
+  if (Pic <> nil) and (Pic.Width > 0) and (Pic.Height > 0) and
+     (P.Right > P.Left) and (P.Bottom > P.Top) then
+  begin
+    W := Pic.Width;
+    H := Pic.Height;
+    if W > P.Right - P.Left then
+    begin
+      H := MulDiv(H, P.Right - P.Left, W);
+      W := P.Right - P.Left;
+    end;
+    if H > P.Bottom - P.Top then
+    begin
+      W := MulDiv(W, P.Bottom - P.Top, H);
+      H := P.Bottom - P.Top;
+    end;
+    X := (P.Left + P.Right - W) div 2;
+    Y := (P.Top + P.Bottom - H) div 2;
+    if Pic is TIcon then  //TIcon can't be stretched
+      DrawIconEx(Canvas.Handle, X, Y, TIcon(Pic).Handle, W, H, 0, 0, DI_NORMAL)
+    else
+      Canvas.StretchDraw(Rect(X, Y, X + W, Y + H), Pic);
+  end;
+
+  if Options.ShowCaptions then
+  begin
+    S := Item.Caption;
+    if S = '' then
+      S := ExtractFileName(Item.FileName);
+    Canvas.Font := Font;
+    Canvas.Font.Color := CardText;
+    Canvas.Font.Style := [fsBold];
+    Canvas.Brush.Style := bsClear;
+    DrawText(Canvas.Handle, PChar(S), Length(S), T,
+             DT_SINGLELINE or DT_END_ELLIPSIS or DT_NOPREFIX or DT_LEFT or DT_VCENTER);
+    Canvas.Brush.Style := bsSolid;
+  end;
+end;
+
 Procedure TtabThumbBrowser.AddFilesToThumbnails(FileList : TStrings; Opt : TJTabThumbNailOpt);
 var
-  i : Integer;
+  i, Gap : Integer;
   NewImg : TjvPictureItem;
   MyBmp : TBitmap;
   ImgStream : TMemoryStream;
@@ -153,11 +265,21 @@ begin
 
       //configure the thumbnail viewer.
       jvThumb.FCentre := True;  //thumbnails in the middle of the panel
-      jvThumb.Options.Height := Opt.Height;
       jvThumb.Options.Width := Opt.Width;
       jvThumb.Options.ShowCaptions := Opt.ShowCaption;
       jvThumb.Options.HorzSpacing := Opt.HorizontalGap;
-      jvThumb.Options.VertSpacing := Opt.VerticalGap;
+      //JVCL starts half a VertSpacing below the top and scrolls that away with the
+      //thumbnails: twice CARD_GAP makes it the space above the first row.  The
+      //rows lie Height + VertSpacing (and the name) apart, so Height is set to
+      //what gives the gap between the cards; DrawItem draws them in their size.
+      Gap := 2 * Opt.VerticalGap;
+      if Gap < CARD_GAP then
+        Gap := CARD_GAP;
+      jvThumb.FPicHeight := Opt.Height;
+      jvThumb.Options.VertSpacing := 2 * CARD_GAP;
+      jvThumb.Options.Height := Opt.Height + Gap - 2 * CARD_GAP;
+      jvThumb.Options.LazyRead := False;  //DrawItem itself leaves out those out of sight
+      jvThumb.VertScrollBar.Margin := CARD_GAP;  //arrow keys back to the first row: its space too
       if Opt.CaptionOnTop then
         jvThumb.Options.Layout := tlTop
       else

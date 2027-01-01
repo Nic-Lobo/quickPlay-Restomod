@@ -101,6 +101,8 @@ type
     cmbMediaReadable : TComboBox;
     //scrolling the ROM list: 0 show every image, 1 skip slow images
     cmbMediaScroll : TComboBox;
+    //cards (Card View, thumbnails): lighter area behind the picture
+    chkCardPicArea : TCheckBox;
     //VCL style (dark mode), item 0 = normal Windows look
     cmbStyle : TComboBox;
     //Media Panel page: image behind the text fields (made at run time)
@@ -622,6 +624,14 @@ begin
     'Show every image|Skip slow images',
     GrpMediaIcons.Left + 9, cmbMediaReadable.Top + cmbMediaReadable.Height + 10,
     cmbMediaReadable.Left, cmbMediaReadable.Width, 1);
+
+  chkCardPicArea := TCheckBox.Create(Self);
+  chkCardPicArea.Parent := TabMediaPanel;
+  chkCardPicArea.Caption := 'Cards: lighter area behind the picture';
+  chkCardPicArea.Hint := 'Card View and thumbnails. Off: the whole card has one colour.';
+  chkCardPicArea.ShowHint := True;
+  chkCardPicArea.SetBounds(GrpMediaIcons.Left + 9, cmbMediaScroll.Top + cmbMediaScroll.Height + 12,
+                           GrpMediaIcons.Width - 9, 22);
 end;
 
 {-----------------------------------------------------------------------------}
@@ -777,6 +787,7 @@ begin
   chkMediaClassicTextClick(nil);
   cmbMediaReadable.ItemIndex := MainFrm.Settings.MediaReadableText;
   cmbMediaScroll.ItemIndex := MainFrm.Settings.MediaScrollImages;
+  chkCardPicArea.Checked := MainFrm.Settings.CardPicArea;
   colMediaTextBack.OnChange := colMediaTextBackChange;
 end;
 
@@ -826,6 +837,7 @@ begin
     MainFrm.Settings.MediaReadableText := cmbMediaReadable.ItemIndex;
   if cmbMediaScroll.ItemIndex >= 0 then
     MainFrm.Settings.MediaScrollImages := cmbMediaScroll.ItemIndex;
+  MainFrm.Settings.CardPicArea := chkCardPicArea.Checked;
 
   aFont := MainFrm.Settings.MediaTextFont;
   aFont.Name := lblMediaFontName.Caption;
@@ -865,6 +877,7 @@ begin
   chkMediaClassicTextClick(nil);
   cmbMediaReadable.ItemIndex := 1;
   cmbMediaScroll.ItemIndex := 1;
+  chkCardPicArea.Checked := True;
   aFont := TFont.Create;
   try
     aFont.Name := 'Tahoma';

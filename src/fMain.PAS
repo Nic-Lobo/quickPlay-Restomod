@@ -4981,6 +4981,7 @@ begin
   SetupToolSidebar();
 
   //Card View: the games as cards (View -> Card View, Ctrl+K), see uCardView
+  CardPicArea := Settings.CardPicArea;
   _CardView := TQPCardView.CreateFor(VTRoms, Settings.Paths.CfgDir, Settings.AllowWrite);
   _CardView.OnRun := CardViewRun;
   _CardView.OnPopup := CardViewPopup;
@@ -7724,6 +7725,16 @@ begin
         ChangeLayout();
 
       SetVTWallpapers();
+
+      if CardPicArea <> Settings.CardPicArea then
+      begin
+        CardPicArea := Settings.CardPicArea;
+        //the pictures of the Card View are kept with that colour behind them
+        if _CardView <> nil then
+          _CardView.RefreshImages;
+        //the thumbnails
+        RedrawWindow(pgMediaPanel.Handle, nil, 0, RDW_INVALIDATE or RDW_ALLCHILDREN);
+      end;
 
     end;
   finally

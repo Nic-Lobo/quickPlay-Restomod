@@ -226,6 +226,18 @@ type
     property OnInfoKey : TNotifyEvent read FOnInfoKey write FOnInfoKey;
   end;
 
+var
+  //a lighter area behind the picture of a card (Appearance Options -> Media
+  //Panel); False: the whole card has one colour.  Set by fMain.
+  CardPicArea : Boolean = True;
+
+//the look of a card, also for the thumbnails of the media panel (ftabThumbBrowser):
+//its colours (selected: those of the ROM list VT) on a background Back with text Text
+procedure CardColours(VT : TVirtualStringTree; Back, Text : TColor; Selected, Focused : Boolean;
+                      out CardBack, CardText : TColor);
+//the empty card R with the place for the picture P
+procedure DrawCardFrame(Canvas : TCanvas; const R, P : TRect; CardBack, CardText : TColor);
+
 implementation
 
 uses Winapi.CommCtrl, System.IniFiles, System.SyncObjs, System.Generics.Defaults, System.StrUtils, System.Math,
@@ -262,6 +274,43 @@ begin
   Result := TColor(RGB((GetRValue(A) * (100 - Percent) + GetRValue(B) * Percent) div 100,
                 (GetGValue(A) * (100 - Percent) + GetGValue(B) * Percent) div 100,
                 (GetBValue(A) * (100 - Percent) + GetBValue(B) * Percent) div 100));
+end;
+
+procedure CardColours(VT : TVirtualStringTree; Back, Text : TColor; Selected, Focused : Boolean;
+                      out CardBack, CardText : TColor);
+begin
+  if Selected then
+  begin
+    if Focused then
+    begin
+      CardBack := ListColour(VT.Colors.FocusedSelectionColor);
+      CardText := ListColour(VT.Colors.SelectionTextColor);
+    end
+    else
+    begin
+      CardBack := ListColour(VT.Colors.UnfocusedSelectionColor);
+      CardText := ListColour(VT.Colors.UnfocusedColor);
+    end;
+  end
+  else
+  begin
+    CardBack := Mix(Back, Text, 7);
+    CardText := Text;
+  end;
+end;
+
+procedure DrawCardFrame(Canvas : TCanvas; const R, P : TRect; CardBack, CardText : TColor);
+begin
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := CardBack;
+  Canvas.Pen.Style := psSolid;
+  Canvas.Pen.Color := Mix(CardBack, CardText, 20);
+  Canvas.RoundRect(R.Left, R.Top, R.Right, R.Bottom, 8, 8);
+  if CardPicArea then
+  begin
+    Canvas.Brush.Color := Mix(CardBack, CardText, 12);
+    Canvas.FillRect(P);
+  end;
 end;
 
 //the settings had the names of the folders before: their media types, so the choice
@@ -1197,7 +1246,9 @@ var
 begin
   Back := ListColour(FVT.Color);
   Text := ListColour(FVT.Font.Color);
-  Result := Mix(Mix(Back, Text, 7), Text, 12);
+  Result := Mix(Back, Text, 7);
+  if CardPicArea then
+    Result := Mix(Result, Text, 12);
 end;
 
 //the last folder of a path, e.g. snaps
@@ -1613,7 +1664,7 @@ end;
 procedure TQPCardView.DrawCard(Index : Integer; const R : TRect);
 var
   ROM : TQPRom;
-  Back, Text, CardBack, CardText : TColor;
+  CardBack, CardText : TColor;
   P, T : TRect;
   S, Info1, Info2 : String;
   Item : TCardImage;
@@ -1621,39 +1672,12 @@ var
 const
   TEXT_FLAGS = DT_SINGLELINE or DT_END_ELLIPSIS or DT_NOPREFIX or DT_LEFT or DT_VCENTER;
 begin
-  Back := ListColour(FVT.Color);
-  Text := ListColour(FVT.Font.Color);
-  if Index = FSel then
-  begin
-    if Focused then
-    begin
-      CardBack := ListColour(FVT.Colors.FocusedSelectionColor);
-      CardText := ListColour(FVT.Colors.SelectionTextColor);
-    end
-    else
-    begin
-      CardBack := ListColour(FVT.Colors.UnfocusedSelectionColor);
-      CardText := ListColour(FVT.Colors.UnfocusedColor);
-    end;
-  end
-  else
-  begin
-    CardBack := Mix(Back, Text, 7);
-    CardText := Text;
-  end;
-
-  //the card
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Brush.Color := CardBack;
-  Canvas.Pen.Style := psSolid;
-  Canvas.Pen.Color := Mix(CardBack, CardText, 20);
-  Canvas.RoundRect(R.Left, R.Top, R.Right, R.Bottom, 8, 8);
-
-  //the picture: from the cache, else the place for it stays empty until the
-  //loader brings it
+  //the card; the picture comes from the cache, else the place for it stays empty
+  //until the loader brings it
+  CardColours(FVT, ListColour(FVT.Color), ListColour(FVT.Font.Color), Index = FSel, Focused,
+              CardBack, CardText);
   P := Rect(R.Left + PAD, R.Top + PAD, R.Right - PAD, R.Top + PAD + FPicH);
-  Canvas.Brush.Color := Mix(CardBack, CardText, 12);
-  Canvas.FillRect(P);
+  DrawCardFrame(Canvas, R, P, CardBack, CardText);
 
   ROM := TQPRom(GetObject(FVT, FItems[Index]));
   if ROM = nil then
