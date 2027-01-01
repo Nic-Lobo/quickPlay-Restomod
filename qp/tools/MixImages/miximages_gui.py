@@ -4,7 +4,7 @@
 miximages_gui.py - layout editor for the MixImages tool of QuickPlay
 
 Shows the mix image of a game of the current system and lets you move and
-resize the screenshot frame, the box and the cartridge with the mouse. All
+resize the screenshot frame, box, cartridge and marquee with the mouse. All
 other options of miximages.py are check boxes and fields. Layouts are saved
 in miximages.ini: per system, as default for all systems, or as named presets.
 "Generate all" then creates the mix images of the whole media folder.
@@ -51,8 +51,16 @@ import miximages as mx
 TITLE = "MixImages Layout Editor"
 
 # element -> overlay colour
-ELEMENT_COLORS = {"screen": "#d98a00", "box": "#1f9e1f", "cart": "#0a7fd0"}
-ELEMENT_NAMES = {"screen": "Screenshot frame", "box": "Box", "cart": "Cartridge"}
+ELEMENT_COLORS = {"screen": "#d98a00", "box": "#1f9e1f", "cart": "#0a7fd0",
+                  "marquee": "#b03ac0"}
+ELEMENT_NAMES = {"screen": "Screenshot frame", "box": "Box", "cart": "Cartridge",
+                 "marquee": "Marquee"}
+
+# choice -> keep_aspect_h, keep_aspect_v
+FIT_CHOICES = {"Keep aspect": (True, True), "Stretch width": (True, False),
+               "Stretch height": (False, True), "Stretch all": (False, False)}
+
+OUTLINE_CHOICES = {"Off": "off", "Dark marquees only": "dark", "All": "all"}
 
 PREVIEW_BACKGROUND = "#e1e1e1"
 
@@ -78,7 +86,14 @@ def element_key(element: str, box_key: str, cart_key: str) -> str:
     """Layout key of the rectangle an element uses."""
     if element == "screen":
         return "frame"
+    if element == "marquee":
+        return "marquee_area"
     return box_key if element == "box" else cart_key
+
+
+def visible_elements(layout: dict) -> list:
+    """The elements in drawing order, the marquee only if it is switched on."""
+    return [e for e in layout["order"] if e != "marquee" or layout["marquee"]]
 
 
 def handle_points(rect) -> dict:
@@ -114,7 +129,7 @@ def hit_test(layout: dict, box_key: str, cart_key: str, selected, x: float, y: f
         for name, (hx, hy) in handle_points(rect).items():
             if abs(x - hx) <= handle_radius and abs(y - hy) <= handle_radius:
                 return selected, name
-    for element in reversed(layout["order"]):
+    for element in reversed(visible_elements(layout)):
         x1, y1, x2, y2 = layout[element_key(element, box_key, cart_key)]
         if x1 <= x <= x2 and y1 <= y <= y2:
             return element, "move"
@@ -145,6 +160,14 @@ def reduce_for_preview(image):
     return reduced
 
 
+def set_enabled(parent, enabled: bool) -> None:
+    """Switches all controls in a frame on or off."""
+    for child in parent.winfo_children():
+        set_enabled(child, enabled)
+        if isinstance(child, ttk.Widget):
+            child.state(["!disabled" if enabled else "disabled"])
+
+
 # ------------------------------------------------------------
 # The window
 # ------------------------------------------------------------
@@ -167,7 +190,7 @@ class EditorApp:
         self.photo = None
         self.render_job = None
         self.updating = False      # True while widgets are filled from the layout
-        self.image_cache = {}      # game key -> (snap, box, cart, frame colour)
+        self.image_cache = {}      # game key -> (images of media.paths, frame colour)
         self.spine_cache = {}
         self.game_keys = []
         self.current_key = None
@@ -176,6 +199,7 @@ class EditorApp:
         self.messages = queue.Queue()
 
         self.vars = {}             # layout key (or (key, index)) -> tk variable
+        self.fit_vars = {}         # (keep_aspect_h key, _v key) -> tk variable
         self.rect_vars = []
 
         self.build_ui()
@@ -230,7 +254,7 @@ class EditorApp:
         ttk.Button(game, text=">", width=3, command=lambda: self.step_game(1)).grid(
             row=0, column=2)
         self.only_with_var = tk.BooleanVar(value=True)
-        ttk.Checkbutton(game, text="Only games with box or cartridge",
+        ttk.Checkbutton(game, text="Only games with box, cartridge or marquee",
                         variable=self.only_with_var, command=self.fill_game_list).grid(
             row=1, column=0, columnspan=3, sticky="w", pady=(4, 0))
         self.used_label = ttk.Label(game, text="Uses: -", foreground="#555555")
@@ -240,25 +264,22 @@ class EditorApp:
         notebook.grid(row=1, column=0, sticky="nsew", pady=8)
         notebook.add(self.build_layout_tab(notebook), text="Layout")
         notebook.add(self.build_options_tab(notebook), text="Options")
-        notebook.add(self.build_cd_shadow_tab(notebook), text="Covers & shadow")
-        notebook.add(self.build_advanced_tab(notebook), text="Advanced")
+        notebook.add(self.build_landscape_tab(notebook), text="Landscape boxes")
 
         # saving
         save = ttk.LabelFrame(side, text="Save layout", padding=6)
         save.grid(row=2, column=0, sticky="ew")
         save.columnconfigure(0, weight=1)
         save.columnconfigure(1, weight=1)
-        self.layout_label = ttk.Label(save, text="", wraplength=230)
-        self.layout_label.grid(row=0, column=0, sticky="w")
-        ttk.Button(save, text="Change system...", command=self.change_system).grid(
-            row=0, column=1, sticky="e")
+        self.layout_label = ttk.Label(save, text="", wraplength=320)
+        self.layout_label.grid(row=0, column=0, columnspan=2, sticky="w")
         ttk.Button(save, text="Save for this system", command=self.save_system).grid(
             row=1, column=0, sticky="ew", padx=(0, 2), pady=2)
         ttk.Button(save, text="Save as default", command=self.save_default).grid(
             row=1, column=1, sticky="ew", padx=(2, 0), pady=2)
         ttk.Button(save, text="Undo changes", command=self.undo_changes).grid(
             row=2, column=0, sticky="ew", padx=(0, 2), pady=2)
-        self.use_default_button = ttk.Button(save, text="Use default",
+        self.use_default_button = ttk.Button(save, text="Delete system layout",
                                              command=self.use_default)
         self.use_default_button.grid(row=2, column=1, sticky="ew", padx=(2, 0), pady=2)
         presets = ttk.Frame(save)
@@ -267,14 +288,16 @@ class EditorApp:
         ttk.Label(presets, text="Preset").grid(row=0, column=0, sticky="w")
         self.preset_var = tk.StringVar()
         self.preset_combo = ttk.Combobox(presets, textvariable=self.preset_var,
-                                         state="readonly", width=16)
+                                         state="readonly", width=16, height=20)
         self.preset_combo.grid(row=0, column=1, columnspan=3, sticky="ew", padx=(4, 0))
         ttk.Button(presets, text="Load", command=self.load_preset).grid(
             row=1, column=1, sticky="ew", padx=(4, 2), pady=(2, 0))
         ttk.Button(presets, text="Save as...", command=self.save_preset).grid(
             row=1, column=2, sticky="ew", padx=2, pady=(2, 0))
-        ttk.Button(presets, text="Delete", command=self.delete_preset).grid(
-            row=1, column=3, sticky="ew", padx=(2, 0), pady=(2, 0))
+        self.delete_preset_button = ttk.Button(presets, text="Delete",
+                                               command=self.delete_preset)
+        self.delete_preset_button.grid(row=1, column=3, sticky="ew", padx=(2, 0), pady=(2, 0))
+        self.preset_var.trace_add("write", lambda *a: self.update_preset_button())
         self.fill_presets()
 
         # generating
@@ -320,25 +343,51 @@ class EditorApp:
 
     def add_check(self, parent, row, label, key, columnspan=2):
         var = tk.BooleanVar()
-        ttk.Checkbutton(parent, text=label, variable=var).grid(
-            row=row, column=0, columnspan=columnspan, sticky="w", pady=1)
+        check = ttk.Checkbutton(parent, text=label, variable=var)
+        check.grid(row=row, column=0, columnspan=columnspan, sticky="w", pady=1)
         self.vars[key] = var
         var.trace_add("write", lambda *a, k=key: self.on_var_changed(k))
+        return check
+
+    def add_choice(self, parent, row, label, key_h, key_v) -> None:
+        """Drop-down list for a pair of keep_aspect_h/_v."""
+        ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", pady=1)
+        var = tk.StringVar()
+        combo = ttk.Combobox(parent, textvariable=var, state="readonly", width=14,
+                             values=list(FIT_CHOICES))
+        combo.grid(row=row, column=1, sticky="w", padx=4, pady=1)
+        self.fit_vars[(key_h, key_v)] = var
+
+        def changed(_event=None):
+            self.layout[key_h], self.layout[key_v] = FIT_CHOICES[var.get()]
+            self.layout_changed()
+        combo.bind("<<ComboboxSelected>>", changed)
 
     def build_layout_tab(self, parent) -> ttk.Frame:
         tab = ttk.Frame(parent, padding=8)
+        elements = ttk.Frame(tab)
+        elements.grid(row=0, column=0, columnspan=4, sticky="w")
         self.sel_var = tk.StringVar(value=self.selected)
+        self.radios = {}
         for row, element in enumerate(mx.ELEMENTS):
-            ttk.Radiobutton(tab, text=ELEMENT_NAMES[element], value=element,
-                            variable=self.sel_var,
-                            command=lambda: self.select(self.sel_var.get())).grid(
-                row=row, column=0, columnspan=4, sticky="w")
+            radio = ttk.Radiobutton(elements, text=ELEMENT_NAMES[element], value=element,
+                                    variable=self.sel_var,
+                                    command=lambda: self.select(self.sel_var.get()))
+            radio.grid(row=row, column=0, sticky="w", padx=(0, 16))
+            self.radios[element] = radio
+        for element, text, key in (("box", "use 3D box (if there is one)", "box_3d"),
+                                   ("marquee", "show", "marquee")):
+            line = ttk.Frame(elements)
+            line.grid(row=mx.ELEMENTS.index(element), column=1, sticky="w")
+            check = self.add_check(line, 0, text, key)
+            if not mx.FOLDERS[key]:
+                check.config(text="no folder set for " + mx.MEDIA_TYPES[key], state="disabled")
 
         self.area_label = ttk.Label(tab, text="", foreground="#555555", wraplength=300)
-        self.area_label.grid(row=3, column=0, columnspan=4, sticky="w", pady=(4, 4))
+        self.area_label.grid(row=4, column=0, columnspan=4, sticky="w", pady=(4, 4))
 
         for index, name in enumerate(("X1", "Y1", "X2", "Y2")):
-            row, column = 4 + index // 2, (index % 2) * 2
+            row, column = 5 + index // 2, (index % 2) * 2
             ttk.Label(tab, text=name).grid(row=row, column=column, sticky="w")
             var = tk.StringVar()
             ttk.Spinbox(tab, from_=-2000, to=4000, increment=1, textvariable=var,
@@ -346,10 +395,10 @@ class EditorApp:
             var.trace_add("write", lambda *a: self.on_rect_changed())
             self.rect_vars.append(var)
         self.size_label = ttk.Label(tab, text="")
-        self.size_label.grid(row=6, column=0, columnspan=4, sticky="w")
+        self.size_label.grid(row=7, column=0, columnspan=4, sticky="w")
 
         order = ttk.LabelFrame(tab, text="Drawing order", padding=4)
-        order.grid(row=7, column=0, columnspan=4, sticky="ew", pady=(8, 0))
+        order.grid(row=8, column=0, columnspan=4, sticky="ew", pady=(8, 0))
         for column in range(4):
             order.columnconfigure(column, weight=1)
         for column, (text, step) in enumerate((("To front", 9), ("Forward", 1),
@@ -361,89 +410,83 @@ class EditorApp:
 
         ttk.Label(tab, wraplength=300, foreground="#555555", justify="left", text=(
             "Drag to move, drag a handle to resize. Arrow keys: 1 px "
-            "(Shift: 10 px), Ctrl+arrow keys: size. Images sit centred at the "
-            "bottom of their area.")).grid(row=8, column=0, columnspan=4, sticky="w",
-                                           pady=(8, 0))
+            "(Shift: 10 px), with Ctrl: size.")).grid(
+            row=9, column=0, columnspan=4, sticky="w", pady=(8, 0))
         return tab
 
     def build_options_tab(self, parent) -> ttk.Frame:
         tab = ttk.Frame(parent, padding=8)
-        self.add_check(tab, 0, "Rotate landscape boxes", "box_rotate")
-        ttk.Label(tab, text="Not rotated, they are landscape covers (see 'Covers & shadow').",
-                  foreground="#555555", wraplength=300).grid(
-            row=1, column=0, columnspan=2, sticky="w", padx=(20, 0))
-        self.add_check(tab, 2, "Rotate landscape cartridges", "cart_rotate")
-        ttk.Frame(tab).grid(row=3, column=0)
+        ttk.Label(tab, text="Screenshot").grid(row=0, column=0, columnspan=2, sticky="w")
+        self.add_check(tab, 1, "Keep aspect ratio", "keep_aspect_ratio")
+        self.add_number(tab, 2, "Frame border", "frame_border", 0, 200)
+        self.add_number(tab, 3, "Frame corner radius", "frame_radius", 0, 200)
 
         ttk.Separator(tab).grid(row=4, column=0, columnspan=2, sticky="ew", pady=6)
-        row = 5
-        for element, name in (("box", "Box"), ("cart", "Cartridge")):
-            ttk.Label(tab, text=f"{name}: keep aspect ratio").grid(
-                row=row, column=0, columnspan=2, sticky="w")
-            line = ttk.Frame(tab)
-            line.grid(row=row + 1, column=0, columnspan=2, sticky="w", padx=(12, 0))
-            for column, (text, suffix) in enumerate((("horizontally", "h"),
-                                                     ("vertically", "v"))):
-                key = f"{element}_keep_aspect_{suffix}"
-                var = tk.BooleanVar()
-                ttk.Checkbutton(line, text=text, variable=var).grid(
-                    row=0, column=column, sticky="w", padx=(0, 12))
-                self.vars[key] = var
-                var.trace_add("write", lambda *a, k=key: self.on_var_changed(k))
-            row += 2
-        ttk.Label(tab, wraplength=300, foreground="#555555", justify="left", text=(
-            "Both: fit into the area. Only horizontally: fill the width. "
-            "Only vertically: fill the height. None: stretch to the area. "
-            "The image never reaches out of its area. Landscape covers always "
-            "keep their format.")).grid(
-            row=row, column=0, columnspan=2, sticky="w")
+        ttk.Label(tab, text="Fit into the area").grid(row=5, column=0, columnspan=2, sticky="w")
+        self.add_choice(tab, 6, "Box", "box_keep_aspect_h", "box_keep_aspect_v")
+        self.add_choice(tab, 7, "Cartridge", "cart_keep_aspect_h", "cart_keep_aspect_v")
+        ttk.Label(tab, text="3D boxes and marquees always keep their aspect ratio.",
+                  foreground="#555555", wraplength=300).grid(
+            row=8, column=0, columnspan=2, sticky="w")
 
-        ttk.Separator(tab).grid(row=row + 1, column=0, columnspan=2, sticky="ew", pady=6)
-        self.add_check(tab, row + 2, "Keep aspect ratio of the screenshot", "keep_aspect_ratio")
-        self.add_number(tab, row + 3, "Frame border", "frame_border", 0, 200)
-        self.add_number(tab, row + 4, "Frame corner radius", "frame_radius", 0, 200)
+        ttk.Separator(tab).grid(row=10, column=0, columnspan=2, sticky="ew", pady=6)
+        ttk.Label(tab, text="Shadow of box, cartridge and marquee").grid(
+            row=11, column=0, columnspan=2, sticky="w")
+        self.add_number(tab, 12, "Offset right", ("shadow_offset", 0), -100, 100)
+        self.add_number(tab, 13, "Offset down", ("shadow_offset", 1), -100, 100)
+        self.add_number(tab, 14, "Blur", "shadow_blur", 0, 100)
+        self.add_number(tab, 15, "Opacity (0-255)", "shadow_opacity", 0, 255)
+
+        ttk.Separator(tab).grid(row=16, column=0, columnspan=2, sticky="ew", pady=6)
+        ttk.Label(tab, text="Marquee outline").grid(row=17, column=0, sticky="w", pady=1)
+        self.outline_var = tk.StringVar()
+        self.outline_combo = ttk.Combobox(tab, textvariable=self.outline_var, width=18,
+                                          state="readonly", values=list(OUTLINE_CHOICES))
+        self.outline_combo.grid(row=17, column=1, sticky="w", padx=4, pady=1)
+        self.outline_combo.bind("<<ComboboxSelected>>", self.on_outline_changed)
+        self.outline_spin = self.add_number(tab, 18, "Width", "marquee_outline_width", 1, 40)
         return tab
 
-    def build_cd_shadow_tab(self, parent) -> ttk.Frame:
+    def build_landscape_tab(self, parent) -> ttk.Frame:
+        """One frame inside the other: each is only active with the option above it."""
         tab = ttk.Frame(parent, padding=8)
-        ttk.Label(tab, text="Landscape covers (landscape boxes, not rotated)").grid(
-            row=0, column=0, columnspan=2, sticky="w")
-        self.add_check(tab, 1, "Remove scanned spines", "remove_spines")
-        self.add_check(tab, 2, "Keep aspect ratio of the cover", "cd_keep_aspect_ratio")
-        self.add_number(tab, 3, "Otherwise width/height", "cd_display_ratio",
-                        0.2, 4.0, 0.01, True)
-        ttk.Label(tab, wraplength=300, foreground="#555555", justify="left", text=(
-            "Overrides 'Box: keep aspect ratio' on the Options tab: a landscape "
-            "cover always fits into the box area in this format "
-            "(e.g. 1.00 = square).")).grid(row=4, column=0, columnspan=2, sticky="w")
+        self.add_check(tab, 0, "Special settings for landscape boxes", "landscape_boxes")
+        ttk.Label(tab, text="Off: landscape boxes are shown like the others.",
+                  foreground="#555555", wraplength=300).grid(row=1, column=0, sticky="w")
 
-        ttk.Separator(tab).grid(row=5, column=0, columnspan=2, sticky="ew", pady=6)
-        ttk.Label(tab, text="Shadow of box and cartridge").grid(
-            row=6, column=0, columnspan=2, sticky="w")
-        self.add_number(tab, 7, "Offset right", ("shadow_offset", 0), -100, 100)
-        self.add_number(tab, 8, "Offset down", ("shadow_offset", 1), -100, 100)
-        self.add_number(tab, 9, "Blur", "shadow_blur", 0, 100)
-        self.add_number(tab, 10, "Opacity (0-255)", "shadow_opacity", 0, 255)
-        return tab
+        self.landscape_frame = ttk.Frame(tab)
+        self.landscape_frame.grid(row=2, column=0, sticky="w", padx=(16, 0), pady=(6, 0))
+        self.rotate_var = tk.StringVar()
+        for row, (text, value) in enumerate((("Rotate to the left", "left"),
+                                             ("Rotate to the right", "right"),
+                                             ("Do not rotate (2D boxes: covers, e.g. CD)", ""))):
+            ttk.Radiobutton(self.landscape_frame, text=text, value=value,
+                            variable=self.rotate_var, command=self.on_rotate_changed).grid(
+                row=row, column=0, sticky="w", pady=1)
 
-    def build_advanced_tab(self, parent) -> ttk.Frame:
-        tab = ttk.Frame(parent, padding=8)
-        ttk.Label(tab, text="Spine detection (landscape covers)").grid(
-            row=0, column=0, columnspan=2, sticky="w")
-        self.add_number(tab, 1, "Cover ratio without spines", "cd_cover_ratio",
+        self.cover_frame = ttk.Frame(self.landscape_frame)
+        self.cover_frame.grid(row=3, column=0, sticky="w", padx=(16, 0))
+        self.add_check(self.cover_frame, 0, "Keep aspect ratio of the cover",
+                       "cd_keep_aspect_ratio")
+        self.ratio_spin = self.add_number(self.cover_frame, 1, "Otherwise width/height",
+                                          "cd_display_ratio", 0.2, 4.0, 0.01, True)
+        self.add_check(self.cover_frame, 2, "Remove scanned spines", "remove_spines")
+
+        self.spine_frame = ttk.Frame(self.cover_frame)
+        self.spine_frame.grid(row=3, column=0, columnspan=2, sticky="w", padx=(16, 0))
+        self.add_number(self.spine_frame, 0, "Cover ratio without spines", "cd_cover_ratio",
                         0.5, 3.0, 0.01, True)
-        self.add_number(tab, 2, "Ratio tolerance", "spine_ratio_tolerance",
+        self.add_number(self.spine_frame, 1, "Ratio tolerance", "spine_ratio_tolerance",
                         0.0, 0.5, 0.01, True)
-        self.add_number(tab, 3, "Search width (share)", "spine_search_width",
+        self.add_number(self.spine_frame, 2, "Search width (share)", "spine_search_width",
                         0.01, 0.4, 0.01, True)
-        self.add_number(tab, 4, "Edge strength (0-255)", "spine_edge_min", 1, 255)
-        self.add_number(tab, 5, "Line length (share)", "spine_line_min",
+        self.add_number(self.spine_frame, 3, "Edge strength (0-255)", "spine_edge_min", 1, 255)
+        self.add_number(self.spine_frame, 4, "Line length (share)", "spine_line_min",
                         0.1, 1.0, 0.05, True)
-        ttk.Label(tab, wraplength=300, foreground="#555555", justify="left", text=(
-            "The cover ratio is the real format of a scan without spines "
-            "(Mega-CD: 1.18). It is only used to find the spines - to make the "
-            "covers narrower, use 'Squeeze to width/height' on the Options tab.")
-                  ).grid(row=6, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        ttk.Label(self.spine_frame, wraplength=250, foreground="#555555", justify="left", text=(
+            "The cover ratio is the real format of a scan without spines (Mega-CD: 1.18). "
+            "It is only used to find the spines.")).grid(
+            row=5, column=0, columnspan=2, sticky="w")
         return tab
 
     # --- games ---
@@ -451,7 +494,7 @@ class EditorApp:
     def fill_game_list(self) -> None:
         keys = self.media.keys()
         if self.only_with_var.get():
-            with_media = [k for k in keys if k in self.media.boxes or k in self.media.carts]
+            with_media = [k for k in keys if any(self.media.paths(k)[1:])]
             if with_media:
                 keys = with_media
         self.game_keys = keys
@@ -485,11 +528,10 @@ class EditorApp:
     def game_images(self, key):
         if key in self.image_cache:
             return self.image_cache[key]
-        snap_path, box_path, cart_path = self.media.paths(key)
+        snap_path, *other_paths = self.media.paths(key)
         snap = mx.load_image(snap_path)
-        box = reduce_for_preview(mx.load_image(box_path))
-        cart = reduce_for_preview(mx.load_image(cart_path))
-        images = (snap, box, cart, mx.derive_frame_color(snap))
+        others = [reduce_for_preview(mx.load_image(path)) for path in other_paths]
+        images = (snap, *others, mx.derive_frame_color(snap))
         if len(self.image_cache) >= CACHE_GAMES:
             self.image_cache.pop(next(iter(self.image_cache)))
         self.image_cache[key] = images
@@ -521,9 +563,11 @@ class EditorApp:
         labels = []
         if self.current_key is not None:
             try:
-                snap, box, cart, frame_color = self.game_images(self.current_key)
+                snap, box, box_3d, cart, marquee, frame_color = self.game_images(
+                    self.current_key)
                 result = mx.render(snap, box, cart, self.layout, self.scale,
-                                   self.spine_cache, self.current_key, frame_color)
+                                   self.spine_cache, self.current_key, frame_color,
+                                   box_3d, marquee)
                 keys_changed = (self.box_key, self.cart_key) != (result["box_key"],
                                                                   result["cart_key"])
                 self.box_key, self.cart_key = result["box_key"], result["cart_key"]
@@ -554,7 +598,7 @@ class EditorApp:
 
     def draw_overlays(self) -> None:
         self.canvas.delete("overlay")
-        for element in self.layout["order"]:
+        for element in visible_elements(self.layout):
             rect = self.layout[element_key(element, self.box_key, self.cart_key)]
             x1, y1 = self.to_screen(rect[0], rect[1])
             x2, y2 = self.to_screen(rect[2], rect[3])
@@ -578,6 +622,7 @@ class EditorApp:
             "frame": "Screenshot frame (the screenshot sits 'frame border' px inside).",
             "box_area": "Box area (the same for every game).",
             "cart_area": "Cartridge area (the same for every game).",
+            "marquee_area": "Marquee area (the same for every game).",
         }
         self.area_label.config(text=texts.get(key, key))
 
@@ -700,8 +745,41 @@ class EditorApp:
                 self.layout[key] = mx.parse_value(key, mx.format_value(raw))
         except (ValueError, tk.TclError):
             return  # still typing
+        self.layout_changed()
+
+    def on_rotate_changed(self) -> None:
+        value = self.rotate_var.get()
+        self.layout["box_rotate"] = bool(value)
+        if value:
+            self.layout["box_rotate_right"] = value == "right"
+        self.layout_changed()
+
+    def on_outline_changed(self, _event=None) -> None:
+        self.layout["marquee_outline"] = OUTLINE_CHOICES[self.outline_var.get()]
+        self.layout_changed()
+
+    def layout_changed(self) -> None:
+        self.update_states()
         self.update_status()
         self.schedule_render()
+
+    def update_states(self) -> None:
+        """Only settings that have an effect can be used."""
+        layout = self.layout
+        landscape = layout["landscape_boxes"]
+        cover = landscape and not layout["box_rotate"]
+        set_enabled(self.landscape_frame, landscape)
+        set_enabled(self.cover_frame, cover)
+        set_enabled(self.spine_frame, cover and layout["remove_spines"])
+        self.ratio_spin.config(
+            state="normal" if cover and not layout["cd_keep_aspect_ratio"] else "disabled")
+        self.outline_combo.config(state="readonly" if layout["marquee"] else "disabled")
+        self.outline_spin.config(
+            state="normal" if layout["marquee"] and layout["marquee_outline"] != "off"
+            else "disabled")
+        self.radios["marquee"].config(state="normal" if layout["marquee"] else "disabled")
+        if self.selected == "marquee" and not layout["marquee"]:
+            self.select("box")
 
     def load_widgets(self) -> None:
         """Fills all fields from self.layout."""
@@ -719,6 +797,14 @@ class EditorApp:
                     var.set(str(self.layout[key]))
         finally:
             self.updating = False
+        for (key_h, key_v), var in self.fit_vars.items():
+            fit = (self.layout[key_h], self.layout[key_v])
+            var.set(next(name for name, value in FIT_CHOICES.items() if value == fit))
+        self.outline_var.set(next(name for name, value in OUTLINE_CHOICES.items()
+                                  if value == self.layout["marquee_outline"]))
+        self.rotate_var.set("" if not self.layout["box_rotate"] else
+                            "right" if self.layout["box_rotate_right"] else "left")
+        self.update_states()
         self.fill_rect_vars()
         self.schedule_render(0)
 
@@ -739,7 +825,7 @@ class EditorApp:
             text=f"{self.system}: {source}" + ("  (changed, not saved)" if dirty else ""))
         self.root.title(f"{TITLE} - {self.system}" + (" *" if dirty else ""))
         self.order_label.config(
-            text="Back to front: " + ", ".join(ELEMENT_NAMES[e] for e in self.layout["order"]))
+            text="Back to front: " + ", ".join(ELEMENT_NAMES[e] for e in visible_elements(self.layout)))
         self.use_default_button.config(
             state="normal" if self.store.has_system(self.system) else "disabled")
 
@@ -756,6 +842,7 @@ class EditorApp:
             return False
         self.source = "system"
         self.saved_layout = dict(self.layout)
+        self.fill_presets()
         self.update_status()
         self.set_info(f"Layout saved for {self.system}.")
         return True
@@ -791,6 +878,7 @@ class EditorApp:
             return
         self.layout, self.source = self.store.layout_for_system(self.system)
         self.saved_layout = dict(self.layout)
+        self.fill_presets()
         self.load_widgets()
         self.update_status()
         self.set_info(f"{self.system} uses the default layout now.")
@@ -808,21 +896,6 @@ class EditorApp:
             return self.save_system()
         return True
 
-    def change_system(self) -> None:
-        name = simpledialog.askstring(
-            TITLE, "QuickPlay system name for this media folder\n"
-                   "(chooses which layout is loaded and saved):",
-            initialvalue=self.system, parent=self.root)
-        if not name or name.strip() == self.system:
-            return
-        if not self.ask_save_changes():
-            return
-        self.system = name.strip()
-        self.layout, self.source = self.store.layout_for_system(self.system)
-        self.saved_layout = dict(self.layout)
-        self.load_widgets()
-        self.update_status()
-
     # --- presets ---
 
     def fill_presets(self) -> None:
@@ -830,6 +903,11 @@ class EditorApp:
         self.preset_combo["values"] = names
         if self.preset_var.get() not in names:
             self.preset_var.set(names[0] if names else "")
+
+    def update_preset_button(self) -> None:
+        name = self.preset_var.get()
+        self.delete_preset_button.config(
+            state="disabled" if not name or mx.is_fixed_preset(name) else "normal")
 
     def load_preset(self) -> None:
         name = self.preset_var.get()
@@ -839,11 +917,15 @@ class EditorApp:
         self.set_info(f"Preset '{name}' loaded - save it for the system to keep it.")
 
     def save_preset(self) -> None:
-        name = simpledialog.askstring(TITLE, "Name of the preset:",
-                                      initialvalue=self.preset_var.get(), parent=self.root)
+        name = self.preset_var.get()
+        name = simpledialog.askstring(TITLE, "Name of the preset:", parent=self.root,
+                                      initialvalue="" if mx.is_fixed_preset(name) else name)
         if not name or not name.strip():
             return
         name = name.strip().replace("[", "(").replace("]", ")")
+        if mx.is_fixed_preset(name):
+            messagebox.showinfo(TITLE, f"'{name}' is a fixed preset. Please use another name.")
+            return
         if name in self.store.preset_names() and not messagebox.askyesno(
                 TITLE, f"Overwrite the preset '{name}'?"):
             return

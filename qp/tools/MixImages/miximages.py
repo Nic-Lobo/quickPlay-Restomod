@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-miximages.py - mix images for QuickPlay (snap + box + cart in one picture)
+miximages.py - mix images for QuickPlay (snap, box, cart and marquee in one picture)
 
 Creates a uniform 1280x960 game view from images with the same name in
-the folders for screenshots, boxes and cartridges and saves it in the folder for
+the folders for screenshots, boxes, cartridges and marquees and saves it in the folder for
 mix images next to them (existing files are overwritten). This file is the shared core of the layout editor
 (miximages_gui.py) and can also be run on its own without a window.
 
@@ -19,27 +19,35 @@ file the built-in default below is used.
 
 What the layout does:
   * Box and cartridge always use the same areas (box_area / cart_area).
-  * Landscape boxes are rotated 90 degrees counter-clockwise (box_rotate),
-    landscape cartridges only with cart_rotate. Original files stay unchanged.
-  * Landscape boxes that are not rotated are treated as covers (e.g. CD):
+  * Original files stay unchanged.
+  * Landscape boxes are shown like the others. Only with landscape_boxes there
+    are special settings for them: they (2D and 3D) are rotated by 90 degrees
+    with box_rotate, to the right with box_rotate_right, else to the left.
+    2D boxes that are not rotated are treated as covers (e.g. CD):
     scanned spines left/right are detected and cut off (remove_spines), and
     the cover can be brought to a fixed format (cd_keep_aspect_ratio /
     cd_display_ratio). This overrides box_keep_aspect_h/_v for these covers.
   * Small screenshots are enlarged pixel-sharp (nearest neighbour by an integer
     factor, then a minimal adjustment to the target size).
-  * Box and cartridge are both optional. If both are missing, only the
+  * box_3d uses the 3D box instead of the box, in the same area. Games without
+    a 3D box get the normal one. 3D boxes are never cut or squeezed.
+  * marquee shows the marquee (logo) of the game at the top right of marquee_area.
+    marquee_outline draws a line in the lightened colour of the frame around it,
+    so that dark marquees can be read.
+  * Box, cartridge and marquee are all optional. If all are missing, only the
     screenshot is copied.
 
-Version: 2026-12-20-mediafolders
+Version: 2027-01-01-outline
 
 Usage:
     python miximages.py "<media folder>" [--system "<QuickPlay system>"]
                         [--output "<folder name>"] [--ask]
     (<media folder> contains the folders for screenshots, boxes ...)
 
-Without --system the system name is taken from the folder
-(<MediaDir>\\<System>\\<Set> with MediaDir from ..\\paths.ini, otherwise the
-name of the folder above the media folder).
+--system is the system of the selected game (%SYSTEM% of QuickPlay).
+Without it the system is detected from the folder names (the folder above
+the media folder, then the media folder itself) with the rules of
+..\\Infoscraper_QP\\infoscraper_qp.py, the same as in the Multi-Directory Scan.
 
 Requires:
     pip install Pillow
@@ -47,14 +55,15 @@ Requires:
 
 from pathlib import Path
 import argparse
+import colorsys
 import configparser
 import math
 import sys
 from typing import Optional
 
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
-VERSION = "2026-12-20-mediafolders"
+VERSION = "2027-01-01-outline"
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 INI_FILE = SCRIPT_DIR / "miximages.ini"
@@ -63,11 +72,12 @@ PATHS_INI = SCRIPT_DIR.parent / "paths.ini"
 CANVAS_SIZE = (1280, 960)
 # folder names, filled by load_folders() ("" = not used), and their media types
 # in MediaFolders.ini
-FOLDERS = {"screen": "", "box": "", "cart": "", "output": ""}
-MEDIA_TYPES = {"screen": "ScreenShots", "box": "Box", "cart": "Cart", "output": "MixImages"}
+FOLDERS = {"screen": "", "box": "", "box_3d": "", "cart": "", "marquee": "", "output": ""}
+MEDIA_TYPES = {"screen": "ScreenShots", "box": "Box", "box_3d": "3DBoxes", "cart": "Cart",
+               "marquee": "Marquees", "output": "MixImages"}
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 
-ELEMENTS = ("screen", "box", "cart")
+ELEMENTS = ("screen", "box", "cart", "marquee")
 
 
 # ------------------------------------------------------------
@@ -76,24 +86,30 @@ ELEMENTS = ("screen", "box", "cart")
 
 DEFAULT_LAYOUT = {
     # drawing order, first = at the back
-    "order": ("screen", "box", "cart"),
+    "order": ("screen", "box", "cart", "marquee"),
 
     # screenshot frame (x1, y1, x2, y2); the screenshot sits frame_border px inside
-    "frame": (138, 0, 1280, 842),
-    "frame_border": 13,
+    "frame": (138, 68, 1222, 892),
+    "frame_border": 12,
     "frame_radius": 12,
     # True = keep the aspect ratio of the screenshot (borders in the frame colour)
     "keep_aspect_ratio": False,
 
-    # rotate landscape boxes / cartridges 90 degrees counter-clockwise;
-    # landscape boxes that are not rotated are treated as covers (see below)
-    "box_rotate": False,
-    "cart_rotate": False,
+    # 3D box instead of the box (games without a 3D box get the box); marquee
+    "box_3d": True,
+    "marquee": True,
+
+    # special settings for landscape boxes (False: shown like the others):
+    # rotate them by 90 degrees to the right (3D boxes: spine on the left) or to
+    # the left; 2D boxes that are not rotated are treated as covers (see below)
+    "landscape_boxes": False,
+    "box_rotate": True,
+    "box_rotate_right": True,
 
     # how box and cartridge are fitted into their area:
     #   both True            = keep the aspect ratio, fit completely into the area
-    #   only horizontally    = fill the area width, height follows the aspect ratio
-    #   only vertically      = fill the area height, width follows the aspect ratio
+    #   only horizontally    = the same, then stretch the width to the area
+    #   only vertically      = the same, then stretch the height to the area
     #   both False           = stretch to the area
     # The image never reaches out of its area: if the other side would be too
     # big, it is limited to the area (the image is squeezed in that direction).
@@ -103,11 +119,12 @@ DEFAULT_LAYOUT = {
     "cart_keep_aspect_v": True,
 
     # areas (x1, y1, x2, y2), the same for every game; images are scaled to
-    # fit, aligned at the bottom and centred horizontally
-    "box_area": (0, 390, 353, 918),
-    "cart_area": (280, 625, 532, 954),
+    # fit, aligned at the bottom and centred horizontally (marquee: top right)
+    "box_area": (0, 334, 316, 932),
+    "cart_area": (376, 692, 574, 932),
+    "marquee_area": (655, 2, 1255, 232),
 
-    # landscape covers (landscape boxes that are not rotated). These settings
+    # landscape covers (landscape_boxes without box_rotate). These settings
     # override box_keep_aspect_h/_v: the cover always keeps its format.
     "remove_spines": False,        # cut off scanned spines left/right
     "cd_keep_aspect_ratio": False, # False = bring to cd_display_ratio
@@ -121,15 +138,39 @@ DEFAULT_LAYOUT = {
     "spine_edge_min": 40,
     "spine_line_min": 0.55,
 
-    # shadow of box and cart
+    # outline of the marquee: off, dark (only dark marquees) or all
+    "marquee_outline": "dark",
+    "marquee_outline_width": 6,
+
+    # shadow of box, cart and marquee
     "shadow_offset": (6, 6),
     "shadow_blur": 5,
     "shadow_opacity": 120,
 }
 
+OUTLINES = ("off", "dark", "all")
+DARK_MARQUEE = 100  # brightness (0-255) that 80 % of a dark marquee do not reach
+BLACK_PART = 40     # brightness (0-255) of parts that are nearly black ...
+BLACK_SHARE = 0.025  # ... and their share of a marquee that is only partly dark
+
+# presets that are always there (they cannot be changed or deleted)
+BUILT_IN_PRESETS = {
+    "Standard 3D + marquee": {},
+    "Standard 2D": {
+        "box_3d": False, "marquee": False,
+        "frame": (138, 0, 1280, 842), "frame_border": 13,
+        "box_area": (0, 390, 353, 918), "cart_area": (280, 625, 532, 954),
+    },
+}
+
 DEFAULT_SECTION = "Default"
 SYSTEM_PREFIX = "System: "
 PRESET_PREFIX = "Preset: "
+
+
+def is_fixed_preset(name: str) -> bool:
+    """Built-in presets and layouts of systems cannot be changed or deleted as preset."""
+    return name in BUILT_IN_PRESETS or name.startswith(SYSTEM_PREFIX)
 
 
 # ------------------------------------------------------------
@@ -159,8 +200,10 @@ def parse_value(key: str, text: str):
         parts = [p.strip() for p in text.split(",") if p.strip()]
         if key == "order":
             names = tuple(p.lower() for p in parts)
+            if "marquee" not in names:  # older layouts
+                names += ("marquee",)
             if sorted(names) != sorted(ELEMENTS):
-                raise ValueError(f"order: needs screen, box and cart: {text}")
+                raise ValueError(f"order: needs screen, box, cart and marquee: {text}")
             return names
         if len(parts) != len(default):
             raise ValueError(f"{key}: needs {len(default)} numbers: {text}")
@@ -169,6 +212,8 @@ def parse_value(key: str, text: str):
         return int(round(float(text)))
     if isinstance(default, float):
         return float(text)
+    if key == "marquee_outline" and text.lower() not in OUTLINES:
+        raise ValueError(f"{key}: not {'/'.join(OUTLINES)}: {text}")
     return text.lower()
 
 
@@ -178,7 +223,7 @@ def normalize_layout(layout: dict) -> dict:
     for key, value in layout.items():
         if key in DEFAULT_LAYOUT:
             result[key] = value
-    for key in ("frame", "box_area", "cart_area"):
+    for key in ("frame", "box_area", "cart_area", "marquee_area"):
         x1, y1, x2, y2 = result[key]
         result[key] = (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
     return result
@@ -213,6 +258,16 @@ class LayoutStore:
                 layout[key] = parse_value(key, text)
             except ValueError as error:
                 self.warnings.append(f"[{section}] {error}")
+        # older layouts were made without 3D box and marquee: keep it that way
+        for key in ("box_3d", "marquee"):
+            if key not in raw:
+                layout[key] = False
+        if "marquee_outline" not in raw:
+            layout["marquee_outline"] = "off"
+        if "box_rotate_right" not in raw:  # 2D boxes were always rotated to the left
+            layout["box_rotate_right"] = layout.get("box_3d", False)
+        if "landscape_boxes" not in raw:  # the settings were always on
+            layout["landscape_boxes"] = True
         # older layouts: box_type = cd meant "never rotate" and had own areas
         # for landscape covers - these become the (only) box and cart areas
         if raw.get("box_type", "").strip().lower() == "cd":
@@ -240,10 +295,18 @@ class LayoutStore:
         return bool(system) and self.ini.has_section(SYSTEM_PREFIX + system)
 
     def preset_names(self) -> list:
-        return sorted((s[len(PRESET_PREFIX):] for s in self.ini.sections()
-                       if s.startswith(PRESET_PREFIX)), key=str.casefold)
+        """The fixed presets, the own ones and the layouts of all systems ('System: <name>')."""
+        systems = sorted((s for s in self.ini.sections() if s.startswith(SYSTEM_PREFIX)),
+                         key=str.casefold)
+        return list(BUILT_IN_PRESETS) + sorted((s[len(PRESET_PREFIX):] for s in self.ini.sections()
+                       if s.startswith(PRESET_PREFIX)
+                       and s[len(PRESET_PREFIX):] not in BUILT_IN_PRESETS), key=str.casefold) + systems
 
     def preset_layout(self, name: str) -> dict:
+        if name in BUILT_IN_PRESETS:
+            return normalize_layout(BUILT_IN_PRESETS[name])
+        if name.startswith(SYSTEM_PREFIX):
+            return self.layout_for_system(name[len(SYSTEM_PREFIX):])[0]
         base = self.default_layout()
         base.update(self._section_layout(PRESET_PREFIX + name))
         return normalize_layout(base)
@@ -360,13 +423,37 @@ def check_output_name(name: str) -> str:
     """'' if the name can be used for the output folder, else what is wrong with it."""
     if not name or name.strip() != name or name.endswith(".") or any(c in '\\/:*?"<>|' for c in name):
         return f"'{name}' is not a folder name."
-    if name.casefold() in [FOLDERS[e].casefold() for e in ELEMENTS]:
+    if name.casefold() in [FOLDERS[e].casefold() for e in FOLDERS if e != "output"]:
         return f"'{name}' is one of the source folders. Its images would be overwritten."
     return ""
 
 
+def detect_system(names: list) -> str:
+    """QuickPlay system of the first folder name that has one, else ''. Uses the common
+    system detection (detect_system in Infoscraper_QP\\infoscraper_qp.py)."""
+    media_ini = find_media_ini()
+    if media_ini is None:
+        return ""
+    folder = str(SCRIPT_DIR.parent / "Infoscraper_QP")
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    try:
+        import infoscraper_qp as sq
+    except ImportError:
+        return ""
+    qp = str(media_ini.parent.parent)
+    systems, aliases = sq.read_systems(qp), sq.read_aliases(qp)
+    mapping, _ = sq.read_mapping()
+    for name in names:
+        system = sq.detect_system(name, systems, mapping, aliases)
+        if system:
+            return system
+    return ""
+
+
 def guess_system(base_folder: Path, explicit: str = "") -> str:
-    """System name: given name, else <MediaDir>\\<System>\\..., else the folder above."""
+    """System name: given name, else detected from <System>\\<Set> or <System>, else the
+    name of the folder."""
     explicit = (explicit or "").strip()
     if explicit:
         return explicit
@@ -375,10 +462,13 @@ def guess_system(base_folder: Path, explicit: str = "") -> str:
         try:
             relative = base_folder.resolve().relative_to(media_dir.resolve())
             if relative.parts:
-                return relative.parts[0]
+                return detect_system(relative.parts[:2]) or relative.parts[0]
         except (ValueError, OSError):
             pass
     parent = base_folder.parent
+    system = detect_system([parent.name, base_folder.name])
+    if system:
+        return system
     return parent.name if parent != base_folder and parent.name else base_folder.name
 
 
@@ -394,13 +484,15 @@ def image_index(folder: Path) -> dict:
 
 
 class MediaSet:
-    """The screenshots, boxes and cartridges of one media folder."""
+    """The screenshots, boxes, cartridges and marquees of one media folder."""
 
     def __init__(self, base_folder: Path, output: str):
         self.base = Path(base_folder)
         self.snaps = self.images("screen")
         self.boxes = self.images("box")
+        self.boxes_3d = self.images("box_3d")
         self.carts = self.images("cart")
+        self.marquees = self.images("marquee")
         self.output = self.base / output
 
     def images(self, element: str) -> dict:
@@ -410,7 +502,9 @@ class MediaSet:
         return sorted(self.snaps)
 
     def paths(self, key: str):
-        return self.snaps.get(key), self.boxes.get(key), self.carts.get(key)
+        """(screenshot, box, 3D box, cartridge, marquee), None = no image."""
+        return (self.snaps.get(key), self.boxes.get(key), self.boxes_3d.get(key),
+                self.carts.get(key), self.marquees.get(key))
 
 
 def load_image(path: Optional[Path]) -> Optional[Image.Image]:
@@ -477,14 +571,18 @@ def crop_spines(image: Image.Image, layout: dict) -> Image.Image:
     return image.crop((left, 0, right, h))
 
 
+def rotate_box(box: Image.Image, layout: dict) -> Image.Image:
+    return box.rotate(-90 if layout["box_rotate_right"] else 90, expand=True)
+
+
 def prepare_box(box: Image.Image, layout: dict, spine_cache: Optional[dict] = None,
                 cache_key=None):
     """Returns (image, label, is_cover). is_cover: a landscape box that is not
     rotated - it keeps its (possibly squeezed) format when it is fitted."""
-    if box.width <= box.height:
+    if box.width <= box.height or not layout["landscape_boxes"]:
         return box, "box", False
     if layout["box_rotate"]:
-        return box.rotate(90, expand=True), "box, rotated", False
+        return rotate_box(box, layout), "box, rotated", False
 
     label = "landscape cover"
     result = box
@@ -510,10 +608,10 @@ def prepare_box(box: Image.Image, layout: dict, spine_cache: Optional[dict] = No
     return result, label, True
 
 
-def prepare_cart(cart: Image.Image, layout: dict):
-    if layout["cart_rotate"] and cart.width > cart.height:
-        return cart.rotate(90, expand=True), "cart, rotated"
-    return cart, "cart"
+def trim(image: Image.Image) -> Image.Image:
+    """Cut off transparent borders (3D boxes and marquees)."""
+    bounds = image.getchannel("A").getbbox()
+    return image.crop(bounds) if bounds else image
 
 
 # ------------------------------------------------------------
@@ -588,6 +686,45 @@ def derive_frame_color(screenshot: Image.Image) -> tuple:
     return (int(r * 0.78), int(g * 0.78), int(b * 0.78), 255)
 
 
+def lighten(color: tuple) -> tuple:
+    """A light version of a colour (the frame colour can be as dark as the marquee)."""
+    hue, _, saturation = colorsys.rgb_to_hls(*(v / 255 for v in color[:3]))
+    return tuple(round(v * 255) for v in
+                 colorsys.hls_to_rgb(hue, 0.78, min(1.0, saturation * 1.3)))
+
+
+def is_dark(image: Image.Image) -> bool:
+    """True if 80 % of the visible part are darker than DARK_MARQUEE, or if there are
+    nearly black parts with nothing bright near them (so not the black border or
+    shadow of bright letters)."""
+    small = image.resize((200, max(1, round(image.height * 200 / image.width))),
+                         Image.Resampling.BOX)
+    visible = small.getchannel("A").point(lambda v: 255 if v >= 128 else 0)
+    gray = small.convert("L")
+    counts = gray.histogram(visible)
+    if sum(counts[:DARK_MARQUEE]) >= 0.8 * sum(counts):
+        return True
+    brightest_near = ImageChops.multiply(gray, visible).filter(ImageFilter.MaxFilter(13))
+    black = brightest_near.histogram(visible)
+    return sum(black[:BLACK_PART]) >= BLACK_SHARE * sum(counts)
+
+
+def add_outline(image: Image.Image, area: tuple, width: float, color: tuple) -> Image.Image:
+    """The image with a line around its visible part, both together fit into the area."""
+    pad = math.ceil(width * 1.5)
+    area_w, area_h = area[2] - area[0] - 2 * pad, area[3] - area[1] - 2 * pad
+    if width <= 0 or area_w < 1 or area_h < 1:
+        return image
+    fitted = contain(image, area_w, area_h)
+    mask = Image.new("L", (fitted.width + 2 * pad, fitted.height + 2 * pad), 0)
+    mask.paste(fitted.getchannel("A"), (pad, pad))
+    mask = mask.filter(ImageFilter.GaussianBlur(width / 2)).point(lambda v: min(255, v * 6))
+    result = Image.new("RGBA", mask.size, color + (0,))
+    result.putalpha(mask)
+    result.alpha_composite(fitted, (pad, pad))
+    return result
+
+
 def draw_screen(canvas: Image.Image, screenshot: Image.Image, layout: dict,
                 scale: float, frame_color=None) -> None:
     x1, y1, x2, y2 = scale_rect(layout["frame"], scale)
@@ -635,13 +772,15 @@ def fit_image(image: Image.Image, width: int, height: int,
 
 def paste_with_shadow(canvas: Image.Image, image: Image.Image, area: tuple,
                       layout: dict, scale: float, keep_h: bool = True,
-                      keep_v: bool = True) -> tuple:
-    """Fit into the area, centre horizontally, align at the bottom, draw with
-    shadow. Returns the rectangle used (canvas pixels)."""
+                      keep_v: bool = True, top_right: bool = False) -> tuple:
+    """Fit into the area, centre horizontally, align at the bottom (or put it at
+    the top right), draw with shadow. Returns the rectangle used (canvas pixels)."""
     x1, y1, x2, y2 = scale_rect(area, scale)
     fitted = fit_image(image, x2 - x1, y2 - y1, keep_h, keep_v)
     x = x1 + ((x2 - x1) - fitted.width) // 2
     y = y2 - fitted.height
+    if top_right:
+        x, y = x2 - fitted.width, y1
 
     blur = layout["shadow_blur"] * scale
     off_x = int(round(layout["shadow_offset"][0] * scale))
@@ -662,13 +801,15 @@ def paste_with_shadow(canvas: Image.Image, image: Image.Image, area: tuple,
 def render(screenshot: Optional[Image.Image], box: Optional[Image.Image],
            cart: Optional[Image.Image], layout: dict, scale: float = 1.0,
            spine_cache: Optional[dict] = None, cache_key=None,
-           frame_color=None) -> dict:
-    """Draws one game view. Returns a dict with:
+           frame_color=None, box_3d: Optional[Image.Image] = None,
+           marquee: Optional[Image.Image] = None) -> dict:
+    """Draws one game view. box_3d and marquee are only used if the layout has
+    them switched on. Returns a dict with:
        image      - the picture (RGBA, CANVAS_SIZE * scale)
        labels     - what was used, e.g. ['box, rotated', 'cart']
        box_key    - layout key of the box area ('box_area')
        cart_key   - layout key of the cart area used
-       rects      - {'screen'|'box'|'cart': rectangle drawn, in canvas pixels}
+       rects      - {'screen'|'box'|'cart'|'marquee': rectangle drawn, in canvas pixels}
     """
     size = (max(1, int(round(CANVAS_SIZE[0] * scale))),
             max(1, int(round(CANVAS_SIZE[1] * scale))))
@@ -676,16 +817,34 @@ def render(screenshot: Optional[Image.Image], box: Optional[Image.Image],
 
     labels = []
     is_cover = False
-    prepared_box = prepared_cart = None
-    if box is not None:
+    prepared_box = prepared_marquee = None
+    use_3d = layout["box_3d"] and box_3d is not None
+    if use_3d:
+        prepared_box = trim(box_3d)
+        label = "3D box"
+        if (layout["landscape_boxes"] and layout["box_rotate"]
+                and prepared_box.width > prepared_box.height):
+            prepared_box = rotate_box(prepared_box, layout)
+            label += ", rotated"
+        labels.append(label)
+    elif box is not None:
         prepared_box, label, is_cover = prepare_box(box, layout, spine_cache, cache_key)
         labels.append(label)
     if cart is not None:
-        prepared_cart, label = prepare_cart(cart, layout)
-        labels.append(label)
+        labels.append("cart")
+    if layout["marquee"] and marquee is not None:
+        prepared_marquee = trim(marquee)
+        outline = layout["marquee_outline"]
+        if outline == "all" or outline == "dark" and is_dark(prepared_marquee):
+            if frame_color is None and screenshot is not None:
+                frame_color = derive_frame_color(screenshot)
+            prepared_marquee = add_outline(
+                prepared_marquee, scale_rect(layout["marquee_area"], scale),
+                layout["marquee_outline_width"] * scale, lighten(frame_color or (128, 128, 128)))
+        labels.append("marquee")
     box_key, cart_key = "box_area", "cart_area"
-    # landscape covers keep their format (override of box_keep_aspect_h/_v)
-    box_keep = (True, True) if is_cover else (layout["box_keep_aspect_h"],
+    # 3D boxes and landscape covers keep their format (override of box_keep_aspect_h/_v)
+    box_keep = (True, True) if is_cover or use_3d else (layout["box_keep_aspect_h"],
                                               layout["box_keep_aspect_v"])
 
     rects = {}
@@ -696,10 +855,14 @@ def render(screenshot: Optional[Image.Image], box: Optional[Image.Image],
         elif element == "box" and prepared_box is not None:
             rects["box"] = paste_with_shadow(canvas, prepared_box, layout[box_key],
                                              layout, scale, *box_keep)
-        elif element == "cart" and prepared_cart is not None:
-            rects["cart"] = paste_with_shadow(canvas, prepared_cart, layout[cart_key],
+        elif element == "cart" and cart is not None:
+            rects["cart"] = paste_with_shadow(canvas, cart, layout[cart_key],
                                               layout, scale, layout["cart_keep_aspect_h"],
                                               layout["cart_keep_aspect_v"])
+        elif element == "marquee" and prepared_marquee is not None:
+            rects["marquee"] = paste_with_shadow(canvas, prepared_marquee,
+                                                 layout["marquee_area"], layout, scale,
+                                                 top_right=True)
 
     return {"image": canvas, "labels": labels, "box_key": box_key,
             "cart_key": cart_key, "rects": rects}
@@ -707,14 +870,19 @@ def render(screenshot: Optional[Image.Image], box: Optional[Image.Image],
 
 def create_view(media: MediaSet, key: str, layout: dict) -> str:
     """Creates (or copies) the mix image of one game. Returns a status line."""
-    snap_path, box_path, cart_path = media.paths(key)
+    snap_path, box_path, box_3d_path, cart_path, marquee_path = media.paths(key)
+    if not layout["box_3d"]:
+        box_3d_path = None
+    if not layout["marquee"]:
+        marquee_path = None
     media.output.mkdir(parents=True, exist_ok=True)
     output_path = media.output / f"{snap_path.stem}.png"
     screenshot = load_image(snap_path)
-    if box_path is None and cart_path is None:
+    if not (box_path or box_3d_path or cart_path or marquee_path):
         screenshot.save(output_path, "PNG")  # overwrites an existing file
-        return f"Copied (neither box nor cart): {output_path.name}"
-    result = render(screenshot, load_image(box_path), load_image(cart_path), layout)
+        return f"Copied (only a screenshot): {output_path.name}"
+    result = render(screenshot, load_image(box_path), load_image(cart_path), layout,
+                    box_3d=load_image(box_3d_path), marquee=load_image(marquee_path))
     result["image"].save(output_path, "PNG")  # overwrites an existing file
     return f"Created: {output_path.name} ({' + '.join(result['labels'])})"
 
@@ -730,7 +898,7 @@ def main() -> int:
     print()
 
     parser = argparse.ArgumentParser(
-        description="Creates mix images from screenshots, boxes and cartridges.")
+        description="Creates mix images from screenshots, boxes, cartridges and marquees.")
     parser.add_argument("folder", nargs="?",
                         help="media folder (with the folders for screenshots, boxes ...)")
     parser.add_argument("--system", default="",
@@ -763,6 +931,11 @@ def main() -> int:
     layout, source = store.layout_for_system(system)
     print(f"System: {system}  (layout: {'own' if source == 'system' else 'default'})")
     print(f"Media folder: {base_folder}")
+    if layout["box_3d"] and not FOLDERS["box_3d"]:
+        print(f"Note: No folder is set for {MEDIA_TYPES['box_3d']}: the normal boxes are used.")
+    if layout["marquee"] and not FOLDERS["marquee"]:
+        print(f"Note: No folder is set for {MEDIA_TYPES['marquee']}: "
+              "the mix images are made without it.")
 
     output = args.output.strip() or FOLDERS["output"]
     problem = check_output_name(output)
@@ -803,7 +976,10 @@ def main() -> int:
             errors += 1
 
     print()
-    print(f"Rotate landscape boxes: {'yes' if layout['box_rotate'] else 'no (landscape covers)'}")
+    landscape = ("like the others" if not layout["landscape_boxes"] else
+                 "covers" if not layout["box_rotate"] else
+                 "rotated to the " + ("right" if layout["box_rotate_right"] else "left"))
+    print(f"Landscape boxes: {landscape}")
     print(f"Done. Created: {created} | Copied: {copied} | Errors: {errors}")
     print(f"Results: {media.output}")
     return 0
