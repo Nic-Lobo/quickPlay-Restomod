@@ -21,7 +21,7 @@ Other tabs:
                         name, ScreenScraper system ID, LaunchBox platform; used by all tools)
     Login               your ScreenScraper login data, saved in infoscraper.ini
 
-The source (gamelist.xml / ScreenScraper) and "Only games without an entry in the
+The source (local files / ScreenScraper), the local files to use and "Only games without an entry in the
 History.dat" are saved in infoscraper.ini when the window closes.
 
 Usage:
@@ -55,7 +55,7 @@ import infoscraper_qp as sq
 
 TITLE = "Infoscraper QP"
 
-SOURCES = (("xml", "Local files only (gamelist.xml / LaunchBox)"),
+SOURCES = (("xml", "Local files only (see below)"),
            ("xml_then_screenscraper", "Local files, missing games from ScreenScraper"),
            ("screenscraper", "ScreenScraper only"))
 SOURCE_NAMES = dict(SOURCES)
@@ -281,6 +281,10 @@ class ScrapingApp:
         for i, (key, text) in enumerate(SOURCES):
             ttk.Radiobutton(line, text=text, value=key, variable=self.source_var,
                             command=self.update_buttons).grid(row=i, column=0, sticky="w")
+        self.local_checks = []
+        chosen = self.settings["local"].split(",")
+        self.local_vars = {key: tk.BooleanVar(value=key in chosen) for key, *_ in sq.LOCAL_SOURCES}
+        self.build_local_checks(line).grid(row=len(SOURCES), column=0, sticky="w", pady=(4, 0))
         self.source_note = ttk.Label(setf, text="", foreground=RED, wraplength=640, justify="left")
         self.source_note.grid(row=1, column=1, columnspan=2, sticky="w")
 
@@ -300,11 +304,11 @@ class ScrapingApp:
             row=0, column=1, padx=(4, 0))
         ttk.Label(setf, text="Existing History.dat").grid(row=4, column=0, sticky="w", padx=(0, 8))
         line = ttk.Frame(setf)
-        line.grid(row=4, column=1, sticky="w")
+        line.grid(row=4, column=1, columnspan=2, sticky="w")
         hm = self.settings.get("history") or "merge"
         self.hmode_var = tk.StringVar(value=hm if hm in ("merge", "new") else "merge")
         self.hmode_buttons = [
-            ttk.Radiobutton(line, text="Merge (keep it, only add new games)", value="merge",
+            ttk.Radiobutton(line, text="Merge (keep it, add new games and missing info)", value="merge",
                             variable=self.hmode_var),
             ttk.Radiobutton(line, text="New (create it completely new)", value="new",
                             variable=self.hmode_var)]
@@ -644,6 +648,34 @@ class ScrapingApp:
             b.configure(state="normal" if has_file else "disabled")
         self.update_buttons()
 
+    def build_local_checks(self, parent):
+        """Line with a tick for each local source (also used by the tab "Multi scan")."""
+        line = ttk.Frame(parent)
+        ttk.Label(line, text="Local files:").grid(row=0, column=0, sticky="w", padx=(0, 8))
+        for i, (key, _var, _file, name) in enumerate(sq.LOCAL_SOURCES, 1):
+            check = ttk.Checkbutton(line, text=name, variable=self.local_vars[key], command=self.update_buttons)
+            check.grid(row=0, column=i, sticky="w", padx=(0, 12))
+            self.local_checks.append((key, check))
+        return line
+
+    def local_sources(self):
+        """Keys of the ticked local sources."""
+        return [key for key, var in self.local_vars.items() if var.get()]
+
+    def has_local(self, info):
+        """True if a ticked local source knows the system."""
+        found = {"es": info.get("gamelist"), "lb": info.get("launchbox"),
+                 "lbdb": info.get("lb_platform") and info.get("lb_db")}
+        return any(found[key] for key in self.local_sources())
+
+    @staticmethod
+    def history_changes(r):
+        """'3 entries changed, 0 new' for the result of sq.compare_results()."""
+        text = "%d entries changed, %d new" % (r["hist_changed"], r["hist_new"])
+        if r["hist_removed"]:
+            text += ", %d of QuickPlay no longer in it" % r["hist_removed"]
+        return text
+
     @staticmethod
     def same_folder(a, b):
         return os.path.normcase(os.path.normpath(a or "")) == os.path.normcase(os.path.normpath(b or ""))
@@ -658,9 +690,9 @@ class ScrapingApp:
         return sq.has_results(self.info["work"], self.state)
 
     def ensure_prepared(self):
-        """Before scraping: (re)prepare the work folder if there is none yet, or if the selected
+        """Before scraping: prepares the work folder, always with the current files of QuickPlay,
+        ES and LaunchBox. Asks first if it has results that were not copied back and the selected
         history folder or the History.dat mode (merge / new) is not the one it was prepared with.
-        Without asking if it has no results that were not copied back, else only after asking.
         Returns False if nothing can be scraped (or the user keeps the old work folder)."""
         info = self.info
         hdir, chosen = self.chosen_history()
@@ -671,9 +703,7 @@ class ScrapingApp:
         mode = self.hmode_var.get() if (hdir and sq.history_file(hdir)) else "merge"
         same = (self.same_folder(self.prepared_history(), hdir or info.get("history_new", ""))
                 and self.state.get("history_mode", "merge") == mode)
-        if same:
-            return True
-        if self.work_has_results():
+        if not same and self.work_has_results():
             if not messagebox.askyesno(TITLE, "The work folder was prepared with\n%s (%s)\nand has results "
                                        "that were not copied back.\n\nDiscard them and prepare it again "
                                        "with the selected history folder / mode? (The old files are kept "
@@ -751,14 +781,10 @@ class ScrapingApp:
                 r["rom_changed"], r["rom_total"], r["rom_filled"]), foreground=GREEN)
         if not r["hist_exists"]:
             self.hist_result.configure(text="no History.dat in the work folder yet", foreground=GREY)
-        elif r["hist_same"]:
+        elif not (r["hist_new"] or r["hist_changed"] or r["hist_removed"]):
             self.hist_result.configure(text="no changes (%d entries)" % r["hist_work"], foreground=GREY)
         else:
-            text = "%d new entries  (work folder %d, QuickPlay %d)" % (r["hist_new"], r["hist_work"], r["hist_qp"])
-            if r["hist_removed"]:
-                text += ",  %d entries of QuickPlay no longer in it (new History.dat)" % r["hist_removed"]
-            elif r["hist_new"] == 0:
-                text = "entries changed  (work folder %d, QuickPlay %d)" % (r["hist_work"], r["hist_qp"])
+            text = "%s  (work folder %d, QuickPlay %d)" % (self.history_changes(r), r["hist_work"], r["hist_qp"])
             self.hist_result.configure(text=text, foreground=GREEN)
         self.update_buttons()
 
@@ -781,11 +807,14 @@ class ScrapingApp:
         self.copy_button.configure(state="normal" if prepared and not running else "disabled")
         self.open_button.configure(state="normal" if ok and os.path.isdir(self.info["work"]) else "disabled")
         note = ""
-        local = self.info.get("gamelist") or self.info.get("launchbox") or (
-            self.info.get("lb_platform") and self.info.get("lb_db")) if ok else False
-        if ok and self.source_var.get() == "xml" and not local \
-                and not (self.state and (self.state.get("gamelist") or self.state.get("launchbox"))):
-            note = "No gamelist.xml and no LaunchBox XML found for this system - edit tools\\paths.ini or choose ScreenScraper."
+        for key, check in self.local_checks:       # the database also completes ScreenScraper
+            check.configure(state="disabled" if self.source_var.get() == "screenscraper" and key != "lbdb"
+                            else "normal")
+        if self.source_var.get() == "xml" and not self.local_sources():
+            note = "No local file is ticked."
+        elif ok and self.source_var.get() == "xml" and not self.has_local(self.info):
+            note = ("None of the ticked local files found for this system - tick another one, edit "
+                    "tools\\paths.ini or choose ScreenScraper.")
         self.source_note.configure(text=note)
         note = ""
         if self.only_new_var.get():
@@ -858,8 +887,9 @@ class ScrapingApp:
                                    "off.", parent=self.root)
             return
         ss_year = False          # the LaunchBox database gives the years; option of the template stays off
-        text, notes = sq.adjust_template(raw, source, info["ss_id"], hmode, login, only_new, ss_year)
-        too_old = [n for n in notes if "ONLY_NEW" in n and only_new]
+        text, notes = sq.adjust_template(raw, source, info["ss_id"], hmode, login, only_new, ss_year,
+                                         self.local_sources())
+        too_old = [n for n in notes if ("ONLY_NEW" in n and only_new) or "USE_" in n]
         if too_old:
             if not again and self.reprepare("The fill_quickplay.py of this work folder is too old "
                                             "for the chosen options."):
@@ -871,22 +901,19 @@ class ScrapingApp:
                                    "is needed. Please enter it on the Login tab.", parent=self.root)
             self.notebook.select(self.login_tab)
             return
-        if source == "xml" and not (os.path.isfile(os.path.join(work, "gamelist.xml"))
-                                    or os.path.isfile(os.path.join(work, sq.LAUNCHBOX_FILE))
-                                    or os.path.isfile(os.path.join(work, sq.LAUNCHBOX_DB_FILE))):
-            # the files may have been missing when the folder was prepared (e.g. database in use)
-            if not again and self.reprepare("There is no gamelist.xml and no LaunchBox data in the "
-                                            "work folder."):
-                return self.scrape(again=True)
-            messagebox.showwarning(TITLE, "No gamelist.xml and no LaunchBox data found for this system - "
-                                   "edit tools\\paths.ini or choose ScreenScraper.", parent=self.root)
+        if source == "xml" and not any(os.path.isfile(os.path.join(work, file)) for key, _var, file, _name
+                                       in sq.LOCAL_SOURCES if key in self.local_sources()):
+            messagebox.showwarning(TITLE, "None of the ticked local files found for this system - tick another "
+                                   "one, edit tools\\paths.ini or choose ScreenScraper.", parent=self.root)
             return
         with open(script, "wb") as f:
             f.write(text.encode("utf-8", errors="surrogateescape"))
         for n in notes:
             self.log("WARNING template: " + n)
+        local = ", ".join(name for key, _var, _file, name in sq.LOCAL_SOURCES if key in self.local_sources())
         self.log("=== Scraping: %s  (source: %s, SS ID %s, History.dat %s%s%s)" % (
-            info["entry"], SOURCE_NAMES[source], info["ss_id"] or "-", st.get("history_mode"),
+            info["entry"], {"xml": local, "xml_then_screenscraper": local + ", then ScreenScraper"}.get(
+                source, SOURCE_NAMES[source]), info["ss_id"] or "-", st.get("history_mode"),
             ", only games without History entry" if only_new else "", ""))
         try:
             self.start_script(script, work)
@@ -962,14 +989,13 @@ class ScrapingApp:
                                        % st.get("history_dir", ""), parent=self.root):
                 return
         r = sq.compare_results(info["work"], st)
-        if (r["rom_same"] or r["rom_changed"] == 0) and (r["hist_same"] or not r["hist_exists"]):
+        if (r["rom_same"] or r["rom_changed"] == 0) and not (
+                r["hist_new"] or r["hist_changed"] or r["hist_removed"]):
             if not messagebox.askyesno(TITLE, "Nothing has changed yet (has the scraping run?).\n\n"
                                        "Copy back anyway?", parent=self.root):
                 return
         else:
-            hist = ("History.dat: %d new entries" % r["hist_new"]) if r["hist_exists"] else "History.dat: -"
-            if r["hist_removed"]:
-                hist += ", %d old entries no longer in it" % r["hist_removed"]
+            hist = "History.dat: " + (self.history_changes(r) if r["hist_exists"] else "-")
             if not messagebox.askyesno(TITLE, "Copy back to QuickPlay?\n\nROMData.dat: %d lines changed\n%s\n\n"
                                        "If QuickPlay is running, it is closed first and started again "
                                        "afterwards. The files in QuickPlay are backed up to Backup_<time> "
@@ -1281,7 +1307,7 @@ class ScrapingApp:
             if a is None or (a and not self.save_table()):
                 return
         values = {"source": self.source_var.get(), "history": self.hmode_var.get(),
-                  "only_new": "1" if self.only_new_var.get() else "0"}
+                  "only_new": "1" if self.only_new_var.get() else "0", "local": ",".join(self.local_sources())}
         if self.login() != self.login_saved:
             a = messagebox.askyesnocancel(TITLE, "Save the changed login data?", parent=self.root)
             if a is None:

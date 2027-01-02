@@ -9,7 +9,7 @@ all results back to QuickPlay at the end (QuickPlay is closed only once).
 
 Several lists can share a history folder. Then each list goes on with the History.dat of the
 list before it, so nothing is lost when all of them are copied back. Therefore an existing
-History.dat is always merged here.
+History.dat is always merged here (new games and missing information are added).
 
 The ticked lists and the decisions are saved in multi_scan.json next to this script.
 """
@@ -146,9 +146,10 @@ class MultiTab:
         for i, (key, text) in enumerate(self.app.sources):
             ttk.Radiobutton(setf, text=text, value=key, variable=self.app.source_var,
                             command=self.app.update_buttons).grid(row=0, column=i, sticky="w", padx=(0, 12))
+        self.app.build_local_checks(setf).grid(row=1, column=0, columnspan=3, sticky="w", pady=(4, 0))
         ttk.Checkbutton(setf, text="Only games without an entry in the History.dat",
                         variable=self.app.only_new_var, command=self.app.update_buttons).grid(
-            row=1, column=0, columnspan=3, sticky="w")
+            row=2, column=0, columnspan=3, sticky="w")
 
         steps = ttk.Frame(tab)
         steps.grid(row=4, column=0, sticky="ew", pady=(6, 0))
@@ -368,8 +369,7 @@ class MultiTab:
             if info["history_kind"] == "ambiguous":
                 return "several history folders - please choose", "open"
             return "no history folder - choose one or create a new one", "open"
-        if self.app.source_var.get() == "xml" and not (
-                info["gamelist"] or info["launchbox"] or (info["lb_platform"] and info["lb_db"])):
+        if self.app.source_var.get() == "xml" and not self.app.has_local(info):
             return "no local data - other source, or untick it", "open"
         if item["new"]:
             return "new history folder", "check"
@@ -574,12 +574,12 @@ class MultiTab:
             before = self.histories.get(self.history_key(item))
             if before:                             # shared history folder: go on with it
                 shutil.copy2(os.path.join(before, "History.dat"), history)
-            item["entries_before"] = len(sq.history_entries(history))
+            item["history_before"] = sq.history_texts(history)
             script = os.path.join(work, sq.TEMPLATE)
             with open(script, "rb") as f:
                 text = f.read().decode("utf-8", errors="surrogateescape")
             text, _notes = sq.adjust_template(text, source, info["ss_id"], "merge", app.login(),
-                                              app.only_new_var.get(), False)
+                                              app.only_new_var.get(), False, app.local_sources())
             with open(script, "wb") as f:
                 f.write(text.encode("utf-8", errors="surrogateescape"))
             app.start_script(script, work)
@@ -601,8 +601,9 @@ class MultiTab:
         if code == 0:
             work = item["work"]
             r = sq.compare_results(work)
-            text = "%d lines, %d history entries new" % (
-                r["rom_changed"], len(sq.history_entries(os.path.join(work, "History.dat"))) - item["entries_before"])
+            new, changed, _ = sq.history_difference(item.pop("history_before"),
+                                                    sq.history_texts(os.path.join(work, "History.dat")))
+            text = "%d lines, history: %d changed, %d new" % (r["rom_changed"], changed, new)
             item["result"] = (text, "done")
             if self.ss_stopped:
                 item["result"] = ("incomplete (ScreenScraper stopped): " + text, "check")

@@ -11,7 +11,7 @@ Sources (set below in SOURCE_MODE):
 All files are in the same folder as this script:
     gamelist.xml   (optional, only read)
     launchbox.xml  (optional, only read; copy of the platform XML of LaunchBox)
-    launchbox_db.json (optional, only read; year, players ... from the LaunchBox database,
+    launchbox_db.json (optional, only read; year, players, description ... from the LaunchBox database,
                    written by infoscraper_qp.py; only fills empty fields)
     ROMData.dat    (the columns company / year / genre / rating / players are filled)
     History.dat    (created new or extended, see HISTORY_MODE; need not exist)
@@ -44,14 +44,21 @@ import xml.etree.ElementTree as ET
 #   "screenscraper"          everything directly from ScreenScraper
 SOURCE_MODE = "screenscraper"
 
+# Which local files are used (each one fills what the ones before it do not have)?
+USE_GAMELIST = True         # gamelist.xml (EmulationStation)
+USE_LAUNCHBOX = True        # launchbox.xml (platform XML of LaunchBox)
+USE_LAUNCHBOX_DB = True     # launchbox_db.json (LaunchBox database)
+
 # Which field goes into the "company" column of the ROMData.dat?  "developer" or "publisher"
 COMPANY_FIELD = "developer"
 
 # History.dat mode:
-#   "merge"   the existing History.dat stays unchanged, only NEW games are appended.
-#             Lines of the ROMData.dat that are already in the History.dat are skipped
-#             (no query, no change). Ideal for subfolders/systems that get more
-#             games over time.
+#   "merge"   NEW games are appended to the existing History.dat. In the entries that are
+#             there only missing information is added (description, year, genre, developer,
+#             publisher, players, score) - nothing is overwritten. Entries in another format
+#             (not written by this script) stay as they are.
+#             Games with a complete line in the ROMData.dat and a complete entry in the
+#             History.dat are skipped (no query).
 #   "rebuild" the History.dat is created completely new (the old content is lost).
 HISTORY_MODE = "merge"
 
@@ -171,7 +178,7 @@ def make_game(name, desc, year, developer, publisher, genre, players, rating01):
 # ------------------------------------------------------------------ gamelist.xml
 def load_xml_games():
     games = {}
-    if not os.path.isfile(XML_FILE):
+    if not (USE_GAMELIST and os.path.isfile(XML_FILE)):
         return games
 
     def txt(g, tag):
@@ -192,7 +199,7 @@ def load_xml_games():
 def load_launchbox_games():
     """Games of a LaunchBox platform XML (launchbox.xml), key = ROM file name without extension."""
     games = {}
-    if not os.path.isfile(LB_FILE):
+    if not (USE_LAUNCHBOX and os.path.isfile(LB_FILE)):
         return games
 
     def txt(g, tag):
@@ -227,6 +234,8 @@ def load_launchbox_games():
 
 def load_lbdb():
     """{ROM file name without extension (lower case): record} from launchbox_db.json."""
+    if not USE_LAUNCHBOX_DB:
+        return {}
     try:
         with open(LBDB_FILE, "r", encoding="utf-8") as f:
             return {k.lower(): v for k, v in json.load(f).items()}
@@ -237,7 +246,7 @@ def load_lbdb():
 def lbdb_game(rec, title):
     """make_game() dict from a record of launchbox_db.json."""
     rating = rec.get("rating")
-    g = make_game(rec.get("name") or title, "", str(rec.get("year") or ""), rec.get("developer", ""),
+    g = make_game(rec.get("name") or title, rec.get("overview", ""), str(rec.get("year") or ""), rec.get("developer", ""),
                   rec.get("publisher", ""), rec.get("genre", ""), str(rec.get("players") or ""),
                   (float(rating) / 5.0) if rating else None)
     g["src"] = "LaunchBox database"
@@ -247,7 +256,7 @@ def lbdb_game(rec, title):
 def fill_empty(g, other):
     """Copies the fields that are empty in g from other. True if the year was added."""
     year_added = not g.get("year") and bool(other.get("year"))
-    for f in ("year", "developer", "publisher", "genre", "players", "players_raw", "rating", "score"):
+    for f in ("desc", "year", "developer", "publisher", "genre", "players", "players_raw", "rating", "score"):
         if not g.get(f) and other.get(f):
             g[f] = other[f]
     return year_added
@@ -440,8 +449,9 @@ def ss_lookup(path, title=""):
 
 
 def load_cache():
+    """Remembered answers. Games that were not found are asked again in the next run."""
     try:
-        return json.load(open(CACHE_FILE, encoding="utf-8"))
+        return {k: v for k, v in json.load(open(CACHE_FILE, encoding="utf-8")).items() if v}
     except (OSError, ValueError):
         return {}
 
@@ -502,6 +512,147 @@ def read_history_names():
     return names
 
 
+TECH = "- TECHNICAL -"
+TECH_FIELDS = (("Genre", "genre"), ("Developer", "developer"), ("Publisher", "publisher"),
+               ("Players", "players_raw"), ("Score", "score"))
+HEAD_LINE = re.compile(r"(?P<name>.*?)(?: \((?P<year>\d{4})\))?(?: \(c\)(?: (?P<cyear>\d{4})(?= |$))?(?P<rest>.*))?$")
+
+
+def parse_entry(lines):
+    """Positions of the parts of a History.dat entry written by this script (lines = from $info
+    to before the next $info). None for entries in another format."""
+    text = [z.strip() for z in lines]
+    if len(text) < 3 or text[1] != "$bio" or text.count(TECH) != 1:
+        return None
+    tech = text.index(TECH)
+    head = next((i for i in range(2, tech) if text[i]), None)
+    if head is None:
+        return None
+    fields, last = {}, None
+    for i in range(tech + 1, len(text)):
+        if text[i] == "$end":
+            last = i
+            break
+        if text[i]:
+            key, sep, value = text[i].partition(" :")
+            if not sep or key not in dict(TECH_FIELDS):
+                return None
+            fields[key] = (i, value.strip())
+    if last is None or "Genre" not in fields:
+        return None
+    return {"head": head, "tech": tech, "fields": fields, "desc": any(text[head + 1:tech])}
+
+
+def head_parts(line):
+    """{'name', 'year', 'developer', 'publisher'} of the headline 'Name (year) (c) year dev / pub'."""
+    m = HEAD_LINE.match(line.strip())
+    dev, _, pub = (" " + (m.group("rest") or "").strip() + " ").partition(" / ")
+    return {"name": m.group("name"), "year": m.group("year") or m.group("cyear") or "",
+            "developer": dev.strip(), "publisher": pub.strip()}
+
+
+def headline(name, year, developer, publisher):
+    head = ("%s %s" % (name, "(%s)" % year if year else "")).strip()
+    company = ""
+    if year or developer or publisher:
+        company = re.sub(r"\s+", " ", "(c) %s %s / %s" % (year, developer, publisher)).strip()
+    return ("%s %s" % (head, company)).strip()
+
+
+def entry_complete(lines):
+    """True if nothing can be added to the entry (also for entries in another format)."""
+    p = parse_entry(lines)
+    return p is None or bool(p["desc"] and head_parts(lines[p["head"]])["year"]
+                             and all(p["fields"].get(k, (0, ""))[1] for k, _ in TECH_FIELDS))
+
+
+def fill_entry(lines, g):
+    """The entry with the information of g that it does not have yet; nothing is overwritten.
+    Returns the lines (the same list if there is nothing to add)."""
+    p = parse_entry(lines)
+    if p is None:
+        return lines
+    eol = "\r" if lines[0].endswith("\r") else ""
+    new = list(lines)
+    # from the bottom to the top, so that the positions above stay right
+    at = {k: i for k, (i, _) in p["fields"].items()}
+    known = {k: v for k, (_, v) in p["fields"].items()}
+    for n, (key, source) in reversed(list(enumerate(TECH_FIELDS))):
+        value = g.get(source)
+        if known.get(key) or not value:
+            continue
+        line = "%s : %s %s" % (key, value, eol)
+        if key in at:
+            new[at[key]] = line
+        else:                                  # below the field before it
+            new.insert(max(at[k] for k, _ in TECH_FIELDS[:n] if k in at) + 1, line)
+        known[key] = value
+    if not p["desc"] and g.get("desc"):
+        new[p["tech"]:p["tech"]] = [z.strip() + eol for z in g["desc"].splitlines()] + [" " + eol] * 2
+    h = head_parts(lines[p["head"]])
+    add = {"year": g.get("year"), "developer": known.get("Developer"), "publisher": known.get("Publisher")}
+    if any(v and not h[k] for k, v in add.items()):
+        h.update({k: v for k, v in add.items() if v and not h[k]})
+        new[p["head"]] = headline(**h) + " " + eol
+    return lines if new == lines else new
+
+
+class History:
+    """The existing History.dat (merge): its entries by name, to add missing information."""
+
+    def __init__(self):
+        self.blocks, self.index, self.changed = [], {}, set()
+        if not os.path.isfile(HIS_FILE):
+            return
+        text = open(HIS_FILE, "rb").read().decode(ENC, errors="surrogateescape")
+        block = []
+        for line in text.split("\n"):
+            if line.startswith("$info="):
+                self.blocks.append(block)
+                block = []
+            block.append(line)
+        self.blocks.append(block)
+        for i, block in enumerate(self.blocks):
+            if block and block[0].startswith("$info="):
+                name = block[0][6:].strip()
+                name = name[:-1] if name.endswith(",") else name
+                self.index.setdefault(name.strip().lower(), i)
+
+    def numbers(self, row):
+        """The entries of a ROMData line (its title and its ROM name)."""
+        found = {self.index.get(n.strip().lower()) for n in (row["title"], row["stem"])}
+        return [i for i in found if i is not None]
+
+    def complete(self, row):
+        return all(entry_complete(self.blocks[i]) for i in self.numbers(row))
+
+    def fill(self, row, sources):
+        for i in self.numbers(row):
+            for g in sources:
+                new = fill_entry(self.blocks[i], g)
+                if new is not self.blocks[i]:
+                    self.blocks[i] = new
+                    self.changed.add(i)
+
+    def save(self):
+        if self.changed:
+            if not os.path.exists(HIS_FILE + ".bak"):
+                shutil.copy2(HIS_FILE, HIS_FILE + ".bak")
+            text = "\n".join(line for block in self.blocks for line in block)
+            with open(HIS_FILE, "wb") as f:
+                f.write(text.encode(ENC, errors="surrogateescape"))
+
+
+def romdata_game(line):
+    """The information of a ROMData line for its History.dat entry (without the company: it can
+    be the developer or the publisher)."""
+    cols = [clean(c.decode(ENC, errors="replace")).strip() for c in line.split(SEP)]
+    players = re.sub(r"\s*Players?$", "", cols[COL_PLAYERS])
+    year = cols[COL_YEAR] if re.fullmatch(r"\d{4}", cols[COL_YEAR]) else ""
+    score = cols[COL_RATING] if cols[COL_RATING] in RATING_TEXT.values() else ""
+    return {"year": year, "genre": cols[COL_GENRE], "players_raw": players, "score": score}
+
+
 def build_history(games, rows, used_sources):
     header = [
         "## History.dat - generated by fill_quickplay.py",
@@ -516,12 +667,8 @@ def build_history(games, rows, used_sources):
     for stem, title in items:
         g = games[stem]
         names = [title] if title == stem else [title, stem]
-        year = "(%s)" % g["year"] if g["year"] else ""
-        head = ("%s %s" % (g["name"] or stem, year)).strip()
-        company = ""
-        if g["year"] or g["developer"] or g["publisher"]:
-            company = re.sub(r"\s+", " ", "(c) %s %s / %s" % (g["year"], g["developer"], g["publisher"])).strip()
-        e = ["$info=@@,", "$bio", " ", " ", ("%s %s" % (head, company)).strip() + " ", " ", " "]
+        head = headline(g["name"] or stem, g["year"], g["developer"], g["publisher"])
+        e = ["$info=@@,", "$bio", " ", " ", head + " ", " ", " "]
         if g["desc"]:
             e += [p.strip() for p in g["desc"].splitlines()] + [" ", " "]
         e += ["- TECHNICAL - ", " ", "Genre : %s " % g["genre"]]
@@ -569,16 +716,17 @@ def main():
         sys.exit("file missing: " + ROM_FILE)
     use_xml = SOURCE_MODE in ("xml", "xml_then_screenscraper")
     use_ss = SOURCE_MODE in ("xml_then_screenscraper", "screenscraper")
-    if SOURCE_MODE == "xml" and not (os.path.isfile(XML_FILE) or os.path.isfile(LB_FILE)
-                                     or os.path.isfile(LBDB_FILE)):
-        sys.exit("file missing: %s (or %s / %s)" % (XML_FILE, LB_FILE, LBDB_FILE))
+    local = [f for f, use in ((XML_FILE, USE_GAMELIST), (LB_FILE, USE_LAUNCHBOX), (LBDB_FILE, USE_LAUNCHBOX_DB))
+             if use]
+    if SOURCE_MODE == "xml" and not any(os.path.isfile(f) for f in local):
+        sys.exit("file missing: " + (" or ".join(local) or "no local file is switched on (USE_GAMELIST ...)"))
     if use_ss and not (SS_DEVID and SS_DEVPASSWORD):
         sys.exit("For ScreenScraper please enter SS_DEVID and SS_DEVPASSWORD in the settings part.")
 
     xml_games = merge_local(load_xml_games(), load_launchbox_games()) if use_xml else {}
     if use_xml:
         n_lb = sum(1 for g in xml_games.values() if g.get("src") == "LaunchBox")
-        if os.path.isfile(LB_FILE):
+        if USE_LAUNCHBOX and os.path.isfile(LB_FILE):
             print("launchbox.xml: %d games (only there: %d)" % (len(load_launchbox_games()), n_lb))
     xml_lower = {k.lower(): k for k in xml_games}
     lines, rows = read_romdata()
@@ -590,6 +738,7 @@ def main():
     ss_new = 0
 
     hist_known = read_history_names() if HISTORY_MODE == "merge" else set()
+    history = History() if HISTORY_MODE == "merge" else None
     only_new = ONLY_NEW and HISTORY_MODE == "merge"
     if ONLY_NEW and not only_new:
         print("ONLY_NEW is ignored: it only works with HISTORY_MODE = \"merge\".")
@@ -603,7 +752,7 @@ def main():
                                              or stem.strip().lower() in hist_known)
         if r["in_hist"]:
             in_hist_n += 1
-            if only_new or (r["complete"] and not ROMDATA_UPDATE_EXISTING):
+            if only_new or (r["complete"] and not ROMDATA_UPDATE_EXISTING and history.complete(r)):
                 skipped += 1                  # history there (and ROMData line complete)
                 r["skip"] = True
                 continue
@@ -753,9 +902,10 @@ def main():
         if only_new:
             print("Nothing to do: all %d ROMs are in the History.dat already." % skipped)
         else:
-            print("Nothing to do: all %d ROMs are complete in ROMData.dat and are in the History.dat." % skipped)
+            print("Nothing to do: all %d ROMs are complete in ROMData.dat and in the History.dat." % skipped)
         return
-    if not games and not xml_games and not any(r.get("fill_only") for r in rows):
+    add_to_history = HISTORY_MODE == "merge" and not only_new and in_hist_n
+    if not games and not xml_games and not add_to_history and not any(r.get("fill_only") for r in rows):
         sys.exit("No information received - ROMData.dat and History.dat were NOT changed.")
     write_romdata(lines, rows, games)
     # games only in the XML (not in ROMData) also go into the History.dat
@@ -764,6 +914,15 @@ def main():
             games[k] = g
             used.add("EmulationStation gamelist.xml")
     n = build_history(games, rows, sorted(used) or ["-"])
+    # add what is missing in the entries, from the sources and then from the ROMData.dat
+    n_added = 0
+    if HISTORY_MODE == "merge" and not only_new:
+        known, history = len(history.blocks), History()      # the new entries are at the end
+        for r in rows:
+            g = (games.get(r["key"]) if r.get("key") else None) or r.get("fill_only")
+            history.fill(r, [s for s in (g, romdata_game(lines[r["idx"]])) if s])
+        history.save()
+        n_added = sum(1 for i in history.changed if i < known)
 
     print("ROMData.dat : %d of %d lines filled" % (sum(1 for r in rows if r.get("key") or r.get("fill_only")),
                                                  len(rows)))
@@ -778,8 +937,9 @@ def main():
         if k not in {r.get("key") for r in rows} and k.strip().lower() not in hist_known:
             print("   ! not in ROMData.dat (only in History.dat): " + k)
     if HISTORY_MODE == "merge":
-        print("History.dat : %d ROMs already there (unchanged%s), %d new entries appended"
-              % (in_hist_n, ", not scraped" if only_new else "", n))
+        print("History.dat : %d ROMs already there (%s), %d new entries appended"
+              % (in_hist_n, "unchanged, not scraped" if only_new else
+                 "missing information added to %d entries" % n_added, n))
     else:
         print("History.dat : %d entries written" % n)
 

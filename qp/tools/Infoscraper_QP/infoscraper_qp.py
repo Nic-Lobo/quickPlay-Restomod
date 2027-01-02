@@ -51,6 +51,11 @@ WORK_STATE = "_work.json"                        # what a work folder belongs to
 LAUNCHBOX_FILE = "launchbox.xml"                 # copy of the LaunchBox platform XML in the work folder
 LAUNCHBOX_DB_FILE = "launchbox_db.json"          # year, players ... from the LaunchBox metadata database
 LAUNCHBOX_DB = os.path.join("Metadata", "LaunchBox.Metadata.db")
+# local sources that can be switched on and off: key in infoscraper.ini, switch in fill_quickplay.py,
+# file in the work folder, name in the window (each one fills what the ones before it do not have)
+LOCAL_SOURCES = (("es", "USE_GAMELIST", "gamelist.xml", "ES gamelist.xml"),
+                 ("lb", "USE_LAUNCHBOX", LAUNCHBOX_FILE, "LaunchBox XML"),
+                 ("lbdb", "USE_LAUNCHBOX_DB", LAUNCHBOX_DB_FILE, "LaunchBox database"))
 # login values of infoscraper.ini -> variables in fill_quickplay.py
 LOGIN_VARS = (("user", "SS_USER"), ("password", "SS_PASSWORD"),
               ("devid", "SS_DEVID"), ("devpassword", "SS_DEVPASSWORD"))
@@ -78,7 +83,7 @@ Notes
 - SSL certificate error: try another Python ("python" instead of "py -3"),
   older or very new versions have other certificate lists.
 - ss_cache.json remembers the answers of ScreenScraper. A second run
-  does not ask again for games that are already known.
+  does not ask again for games that were found.
 - Undo: copy the files from Backup_<time> back to QuickPlay.
 - _before_<time>: state of this folder before it was created again.
 """
@@ -429,6 +434,7 @@ def read_settings():
     s["history"] = cp.get("GUI", "history", fallback="").strip()
     s["only_new"] = cp.get("GUI", "only_new", fallback="").strip()
     s["ss_year"] = cp.get("GUI", "ss_year", fallback="").strip()
+    s["local"] = cp.get("GUI", "local", fallback="es,lb,lbdb").strip()
     return s
 
 
@@ -446,7 +452,7 @@ def write_settings(values):
         if not cp.has_section(sec):
             cp.add_section(sec)
     for key, value in values.items():
-        sec = "GUI" if key in ("source", "history", "only_new", "ss_year") else "ScreenScraper"
+        sec = "GUI" if key in ("source", "history", "only_new", "ss_year", "local") else "ScreenScraper"
         cp.set(sec, key, value or "")
     with open(p, "w", encoding="utf-8") as f:
         f.write("; Settings of the Infoscraper QP tool (written by infoscraper_gui.py).\n"
@@ -574,7 +580,7 @@ def romdata_titles(dat):
 def launchbox_db_export(lbdir, lbxml, dat, out_path, platform=""):
     """Reads the games of the platform of lbxml (or the given platform, e.g. from the central
     table, if there is no LaunchBox XML) from the LaunchBox metadata database and writes
-    {ROM name: {name, year, players, developer, publisher, genre, rating}} for the games of the
+    {ROM name: {name, year, players, developer, publisher, genre, rating, overview}} for the games of the
     list (matched by title of the LaunchBox XML / the ROMData.dat / the ROM name).
     Returns a line for the log (or raises an exception)."""
     import html
@@ -616,17 +622,17 @@ def launchbox_db_export(lbdir, lbxml, dat, out_path, platform=""):
             name = row[0]
         recs, keys = {}, {}
         fields = ("SELECT DatabaseID, Name, CompareName, ReleaseDate, ReleaseYear, MaxPlayers, Developer, "
-                  "Publisher, Genres, CommunityRating FROM Games ")
+                  "Publisher, Genres, CommunityRating, Overview FROM Games ")
         rows = list(con.execute(fields + "WHERE Platform = ?", (name,)))
         known = {r[0] for r in rows}
         for i in set(xml_ids.values()) - known:          # DatabaseID of another platform
             rows += list(con.execute(fields + "WHERE DatabaseID = ?", (i,)))
-        for (gid, nm, cn, rdate, ryear, players, dev, pub, genres, rating) in rows:
+        for (gid, nm, cn, rdate, ryear, players, dev, pub, genres, rating, overview) in rows:
             year = str(ryear or "") or (rdate or "")[:4]
             recs[gid] = {"name": nm or "", "year": year if year.isdigit() else "",
                          "players": str(players or ""), "developer": dev or "", "publisher": pub or "",
                          "genre": " / ".join(x.strip() for x in (genres or "").split(";") if x.strip()),
-                         "rating": round(rating, 2) if rating else ""}
+                         "rating": round(rating, 2) if rating else "", "overview": (overview or "").strip()}
             if gid not in known:
                 continue                                  # only reachable by its ID
             for k in {cn or "", compare_name(nm), compare_name(nm, True)}:
@@ -825,11 +831,12 @@ def py_str(s):
     return '"%s"' % s.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def adjust_template(text, source_mode, ss_id, history_mode, login=None, only_new=None, ss_year=None):
+def adjust_template(text, source_mode, ss_id, history_mode, login=None, only_new=None, ss_year=None,
+                    local=None):
     """Sets SOURCE_MODE, SS_SYSTEM_ID and HISTORY_MODE in the copy of fill_quickplay.py.
     login: {'user','password','devid','devpassword'} from infoscraper.ini - only values that
     are filled in replace the ones of the template. only_new: True/False sets ONLY_NEW
-    (None = as in the template)."""
+    (None = as in the template). local: keys of the LOCAL_SOURCES to use (None = as in the template)."""
     notes = []
 
     def set_line(pattern, line, text):
@@ -847,6 +854,9 @@ def adjust_template(text, source_mode, ss_id, history_mode, login=None, only_new
             text = set_line(r"^%s\s*=[^\r\n]*" % var, "%s = %s" % (var, py_str(value)), text)
     if only_new is not None:
         text = set_line(r"^ONLY_NEW\s*=[^\r\n]*", "ONLY_NEW = %s" % bool(only_new), text)
+    if local is not None:
+        for key, var, _file, _name in LOCAL_SOURCES:
+            text = set_line(r"^%s\s*=[^\r\n]*" % var, "%s = %s" % (var, key in local), text)
     if ss_year is not None:
         text = set_line(r"^SS_FILL_MISSING_YEAR\s*=[^\r\n]*", "SS_FILL_MISSING_YEAR = %s" % bool(ss_year), text)
     return text, notes
@@ -1075,26 +1085,30 @@ def romdata_lines(path):
     return lines
 
 
-def history_entries(path):
-    """List of the $info= entries of a History.dat, each as a set of its names (lower case)."""
-    entries = []
+def history_texts(path):
+    """{name (lower case): text of its entry without blank lines at the end} of a History.dat."""
+    texts = {}
     try:
         with open(path, "rb") as f:
-            text = f.read().decode("cp1252", errors="replace")
+            text = f.read().decode("cp1252", errors="replace").replace("\r\n", "\n")
     except OSError:
-        return entries
-    for z in text.splitlines():
-        if z.startswith("$info="):
-            names = {n.strip().lower() for n in z[6:].split(",") if n.strip()}
-            if names:
-                entries.append(names)
-    return entries
+        return texts
+    for part in re.split(r"^\$info=", text, flags=re.M)[1:]:
+        name, _, body = part.partition("\n")
+        texts.setdefault(name.strip().rstrip(",").strip().lower(), body.rstrip())
+    return texts
+
+
+def history_difference(old, new):
+    """(new, changed, removed) entries between two history_texts()."""
+    return (sum(1 for n in new if n not in old), sum(1 for n in new if n in old and old[n] != new[n]),
+            sum(1 for n in old if n not in new))
 
 
 def compare_results(work, state=None):
     """What would copy_back change? Compares the work folder with QuickPlay.
-    Returns {'rom_total','rom_changed','rom_filled','hist_work','hist_qp','hist_new','hist_removed',
-             'rom_same','hist_same'}."""
+    Returns {'rom_total','rom_changed','rom_filled','hist_work','hist_qp','hist_new','hist_changed',
+             'hist_removed','rom_same','hist_same'}."""
     state = state or read_work_state(work) or {}
     res = {}
     wr = romdata_lines(os.path.join(work, "ROMData.dat"))
@@ -1109,13 +1123,11 @@ def compare_results(work, state=None):
     res["rom_filled"] = sum(1 for z in wr.values() if filled(z))
     hw = os.path.join(work, "History.dat")
     hq = os.path.join(state.get("history_dir", ""), "History.dat")
-    ew, eq = history_entries(hw), history_entries(hq)
-    nw = set().union(*ew) if ew else set()
-    nq = set().union(*eq) if eq else set()
+    tw, tq = history_texts(hw), history_texts(hq)
     res["hist_exists"] = os.path.isfile(hw)
-    res["hist_work"], res["hist_qp"] = len(ew), len(eq)
-    res["hist_new"] = sum(1 for e in ew if not (e & nq))          # entries for games QP does not know
-    res["hist_removed"] = sum(1 for e in eq if not (e & nw)) if res["hist_exists"] else 0
+    res["hist_work"], res["hist_qp"] = len(tw), len(tq)
+    res["hist_new"], res["hist_changed"], res["hist_removed"] = (
+        history_difference(tq, tw) if res["hist_exists"] else (0, 0, 0))
     res["hist_same"] = _same_file(hw, hq)
     return res
 
@@ -1124,7 +1136,7 @@ def has_results(work, state):
     """True if the work folder has changes that were not copied back to QuickPlay."""
     r = compare_results(work, state)
     rom = not (r["rom_same"] or r["rom_changed"] == 0)
-    hist = r["hist_exists"] and not r["hist_same"] and (r["hist_new"] or r["hist_removed"])
+    hist = r["hist_exists"] and not r["hist_same"] and (r["hist_new"] or r["hist_changed"] or r["hist_removed"])
     return bool(rom or hist)
 
 
@@ -1410,7 +1422,7 @@ def main():
             elif state["all"]:
                 history_mode = state["all"]
             elif args.run:
-                a = ask("  Existing History.dat: [M]erge (only add new entries), [N]ew, "
+                a = ask("  Existing History.dat: [M]erge (add new entries and missing information), [N]ew, "
                         "[AM] always merge, [AN] always new: ", ("m", "n", "am", "an"), "m")
                 if a in ("am", "an"):
                     state["all"] = "merge" if a == "am" else "new"
@@ -1419,7 +1431,7 @@ def main():
                     history_mode = "merge" if a == "m" else "new"
             else:
                 log("               (the run asks: merge or new)")
-            log("  History mode : %s" % ("merge - existing entries stay, only new ones are added"
+            log("  History mode : %s" % ("merge - new entries and missing information are added"
                                          if history_mode == "merge"
                                          else "new - History.dat is created completely new (the old one is backed up)"))
 

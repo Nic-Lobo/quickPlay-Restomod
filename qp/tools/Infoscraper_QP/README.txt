@@ -27,10 +27,13 @@ FROM QUICKPLAY (Tools tab) - THE WINDOW
     System     data folder, QP system, ES name, ScreenScraper ID, set, gamelist.xml,
                LaunchBox platform XML
     Settings   Source: local files only / local files + ScreenScraper / ScreenScraper only
-               (default: local files only; saved when the window closes. Without local
-               data in the work folder it is prepared again before scraping). History folder (found by
+               (default: local files only; saved when the window closes).
+               "Local files": tick which ones are used - ES gamelist.xml, LaunchBox XML,
+               LaunchBox database. Each one only fills what the ones before it do not have;
+               to get the texts of LaunchBox, untick ES. With "ScreenScraper only" the
+               LaunchBox database can still fill gaps. History folder (found by
                name or by system and set, or a new folder) and what to do with an existing
-               History.dat: merge or new. The hint above the history folder: grey = exact
+               History.dat: merge or new (see EXISTING HISTORY.DAT). The hint above the history folder: grey = exact
                name or chosen by hand, orange = found by system and set or a new folder,
                red = several folders / results that were not copied back.
                "Rename folder..." gives a NEW history folder another name (an existing one
@@ -41,14 +44,15 @@ FROM QUICKPLAY (Tools tab) - THE WINDOW
                entry (only with merge; saved when closing). The local files (gamelist.xml,
                LaunchBox XML and database) still fill their EMPTY ROMData fields (e.g. year).
     1. Scrape                prepares the work folder (as infoscraper_qp.py, see below, next to
-                             this script) when there is none yet or the history folder / the
-                             History.dat mode changed - if it has results that were not copied
-                             back, only after asking - and runs fill_quickplay.py there
+                             this script) with the current files of QuickPlay, ES and LaunchBox
+                             and runs fill_quickplay.py there. Asks first if there are results
+                             that were not copied back and the history folder or the
+                             History.dat mode changed
     2. Copy back             like copy_back.bat; a running QuickPlay is closed first and
                              started again afterwards (as in ThemeSwitcher). Files that differ
                              are backed up to Backup_<time> in the work folder first
     "Changes" shows how many lines of the ROMData.dat and how many entries of the
-    History.dat differ from QuickPlay - after scraping and before copying back.
+    History.dat differ from QuickPlay (changed, new) - after scraping and before copying back.
   Tab "Multi scan"   (infoscraper_multi.py)
     The same steps for several lists one after the other.
     Ticks      Tree of all lists as in QuickPlay, click on the column "Scan" (or press Space).
@@ -92,8 +96,8 @@ LAUNCHBOX (local source, e.g. from Skraper)
   Games that are only in the LaunchBox XML but not in the list are not added to the History.dat.
   LaunchBox database (LaunchBox\Metadata\LaunchBox.Metadata.db, read only): when the work folder
   is prepared, the games of the platform are read from it (launchbox_db.json). It fills empty
-  fields - above all year and players, which Skraper does not write - and gives a line for games
-  no other source knows. Matched by the DatabaseID of the LaunchBox XML (only there when LaunchBox
+  fields - above all year and players, which Skraper does not write, and the description - and
+  gives a line for games no other source knows. Matched by the DatabaseID of the LaunchBox XML (only there when LaunchBox
   itself matched the game, Skraper does not write it), otherwise by title (LaunchBox XML,
   ROMData.dat, ROM name). The platform is LB_platform of the central table (or the <Platform>
   of the XML); it is also found by the alternative names of the database.
@@ -110,13 +114,14 @@ WHAT IS IN THE WORK FOLDER  (name = last part of the list entry)
                          All other settings come unchanged from the template.
   gamelist.xml           from ES-DE (ES-DE\gamelists\<es name>\ or the ROM folder, the newer one wins)
   launchbox.xml          copy of the LaunchBox platform XML (if found)
-  launchbox_db.json      year, players ... from the LaunchBox database (if found)
+  launchbox_db.json      year, players, description ... from the LaunchBox database (if found)
   ROMData.dat            copy from QP\data\<entry>
   History.dat            copy of the existing History.dat (only with "merge")
   copy_back.bat          copies ROMData.dat and History.dat of this system back to QuickPlay
   _info.txt              where the files are copied back to later
   _work.json             the same for the window
-  ss_cache.json          remembered answers of ScreenScraper (a second run does not ask again)
+  ss_cache.json          remembered answers of ScreenScraper (a second run only asks again for games
+                         that were not found; delete the file to ask for all games again)
   If a work folder is created again, existing files are backed up to _before_<time>.
 
 NAME SEARCH
@@ -150,7 +155,10 @@ HISTORY FOLDER (QP\history\...)
 
 EXISTING HISTORY.DAT
   The console asks:  [M]erge  [N]ew  [AM] always merge  [AN] always new
-    merge : the existing History.dat is copied into the work folder, fill_quickplay only adds new entries
+    merge : the existing History.dat is copied into the work folder. fill_quickplay adds new entries, and
+            in the existing ones what is missing: description, year, genre, developer, publisher,
+            players, score - from the sources, then year, genre, players and score from the ROMData.dat.
+            Nothing is overwritten. Entries in another format (e.g. the old Good sets) stay as they are.
     new   : fill_quickplay builds the History.dat completely new (the old one is backed up when copying back)
   Without asking: infoscraper_qp.py ... --history merge   (or --history new)
 
