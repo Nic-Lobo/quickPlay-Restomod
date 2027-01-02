@@ -244,6 +244,9 @@ var
 begin
 
   //Load which tabs are enabled/disabled for this system
+  //without OnChecked: it sorts the list, the loop would then skip tabs and they
+  //would keep the check of the system shown before
+  VTTabs.OnChecked := nil;
   VTTabs.BeginUpdate;
   try
 
@@ -265,6 +268,7 @@ begin
   end; //end of while statement
 
   finally
+    VTTabs.OnChecked := VTTabsChecked;
     VTTabs.EndUpdate;
   end;
   
